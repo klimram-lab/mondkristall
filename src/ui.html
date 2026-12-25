@@ -10,7 +10,7 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 header{position:fixed;top:max(10px,env(safe-area-inset-top));left:14px;right:14px;pointer-events:none;text-shadow:0 1px 6px #000}
-header{padding-right:104px}#name{font-weight:600;line-height:1.25}#counts{color:var(--mut);font-size:12px}
+header{padding-right:104px}#name{font-weight:600;line-height:1.25}#counts,#world,#sunny,#lanes{color:var(--mut);font-size:12px;max-width:344px}#world,#sunny,#lanes{color:var(--ink)}
 nav{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center}
 button,select{font:inherit;color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 nav button{flex:1;max-width:140px}
@@ -61,11 +61,20 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 #ring div{position:fixed;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px);text-align:center;font-size:13px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
 #hud{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;font-size:12px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
 .diving #ring{display:none}
+/* Menü offen: Das Bild macht Platz, der Kristall bleibt ganz sichtbar */
+.menu #cv,.menu #fade{height:calc(54vh - 58px)}
+@media(min-width:760px) and (min-aspect-ratio:1/1){
+ .panel{left:8px;right:auto;width:360px;margin:0;top:calc(max(10px,env(safe-area-inset-top)) + 136px);max-height:none}
+ .menu nav{right:auto;width:360px}.menu header{right:auto;width:360px;padding:0}
+ .menu #cv,.menu #fade{left:376px;width:calc(100% - 376px);height:100%}.menu #ring div,.menu #hud{left:384px}}
+#brief{align-self:center;font-size:12px;text-align:center;flex:1}
+#all{margin:8px 0}#all summary{cursor:pointer;color:var(--acc);padding:6px 0}#allRows{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px 8px}
+#allRows button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:6px 4px;font-size:13px}#allRows button[aria-pressed=true]{background:var(--acc);color:#20130a}#allRows button[aria-pressed=true] small{color:#20130a}
 </style></head><body>
 <canvas id="cv"></canvas>
-<header><div id="name"></div><div id="counts"></div></header>
+<header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
-<div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: umsehen und lenken · Tippen: anhalten und weiter</div>
+<div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: lenken · Tippen: schneller · Festhalten: bremsen · Zwei Finger tippen: Menü</div>
 <canvas id="fade"></canvas>
 <button id="reset" aria-label="Neustart">↻ Neustart</button>
 <button id="fs">⛶ Vollbild</button>
@@ -75,15 +84,16 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 <section class="panel" id="pBody" hidden>
  <div id="fams"></div>
  <div id="rowIdx"><label class="row">Körper<input type="range" id="idx" min="0" step="1"><output id="idxV"></output></label>
-  <div class="step"><button data-step="-1">‹ zurück</button><button data-step="1">weiter ›</button></div></div>
+  <div class="step"><button data-step="-1">‹ zurück</button><span id="brief"></span><button data-step="1">weiter ›</button></div></div>
  <div id="rowMN"><label class="row">Teilung m<input type="range" id="m" min="1" max="22"><output id="mV"></output></label>
   <label class="row">Teilung n<input type="range" id="n" min="0" max="12"><output id="nV"></output></label></div>
+ <details id="all"><summary>Alle Körper vergleichen</summary><div id="allRows"></div></details>
  <label class="row">Größe<input type="range" id="size" min="0.4" max="10" step="0.05"><output id="sizeV"></output></label>
  <label class="row">Rahmen<input type="range" id="frame" min="10" max="140" step="5"><output id="frameV"></output></label>
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
  <label class="row">Kurve Z<input type="range" id="kz" min="-100" max="100" step="1"><output id="kzV"></output></label>
- <label class="row">Kurve schwingt<select id="osc"><option value="0">Nein, steht still</option><option value="1">Pendel</option><option value="2">Lissajous 1:2:3</option><option value="3">Drehstrom</option><option value="4">Goldener Winkel</option><option value="5">Wobbler, immer schneller</option></select><output></output></label>
+ <label class="row">Kurve schwingt<select id="osc"><option value="0">Nein, steht still</option><option value="1">Pendel</option><option value="2">Lissajous 1:2:3</option><option value="3">Drehstrom</option><option value="4">Goldener Winkel</option><option value="6">Schwebung</option><option value="5">Wobbler, immer schneller</option></select><output></output></label>
  <div id="oscRows" hidden>
  <label class="row">Dauer<input type="range" id="oper" min="3" max="60" step="1"><output id="operV"></output></label>
  <label class="row">Weite, alle Achsen<input type="range" id="oamp" min="10" max="250" step="5"><output id="oampV"></output></label>
@@ -168,8 +178,9 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <h3>Die Bedienung</h3>
  <ul><li><b>Tippe auf den Kristall</b>, dann in den Kreis: Du tauchst ein.</li>
  <li><b>Ziehen</b> dreht den Blick, der Kurs folgt gemächlich nach. Drehst du dich um, siehst du deinen Faden.</li>
- <li><b>Tippen</b> hält an, noch einmal tippen fliegt weiter.</li>
- <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo.</li>
+ <li><b>Tippen</b> gibt Schub, jedes Mal ein Stück mehr. <b>Festhalten</b> ohne zu ziehen bremst bis zum Stillstand, Tippen fliegt weiter.</li>
+ <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
+ <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
@@ -177,7 +188,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <p>Unter <b>Körper</b> kann die Kurve von selbst schwingen. Alle drei Achsen gehen dabei immer gleichzeitig durch null: Dann ist der Raum wieder ganz gerade, und du siehst ins Unendliche. Die drei Kurvenregler bestimmen das Verhältnis der Achsen, „Weite“ regelt alle zusammen. Solange der Raum gebogen ist, ruhen Sonne und Ring.</p>
  <p>Bei <b>Tunnelwände: Deckend, Strecke</b> ist es Nacht. Wer durch die Wand fährt, findet dahinter die Sonne. Das orange Tor führt zurück auf die Strecke.</p>
  <h3>Andere Kristalle</h3>
- <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, wie viele Flächen das Gitter fortsetzen und wie viele es kippen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
+ <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, was dich dort erwartet: wie weit die Welt reicht, ob es das Spiel mit Sonne und Mond gibt und wie viele Rennbahnen der Körper hat. Unter „Alle Körper vergleichen“ siehst du das vor dem Auswählen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
  <h3>Was daran stimmt</h3>
  <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Dein Faden ist so gezeichnet, als wären die Spiegel offene Türen. Beide Sichtweisen beschreiben denselben Weg. Frei gewählt ist, dass die Sonne durch das Glas scheint, dass die Krater der Monde nicht spiegelverkehrt sind und dass das Licht langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
  <p>Mondkristall ist aus <a href="https://klimram-lab.github.io/lichtkoerper/">Lichtkörper</a> entstanden.</p>

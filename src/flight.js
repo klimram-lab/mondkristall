@@ -38,6 +38,11 @@ function enter(){const c=anim.to,P=solid.P[c.face];
  flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
  anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
+// Mitten im Flug den Körper wechseln: gleich im neuen weiterfliegen
+function plunge(){views=listViews();if(!views.length)return;view=0;const c=viewCamera(views[0].face);entryCam=c;anim={type:'dive',t:0,from:c,to:c};$('ring').hidden=true;document.body.classList.add('diving');enter()}
+function switchBody(){const on=flight&&flight.leaving==null;if(on)fadeCut();buildSolid();if(on)plunge()}
+// Größe von Körper oder Raum ändern, ohne den Flug zu verlassen: gerechnet wird im Körpermaß, nur das Tempo hängt an rad
+function rescale(){const r=rad;place();if(flight)flight.speed*=rad/r;updateInfo()}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
 const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
@@ -47,8 +52,13 @@ function wake(){fadeCut();Moon.stop();wakeQuiet()}
 function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
-function throttle(dv,dw){const F=flight;const top=FASTEST*rad;if(F.leaving!=null)return;if(dv)F.halt=false;F.speed=Math.max(-top,Math.min(top,F.speed+dv*(1+Math.abs(F.speed)*.25)));
- F.spin=Math.max(-5,Math.min(5,F.spin+dw));dirty=true;hudText()}
+// Das Mausrad oder zwei Finger: Je schneller man schon ist, desto größer der Schritt. Rückwärts geht es durch die Null.
+function throttle(dv,dw){const F=flight,top=FASTEST*rad;if(F.leaving!=null||F.done)return;if(dv)F.halt=false;F.speed=clamp(F.speed+dv*(rad*.35+Math.abs(F.speed)*.7),-top,top);
+ F.spin=clamp(F.spin+dw,-5,5);dirty=true;hudText()}
+// Ein Klick gibt Schub, Festhalten bremst bis zum Stillstand
+function thrust(){const F=flight,least=.3*rad;F.speed=F.halt||Math.abs(F.speed)<least?least*(F.speed<0?-1:1):clamp(F.speed*1.5,-FASTEST*rad,FASTEST*rad);F.halt=false;dirty=true}
+const braking=()=>ptr.size===1&&!multi&&moved<=8&&performance.now()-downAt>HOLD;
+function brake(dt){const F=flight,k=Math.exp(-dt*3);F.speed*=k;F.spin=Math.abs(F.spin)<.05?0:F.spin*k;if(Math.abs(F.speed)<.03*rad)F.halt=true}
 // Geradeaus im Spiegelraum: an jeder Fläche wird Ort und Blick gespiegelt, es gibt keinen Ausgang
 function fly(dt,F=flight){
  if(F.spin){const w=F.spin*dt,r=F.r,u=F.u;F.r=V3.add(V3.mul(r,Math.cos(w)),V3.mul(u,Math.sin(w)));F.u=V3.add(V3.mul(u,Math.cos(w)),V3.mul(r,-Math.sin(w)))}
@@ -72,7 +82,7 @@ function fly(dt,F=flight){
  F.f=V3.norm(F.f);F.r=V3.norm(V3.sub(F.r,V3.mul(F.f,V3.dot(F.r,F.f))));F.u=V3.norm(V3.sub(V3.sub(F.u,V3.mul(F.f,V3.dot(F.u,F.f))),V3.mul(F.r,V3.dot(F.u,F.r))))}
 // Weich anhalten und wieder losfliegen. Im offenen Spalt dreht der Flug anfangs sanft in den goldenen Winkel:
 // So schließt sich der Weg nie und webt immer neue Bahnen. Wer selbst lenkt, wird in Ruhe gelassen.
-function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=((F.halt?0:1)-F.run)*Math.min(1,dt*3.5);if(F.halt&&F.run<.004)F.run=0;
+function pilot(dt){const F=flight;if(!F.done&&!F.halt&&braking())brake(dt);F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=((F.halt?0:1)-F.run)*Math.min(1,dt*3.5);if(F.halt&&F.run<.004)F.run=0;
  if(!F.steered&&!F.halt&&F.age>1&&F.age<5&&S.fam==='johnson'&&S.idx===14&&Math.abs(F.f[0])<.02){
   const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.h=R(F.h);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
  // Der Kurs folgt dem Blick, aber gemächlich. Wer sich umdreht, fliegt weiter und sieht seinen Faden entstehen.
@@ -103,11 +113,10 @@ function frameState(dt){
 
 // ── 6c: Tippen ─────────────────────────────────────────────────────
 function tap(x,y){
- if(openPanel()){showPanel('');return}
- if(atEdge(y)){showControls();return}
+ if(!openPanel()&&atEdge(y)){showControls();return}
  if(outside){if(!anim)comeBack();return}
- // Tippen hält an und lässt weiterfliegen, sonst nichts. Erst nach dem Sieg führt es hinaus.
- if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else{F.halt=!F.halt;dirty=true}return}
+ // Im Flug gibt Tippen Schub. Erst nach dem Sieg führt es hinaus.
+ if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else thrust();return}
  if(anim)return;
  const b=cv.getBoundingClientRect(),c=camera(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));

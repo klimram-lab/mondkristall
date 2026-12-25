@@ -14,7 +14,7 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 header{position:fixed;top:max(10px,env(safe-area-inset-top));left:14px;right:14px;pointer-events:none;text-shadow:0 1px 6px #000}
-header{padding-right:104px}#name{font-weight:600;line-height:1.25}#counts{color:var(--mut);font-size:12px}
+header{padding-right:104px}#name{font-weight:600;line-height:1.25}#counts,#world,#sunny,#lanes{color:var(--mut);font-size:12px;max-width:344px}#world,#sunny,#lanes{color:var(--ink)}
 nav{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center}
 button,select{font:inherit;color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 nav button{flex:1;max-width:140px}
@@ -65,11 +65,20 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 #ring div{position:fixed;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px);text-align:center;font-size:13px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
 #hud{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;font-size:12px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
 .diving #ring{display:none}
+/* Menü offen: Das Bild macht Platz, der Kristall bleibt ganz sichtbar */
+.menu #cv,.menu #fade{height:calc(54vh - 58px)}
+@media(min-width:760px) and (min-aspect-ratio:1/1){
+ .panel{left:8px;right:auto;width:360px;margin:0;top:calc(max(10px,env(safe-area-inset-top)) + 136px);max-height:none}
+ .menu nav{right:auto;width:360px}.menu header{right:auto;width:360px;padding:0}
+ .menu #cv,.menu #fade{left:376px;width:calc(100% - 376px);height:100%}.menu #ring div,.menu #hud{left:384px}}
+#brief{align-self:center;font-size:12px;text-align:center;flex:1}
+#all{margin:8px 0}#all summary{cursor:pointer;color:var(--acc);padding:6px 0}#allRows{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px 8px}
+#allRows button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:6px 4px;font-size:13px}#allRows button[aria-pressed=true]{background:var(--acc);color:#20130a}#allRows button[aria-pressed=true] small{color:#20130a}
 </style></head><body>
 <canvas id="cv"></canvas>
-<header><div id="name"></div><div id="counts"></div></header>
+<header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
-<div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: umsehen und lenken · Tippen: anhalten und weiter</div>
+<div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: lenken · Tippen: schneller · Festhalten: bremsen · Zwei Finger tippen: Menü</div>
 <canvas id="fade"></canvas>
 <button id="reset" aria-label="Neustart">↻ Neustart</button>
 <button id="fs">⛶ Vollbild</button>
@@ -79,15 +88,16 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 <section class="panel" id="pBody" hidden>
  <div id="fams"></div>
  <div id="rowIdx"><label class="row">Körper<input type="range" id="idx" min="0" step="1"><output id="idxV"></output></label>
-  <div class="step"><button data-step="-1">‹ zurück</button><button data-step="1">weiter ›</button></div></div>
+  <div class="step"><button data-step="-1">‹ zurück</button><span id="brief"></span><button data-step="1">weiter ›</button></div></div>
  <div id="rowMN"><label class="row">Teilung m<input type="range" id="m" min="1" max="22"><output id="mV"></output></label>
   <label class="row">Teilung n<input type="range" id="n" min="0" max="12"><output id="nV"></output></label></div>
+ <details id="all"><summary>Alle Körper vergleichen</summary><div id="allRows"></div></details>
  <label class="row">Größe<input type="range" id="size" min="0.4" max="10" step="0.05"><output id="sizeV"></output></label>
  <label class="row">Rahmen<input type="range" id="frame" min="10" max="140" step="5"><output id="frameV"></output></label>
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
  <label class="row">Kurve Z<input type="range" id="kz" min="-100" max="100" step="1"><output id="kzV"></output></label>
- <label class="row">Kurve schwingt<select id="osc"><option value="0">Nein, steht still</option><option value="1">Pendel</option><option value="2">Lissajous 1:2:3</option><option value="3">Drehstrom</option><option value="4">Goldener Winkel</option><option value="5">Wobbler, immer schneller</option></select><output></output></label>
+ <label class="row">Kurve schwingt<select id="osc"><option value="0">Nein, steht still</option><option value="1">Pendel</option><option value="2">Lissajous 1:2:3</option><option value="3">Drehstrom</option><option value="4">Goldener Winkel</option><option value="6">Schwebung</option><option value="5">Wobbler, immer schneller</option></select><output></output></label>
  <div id="oscRows" hidden>
  <label class="row">Dauer<input type="range" id="oper" min="3" max="60" step="1"><output id="operV"></output></label>
  <label class="row">Weite, alle Achsen<input type="range" id="oamp" min="10" max="250" step="5"><output id="oampV"></output></label>
@@ -172,8 +182,9 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <h3>Die Bedienung</h3>
  <ul><li><b>Tippe auf den Kristall</b>, dann in den Kreis: Du tauchst ein.</li>
  <li><b>Ziehen</b> dreht den Blick, der Kurs folgt gemächlich nach. Drehst du dich um, siehst du deinen Faden.</li>
- <li><b>Tippen</b> hält an, noch einmal tippen fliegt weiter.</li>
- <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo.</li>
+ <li><b>Tippen</b> gibt Schub, jedes Mal ein Stück mehr. <b>Festhalten</b> ohne zu ziehen bremst bis zum Stillstand, Tippen fliegt weiter.</li>
+ <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
+ <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
@@ -181,7 +192,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <p>Unter <b>Körper</b> kann die Kurve von selbst schwingen. Alle drei Achsen gehen dabei immer gleichzeitig durch null: Dann ist der Raum wieder ganz gerade, und du siehst ins Unendliche. Die drei Kurvenregler bestimmen das Verhältnis der Achsen, „Weite“ regelt alle zusammen. Solange der Raum gebogen ist, ruhen Sonne und Ring.</p>
  <p>Bei <b>Tunnelwände: Deckend, Strecke</b> ist es Nacht. Wer durch die Wand fährt, findet dahinter die Sonne. Das orange Tor führt zurück auf die Strecke.</p>
  <h3>Andere Kristalle</h3>
- <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, wie viele Flächen das Gitter fortsetzen und wie viele es kippen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
+ <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, was dich dort erwartet: wie weit die Welt reicht, ob es das Spiel mit Sonne und Mond gibt und wie viele Rennbahnen der Körper hat. Unter „Alle Körper vergleichen“ siehst du das vor dem Auswählen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
  <h3>Was daran stimmt</h3>
  <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Dein Faden ist so gezeichnet, als wären die Spiegel offene Türen. Beide Sichtweisen beschreiben denselben Weg. Frei gewählt ist, dass die Sonne durch das Glas scheint, dass die Krater der Monde nicht spiegelverkehrt sind und dass das Licht langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
  <p>Mondkristall ist aus <a href="https://klimram-lab.github.io/lichtkoerper/">Lichtkörper</a> entstanden.</p>
@@ -355,7 +366,23 @@ function gridFaces(s){const n=s.f.length,P=s.P;
  const grow=(c,rest)=>{if(++steps>60000)return;const w=value(c);if(w>score+1e-6){score=w;best=c}if((c.length+rest.length)*1e3+99<score)return;
   rest.forEach((i,k)=>grow([...c,i],rest.slice(k+1).filter(j=>next.get(i).has(j))))};
  grow([],order);return new Set(best)}
-if(typeof module!=='undefined')module.exports={gridFaces,trails,V3,families,finalize,findFace,facePlane,Tnum};
+// Was erlebt man in diesem Körper? Alles folgt aus den Flächen, nichts ist von Hand eingetragen.
+// mirrors: Flächen, die die Welt kippen (ohne sie gibt es kein Sonnenrätsel). lanes: Rennbahnen, also Paare paralleler Flächen
+// mit mindestens vier Ecken auf einer Seite, zwischen denen ein gerader Schacht frei ist. reach: in wie vielen Dimensionen
+// die Türen ins Unendliche führen. Ein Bündel zusammenhängender Spiegel ist genau dann unendlich, wenn es mehr Flächen
+// hat als Richtungen (Coxeter); senkrecht zueinander stehende Bündel zählen getrennt.
+function bodyInfo(s,grid){const P=s.P,rank=L=>{const e=[];for(const i of L){let n=P[i].n;for(const x of e)n=V3.sub(n,V3.mul(x,V3.dot(n,x)));if(V3.len(n)>1e-3)e.push(V3.norm(n))}return e.length};
+ let reach=0;const left=new Set(grid);while(left.size){const c=[left.values().next().value];left.delete(c[0]);
+  for(let k=0;k<c.length;k++)for(const j of[...left])if(Math.abs(V3.dot(P[c[k]].n,P[j].n))>1e-5){left.delete(j);c.push(j)}
+  const r=rank(c);if(c.length>r)reach+=r}
+ // gemeinsame Öffnung zweier gegenüberliegender Flächen, auf die Ebene der ersten projiziert
+ const shared=(i,j)=>{const n=P[i].n,flat=f=>s.f[f].map(v=>V3.sub(s.v[v],V3.mul(n,V3.dot(n,s.v[v]))));let q=flat(i);const w=flat(j).reverse(),size=a=>{let x=[0,0,0];a.forEach((p,k)=>x=V3.add(x,V3.cross(p,a[(k+1)%a.length])));return Math.abs(V3.dot(x,n))/2},big=Math.max(size(q),size(w));
+  for(let k=0;k<w.length&&q.length;k++){const a=w[k],side=V3.cross(n,V3.sub(w[(k+1)%w.length],a)),d=q.map(p=>V3.dot(side,V3.sub(p,a))),o=[];
+   q.forEach((p,m)=>{const z=(m+1)%q.length;if(d[m]>=0)o.push(p);if(d[m]*d[z]<0)o.push(V3.add(p,V3.mul(V3.sub(q[z],p),d[m]/(d[m]-d[z]))))});q=o}
+  return q.length>2?size(q)/big:0};
+ const lanes=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(V3.dot(P[i].n,P[j].n)>-.999999)continue;const a=s.f[i].length,b=s.f[j].length;if(Math.max(a,b)<4)continue;const open=shared(i,j);if(open>.02)lanes.push({sides:Math.max(a,b),other:Math.min(a,b),open})}
+ return{doors:grid.size,mirrors:P.length-grid.size,reach,lanes}}
+if(typeof module!=='undefined')module.exports={bodyInfo,gridFaces,trails,V3,families,finalize,findFace,facePlane,Tnum};
 // ═══ BEREICH 2a: WELTEN (Orte, Licht, Luft) ════════════════════════
 // Je Ort wird ein eigenes, schlankes Programm übersetzt (uScene ist darin eine Konstante).
 // Rauschen kommt aus einer Textur: ein Texel enthält gleich alle vier Gitterecken.
@@ -1563,7 +1590,7 @@ function buildSolid(){
  if(solid)leaveViews(); // Ansicht noch mit dem alten Körper verlassen, der neue hat vielleicht weniger Flächen
  const f=FAM[S.fam];
  solid=finalize(f.mn?f.make(S.m,S.n):f.make(Math.min(S.idx,f.count-1)));
- solid.grid=gridFaces(solid);ORB=Math.min(.06,.3*Math.min(...solid.P.map(p=>p.d)));
+ solid.grid=gridFaces(solid);solid.info=bodyInfo(solid,solid.grid);ORB=Math.min(.06,.3*Math.min(...solid.P.map(p=>p.d)));
  const way=S.rule?trails(solid,S.rule,REACH[S.reach]):null;
  const F=solid.f.length;let E=0;solid.f.forEach(x=>E+=x.length);
  const rows=n=>Math.max(1,Math.ceil(n/1024));
@@ -1652,7 +1679,8 @@ const OSC=[null,
  u=>[1,2,3].map(n=>Math.sin(n*Math.PI*u)),                                                  // Lissajous 1:2:3
  u=>{const e=Math.sin(Math.PI*u);return[0,1,2].map(i=>e*Math.cos(Math.PI*(2*u+i*2/3)))},     // Drehstrom: drei Phasen, 120° versetzt
  u=>{const n=Math.floor(u),z=1-2*((n*.7548777+.5)%1),a=2*Math.PI*n*.61803399,r=Math.sqrt(1-z*z),e=1.4*Math.sin(Math.PI*(u-n));return[e*r*Math.cos(a),e*r*Math.sin(a),e*z]}, // goldener Winkel
- u=>{const s=Math.sin(Math.PI*u);return[s,s,s]}];                                            // Wobbler, schneller werdende Uhr
+ u=>{const s=Math.sin(Math.PI*u);return[s,s,s]}, // Wobbler, schneller werdende Uhr
+ u=>[3,4,5].map(f=>Math.sin(Math.PI*u)*Math.sin(2*Math.PI*f*u))]; // Schwebung: je Achse zwei Töne der Höhe f−½ und f+½, die sich gemeinsam auslöschen
 const oscHold=u=>{const n=Math.floor(u),h=S.ohold/100,x=Math.max(0,Math.min(1,(u-n-h/2)/(1-h)));return n+Math.min(x*x*(3-2*x),1-1e-9)};
 function oscAt(u){const b=S.kx||S.ky||S.kz?[S.kx,S.ky,S.kz]:[70,70,70];return OSC[S.osc](oscHold(u)).map((v,i)=>v*b[i]*S.oamp/100)}
 function swingCurve(dt){if(!S.osc){K=[S.kx,S.ky,S.kz];return}
@@ -1661,7 +1689,7 @@ function swingCurve(dt){if(!S.osc){K=[S.kx,S.ky,S.kz];return}
 function drawOsc(){const e=$('oscCv');if($('pBody').hidden||!e.offsetParent)return;const g=e.getContext('2d'),w=e.width,h=e.height,q=h/2/170,P=k=>[w/2+(k[0]-k[2]*.6)*q*1.5,h/2-(k[1]-(k[0]+k[2])*.28)*q];
  const m=1+S.oamp/100*Math.max(70,Math.abs(S.kx),Math.abs(S.ky),Math.abs(S.kz))/110,F=k=>P(k.map(x=>x/m*2.1));
  g.clearRect(0,0,w,h);g.strokeStyle='rgba(255,230,200,.25)';g.lineWidth=1;g.beginPath();g.moveTo(w/2-12,h/2);g.lineTo(w/2+12,h/2);g.moveTo(w/2,h/2-12);g.lineTo(w/2,h/2+12);g.stroke();
- g.strokeStyle='#e8a765';g.lineWidth=2;g.beginPath();const a=Math.floor(oscU/2)*2,n=S.osc===4?6:2;for(let i=0;i<=n*80;i++){const p=F(oscAt((S.osc===4?Math.floor(oscU):a)+i/80));i?g.lineTo(...p):g.moveTo(...p)}g.stroke();
+ g.strokeStyle='#e8a765';g.lineWidth=2;g.beginPath();const a=Math.floor(oscU/2)*2,n=S.osc===4?6:2;for(let i=0;i<=n*240;i++){const p=F(oscAt((S.osc===4?Math.floor(oscU):a)+i/240));i?g.lineTo(...p):g.moveTo(...p)}g.stroke();
  g.fillStyle=Math.hypot(...K)<.5?'#ffe9b0':'#fff';g.beginPath();g.arc(...F(K),Math.hypot(...K)<.5?8:5,0,7);g.fill()}
 // Keil aus den beiden Endspiegeln. Die Kurve-Regler geben Richtung und ungefähren Winkel vor, gerastert wird
 // auf genau 180°/m (höchstens m=500, also 1000 Abteile). Die gekippten Ebenen schneiden nur nach innen.
@@ -1856,6 +1884,11 @@ function enter(){const c=anim.to,P=solid.P[c.face];
  flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
  anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
+// Mitten im Flug den Körper wechseln: gleich im neuen weiterfliegen
+function plunge(){views=listViews();if(!views.length)return;view=0;const c=viewCamera(views[0].face);entryCam=c;anim={type:'dive',t:0,from:c,to:c};$('ring').hidden=true;document.body.classList.add('diving');enter()}
+function switchBody(){const on=flight&&flight.leaving==null;if(on)fadeCut();buildSolid();if(on)plunge()}
+// Größe von Körper oder Raum ändern, ohne den Flug zu verlassen: gerechnet wird im Körpermaß, nur das Tempo hängt an rad
+function rescale(){const r=rad;place();if(flight)flight.speed*=rad/r;updateInfo()}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
 const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
@@ -1865,8 +1898,13 @@ function wake(){fadeCut();Moon.stop();wakeQuiet()}
 function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
-function throttle(dv,dw){const F=flight;const top=FASTEST*rad;if(F.leaving!=null)return;if(dv)F.halt=false;F.speed=Math.max(-top,Math.min(top,F.speed+dv*(1+Math.abs(F.speed)*.25)));
- F.spin=Math.max(-5,Math.min(5,F.spin+dw));dirty=true;hudText()}
+// Das Mausrad oder zwei Finger: Je schneller man schon ist, desto größer der Schritt. Rückwärts geht es durch die Null.
+function throttle(dv,dw){const F=flight,top=FASTEST*rad;if(F.leaving!=null||F.done)return;if(dv)F.halt=false;F.speed=clamp(F.speed+dv*(rad*.35+Math.abs(F.speed)*.7),-top,top);
+ F.spin=clamp(F.spin+dw,-5,5);dirty=true;hudText()}
+// Ein Klick gibt Schub, Festhalten bremst bis zum Stillstand
+function thrust(){const F=flight,least=.3*rad;F.speed=F.halt||Math.abs(F.speed)<least?least*(F.speed<0?-1:1):clamp(F.speed*1.5,-FASTEST*rad,FASTEST*rad);F.halt=false;dirty=true}
+const braking=()=>ptr.size===1&&!multi&&moved<=8&&performance.now()-downAt>HOLD;
+function brake(dt){const F=flight,k=Math.exp(-dt*3);F.speed*=k;F.spin=Math.abs(F.spin)<.05?0:F.spin*k;if(Math.abs(F.speed)<.03*rad)F.halt=true}
 // Geradeaus im Spiegelraum: an jeder Fläche wird Ort und Blick gespiegelt, es gibt keinen Ausgang
 function fly(dt,F=flight){
  if(F.spin){const w=F.spin*dt,r=F.r,u=F.u;F.r=V3.add(V3.mul(r,Math.cos(w)),V3.mul(u,Math.sin(w)));F.u=V3.add(V3.mul(u,Math.cos(w)),V3.mul(r,-Math.sin(w)))}
@@ -1890,7 +1928,7 @@ function fly(dt,F=flight){
  F.f=V3.norm(F.f);F.r=V3.norm(V3.sub(F.r,V3.mul(F.f,V3.dot(F.r,F.f))));F.u=V3.norm(V3.sub(V3.sub(F.u,V3.mul(F.f,V3.dot(F.u,F.f))),V3.mul(F.r,V3.dot(F.u,F.r))))}
 // Weich anhalten und wieder losfliegen. Im offenen Spalt dreht der Flug anfangs sanft in den goldenen Winkel:
 // So schließt sich der Weg nie und webt immer neue Bahnen. Wer selbst lenkt, wird in Ruhe gelassen.
-function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=((F.halt?0:1)-F.run)*Math.min(1,dt*3.5);if(F.halt&&F.run<.004)F.run=0;
+function pilot(dt){const F=flight;if(!F.done&&!F.halt&&braking())brake(dt);F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=((F.halt?0:1)-F.run)*Math.min(1,dt*3.5);if(F.halt&&F.run<.004)F.run=0;
  if(!F.steered&&!F.halt&&F.age>1&&F.age<5&&S.fam==='johnson'&&S.idx===14&&Math.abs(F.f[0])<.02){
   const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.h=R(F.h);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
  // Der Kurs folgt dem Blick, aber gemächlich. Wer sich umdreht, fliegt weiter und sieht seinen Faden entstehen.
@@ -1921,11 +1959,10 @@ function frameState(dt){
 
 // ── 6c: Tippen ─────────────────────────────────────────────────────
 function tap(x,y){
- if(openPanel()){showPanel('');return}
- if(atEdge(y)){showControls();return}
+ if(!openPanel()&&atEdge(y)){showControls();return}
  if(outside){if(!anim)comeBack();return}
- // Tippen hält an und lässt weiterfliegen, sonst nichts. Erst nach dem Sieg führt es hinaus.
- if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else{F.halt=!F.halt;dirty=true}return}
+ // Im Flug gibt Tippen Schub. Erst nach dem Sieg führt es hinaus.
+ if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else thrust();return}
  if(anim)return;
  const b=cv.getBoundingClientRect(),c=camera(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));
@@ -1956,13 +1993,13 @@ function blendTrail(t){gl.bindFramebuffer(gl.FRAMEBUFFER,t.a.fb);gl.useProgram(P
 // in der Weglänge L zeigt den Mond, wie er vor L/LIGHT Sekunden war. Weil jedes Spiegelbild nach demselben
 // Gesetz berechnet wird wie die Lichtlinien, ist seine Verzögerung exakt, nicht gestaffelt nachgestellt.
 // Längen in Körpermaß (Umkugel = 1).
-const LIGHT=1.1,FASTEST=.6*LIGHT;var ORB; // Mondgröße, je Körper gesetzt in buildSolid
+const LIGHT=1.1,CALM=.6*LIGHT,FASTEST=8;var ORB; // Mondgröße, je Körper gesetzt in buildSolid
 const RATE=30,POSES=1024,KNOTS=8192,PAST=24,VEIL=3.2;
 let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
 let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
-const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
+const Moon={on:false,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
  veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
- start(F){Object.assign(this,{on:true,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
+ start(F){Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
  // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
  history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
   for(let i=n;i>=0;i--){q[i]={p:G.p,...this.body(G),g:this.shade(G.p)};fly(1/RATE,G)}
@@ -1990,7 +2027,9 @@ const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:
  clear(F,dt){if(this.lit||F.age>30)this.veil=Math.max(-1,this.veil-dt*1.1)},
  // Nach dem Sieg atmen die nächsten Monde
  call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;if(!F.done)return 0;const x=F.still-1.5;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
- after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);this.note(F.p,F.u,this.t,false);
+ after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);
+  // Wer schneller fliegt, bekommt schnelleres Licht, sonst überholte der Mond seine eigenen Spiegelbilder
+  this.haste+=(Math.max(1,Math.abs(F.speed)*F.run/rad/CALM)-this.haste)*Math.min(1,dt*4);this.note(F.p,F.u,this.t,false);
   const last=Math.floor(this.t*RATE);for(let i=this.step+1;i<=last;i++){const k=dt?(i/RATE-t0)/dt:1;this.write(i,{...this.prev,p:lerp3(a.p,this.prev.p,k),g:a.g+(this.prev.g-a.g)*k})}
   this.write(last+1,this.prev);this.step=last;this.upload()},
  upload(){const mk=(u,w,h)=>{const t=tex(u,w,h,gl.RGBA32F,gl.RGBA,null);return t};
@@ -2059,7 +2098,7 @@ const aligned=F=>V3.dot(F.star,F.aim)>1-1e-6;
 function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
  gl.uniform1i(p.u('uPose'),10);gl.uniform1i(p.u('uKnot'),11);gl.uniform1f(p.u('uDepth'),depthNow);
  gl.uniform1i(p.u('uMoon'),on?1:0);gl.uniform1f(p.u('uNow'),M.t);gl.uniform1i(p.u('uLast'),M.step);gl.uniform1f(p.u('uVeil'),outside?-1:M.veil);gl.uniform1f(p.u('uCall'),M.call());
- gl.uniform1f(p.u('uEcho'),outside?0:1/LIGHT);gl.uniform1f(p.u('uKeepLit'),outside?.55:.17);
+ gl.uniform1f(p.u('uEcho'),outside?0:1/(LIGHT*M.haste));gl.uniform1f(p.u('uKeepLit'),outside?.55:.17);
  gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n); gridUniforms(p,n)}
 function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWorld'),12);gl.uniform1i(p.u('uGrid'),on?1:0);
  const M=F?F.M:Moon.turned||[[1,0,0],[0,1,0],[0,0,1]];gl.uniformMatrix3fv(p.u('uTurn'),false,M.flat());gl.uniform3fv(p.u('uShiftW'),F?F.o:[0,0,0]);
@@ -2091,20 +2130,37 @@ function comeBack(){outside=null;Moon.stop();dirty=true}
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=solid.name;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken · Gitter: ${solid.grid.size}, kippen: ${solid.f.length-solid.grid.size}`;}
+ $('name').textContent=solid.name;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
+ $('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I);
+ document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx))}
+// Aus den Zahlen von bodyInfo (geo.js) werden Sätze
+const SHAPE={3:'Dreieck',4:'Viereck',5:'Fünfeck',6:'Sechseck',7:'Siebeneck',8:'Achteck',10:'Zehneck',12:'Zwölfeck'},shape=n=>SHAPE[n]||n+'-Eck';
+const REACHES=['Insel','Schacht','Ebene','Raum'];
+const worldText=I=>`Welt: ${REACHES[I.reach]}. `+(!I.mirrors?'Alles geht nahtlos weiter, nichts kippt.':['Keine Richtung geht endlos weiter, schnell kippt alles.','Unendlich nur geradeaus, seitlich kippt alles.','Unendlich in einer Ebene, sonst kippt alles.','Unendlich in alle Richtungen, dazwischen Spiegel.'][I.reach]);
+const sunText=I=>I.mirrors?`Sonne und Mond: ja, ${I.mirrors} Spiegel und ${I.doors} ${I.doors>1?'Türen':'Tür'}.`:'Sonne und Mond: kein Rätsel, weil kein Spiegel die Welt kippt.';
+function laneText(I){const n=I.lanes.length;if(!n)return'Rennbahn: keine, also auch keine Kulissen.';const g=new Map();for(const l of I.lanes){const k=l.other<l.sides?`${shape(l.sides)} auf ${shape(l.other)}`:shape(l.sides);g.set(k,(g.get(k)||0)+1)}
+ return `Rennbahn: ${n>1?n+' Bahnen':'eine Bahn'} (${[...g].map(([k,c])=>(n>1&&g.size>1?c+'× ':'')+k).join(', ')}). `+(I.mirrors?'Hinter den Kulissen scheint die Sonne.':'Hinter den Kulissen ohne Sonne.')}
+const brief=I=>`${REACHES[I.reach]} · ${I.mirrors?'☀ ja':'☀ nein'} · ${I.lanes.length||'keine'} ${I.lanes.length===1?'Bahn':'Bahnen'}`;
+// Vergleichsliste, erst beim Aufklappen gerechnet
+function fillAll(){const box=$('allRows');if(box.firstChild)return;for(const k in FAM){const f=FAM[k];if(f.mn)continue;const h=document.createElement('h4');h.textContent=f.label;box.append(h);
+  for(let i=0;i<f.count;i++){const s=finalize(f.make(i)),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('small');t.textContent=s.name;d.textContent=brief(bodyInfo(s,gridFaces(s)));b.append(t,d);b.dataset.at=k+i;
+   b.onclick=()=>{S.fam=k;S.idx=i;famUI();switchBody()};box.append(b)}}updateInfo()}
 
 // ── 5a: Gesten ─────────────────────────────────────────────────────
 const ptr=new Map();let pinch=0,midY=0,twist=0,moved=0,downAt=0;
 const pair=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:(a[1]+b[1])/2,w:Math.atan2(b[1]-a[1],b[0]-a[0])}};
 // Rechte Maustaste im Flug: Rotationshebel. Abstand zur Mitte = Tempo, links/rechts = Richtung.
-// Loslassen: dreht weiter. Nochmals rechts klicken: Halt. Aufwachen setzt alles auf 0.
+// Loslassen: dreht weiter. Links festhalten bremst auch den Drall.
 let lever=false;
 function pull(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,
  r=Math.min(1,Math.hypot(x,y)/(Math.min(b.width,b.height)/2));flight.spin=(x<0?-1:1)*Math.max(.08,r*r*3);dirty=true;hudText()}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('mousedown',e=>{if(e.button!==2||!flight)return;if(flight.spin){flight.spin=0;dirty=true;hudText()}else{lever=true;pull(e)}});
-addEventListener('mousemove',e=>{if(lever&&flight&&(e.buttons&2))pull(e)});
-addEventListener('mouseup',e=>{if(e.button===2)lever=false});
+// Kurzer Rechtsklick oder Tippen mit zwei Fingern: Menü auf und zu, draußen wie im Flug
+let lastPanel='pBody',right=null;const HOLD=300;
+const menu=()=>showPanel(openPanel()?'':lastPanel);
+cv.addEventListener('mousedown',e=>{if(e.button===2)right={x:e.clientX,y:e.clientY,t:e.timeStamp}});
+addEventListener('mousemove',e=>{if(!(e.buttons&2)||!flight||flight.leaving!=null)return;if(right&&Math.hypot(e.clientX-right.x,e.clientY-right.y)>8){lever=true;right=null}if(lever)pull(e)});
+addEventListener('mouseup',e=>{if(e.button!==2)return;if(right&&e.timeStamp-right.t<500)menu();lever=false;right=null});
 // Drehen mit Glättung und Nachschwingen (Werte in Pixeln bzw. Pixeln pro Sekunde)
 const GLIDE={min:40,stop:4,tau:6,smooth:.09,smoothOut:.04};
 let dragRest=[0,0],glide=[0,0],glideIn=false,trace=[],caught=false;
@@ -2134,7 +2190,7 @@ function release(t){
 const TOL={look:24,zoom:14,twist:.16}; // Pixel bzw. Bogenmaß, bevor etwas reagiert
 let multi=false,two=null,start=[0,0];
 function twoStart(){const p=pair();pinch=p.d;midY=p.m;twist=p.w;moved=99;multi=true;
- two={d0:p.d,w0:p.w,mode:null,spin:flight?flight.spin:0,trace:[]};if(flight){flight.spin=0;dirty=true}}
+ two={d0:p.d,w0:p.w,m0:p.m,mode:null,t:performance.now(),spin:flight?flight.spin:0,trace:[]};if(flight){flight.spin=0;dirty=true}}
 function roll(w){const F=flight,r=F.r,u=F.u;F.r=V3.add(V3.mul(r,Math.cos(w)),V3.mul(u,Math.sin(w)));F.u=V3.add(V3.mul(u,Math.cos(w)),V3.mul(r,-Math.sin(w)));dirty=true}
 const turnAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 function twoMove(t){const q=pair();
@@ -2166,8 +2222,8 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   else{const q=pair();if(view>=0||anim)leaveViews();zoom(pinch/(q.d||1));S.pitch=clamp(S.pitch+(q.m-midY)*.003,-1,1);pinch=q.d;midY=q.m}}
  dirty=true});
 const up=e=>{if(!ptr.has(e.pointerId))return;
- if(ptr.size===2)twoEnd(e.timeStamp);
- if(ptr.size===1&&e.type==='pointerup'&&!multi){if(moved<=8){if(!caught&&e.timeStamp-downAt<600)tap(e.clientX,e.clientY)}else release(e.timeStamp)}
+ if(ptr.size===2){const p=pair(),tap2=two&&!two.mode&&e.type==='pointerup'&&performance.now()-two.t<350&&Math.abs(p.d-two.d0)<TOL.zoom&&Math.abs(p.m-two.m0)<TOL.zoom;if(tap2&&flight)flight.spin=two.spin;twoEnd(e.timeStamp);if(tap2)menu()}
+ if(ptr.size===1&&e.type==='pointerup'&&!multi){if(moved<=8){if(!caught&&e.timeStamp-downAt<(flight?HOLD:600))tap(e.clientX,e.clientY)}else release(e.timeStamp)}
  ptr.delete(e.pointerId)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // Maus: Rad = Tempo bzw. Zoom, Umschalt+Rad = Drall
@@ -2190,13 +2246,13 @@ const FMT={reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kante
  bounce:v=>v,hue:v=>'',dash:v=>de(v,v<2?2:v<10?1:0)+' cm',pal:v=>PALS[v],fstr:v=>v+' %',fshift:v=>v,kick:v=>v+' %',drift:v=>+v?v:'aus',bpm:v=>+v?v+' /min':'ruhig',brake:v=>+v?v+' %':'aus',speed:v=>+v?de(v,2):'steht',trail:v=>+v?v+' %':'aus',room:v=>de(v,v<10?1:0)+' m',m:v=>v,n:v=>v,idx:v=>(+v+1)+' / '+FAM[S.fam].count,kx:v=>bendText(v),ky:v=>bendText(v),kz:v=>bendText(v),span:v=>v+' Zellen',oper:v=>v+' s',oamp:v=>v+' %',ohold:v=>+v?v+' %':'nur kurz'};
 function bendText(v){return +v?(v>0?'+':'−')+de(Math.abs(v)*BEND*180/Math.PI,1)+'°':'gerade'}
 function label(id){$(id+'V').textContent=FMT[id](S[id])}
-let rebuildTimer=0;const rebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(()=>{buildSolid()},90)};
+let rebuildTimer=0;const rebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(switchBody,90)};
 for(const id of Object.keys(FMT)){const el=$(id);if(id==='frame'){el.min=0;el.max=FRAMES.length-1}el.value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id];el.addEventListener('input',()=>{S[id]=id==='frame'?FRAMES[+el.value]:LOG[id]?fromPos(id,+el.value):+el.value;
- if(id==='m'||id==='n'){limitMN(id);rebuild()}else if(id==='idx'||id==='reach')rebuild();else if(id==='size'){leaveViews();place();updateInfo();S.dist=Math.min(Math.max(S.dist,rad*2.8),half()-.2);$('roomV2').textContent=roomInfo()}
+ if(id==='m'||id==='n'){limitMN(id);rebuild()}else if(id==='idx'||id==='reach')rebuild();else if(id==='size'){if(!flight)leaveViews();rescale();S.dist=Math.min(Math.max(S.dist,rad*2.8),half()-.2);$('roomV2').textContent=roomInfo()}
  else if(id==='room')roomChanged();
  label(id);dirty=true})}
-function roomChanged(){leaveViews();Sound.roomW=S.room;Sound.sea=!!S.scene;Sound.apply();S.dist=Math.min(S.dist,half()-.2);
- const H=ceil()-.15;$('eye').max=H;S.eye=Math.min(S.eye,H);label('eye');if(solid){place();updateInfo()}$('roomV2').textContent=roomInfo();$('rowRoom').hidden=!!S.scene;$('seaRows').hidden=!S.scene}
+function roomChanged(){if(!flight)leaveViews();Sound.roomW=S.room;Sound.sea=!!S.scene;Sound.apply();S.dist=Math.min(S.dist,half()-.2);
+ const H=ceil()-.15;$('eye').max=H;S.eye=Math.min(S.eye,H);label('eye');if(solid)rescale();$('roomV2').textContent=roomInfo();$('rowRoom').hidden=!!S.scene;$('seaRows').hidden=!S.scene}
 const roomInfo=()=>{if(S.scene)return 'Im Freien: fast ohne Hall';const r=Sound.room();return `Höhe ${de(ceil(),1)} m · Nachhall ${de(r.rt,1)} s`+(typeof rad==='number'&&S.size/2>rad+.01?` · Körper auf ${de(rad*2,2)} m verkleinert`:'')};
 function limitMN(changed){const max=FAM[S.fam].mn;
  while(Tnum(S.m,S.n)>max){if(changed==='n'&&S.m>1)S.m--;else if(S.n>0)S.n--;else S.m--}
@@ -2205,15 +2261,23 @@ function famUI(){const f=FAM[S.fam];$('rowIdx').hidden=!!f.mn;$('rowMN').hidden=
  if(f.mn)limitMN('m');else{$('idx').max=f.count-1;S.idx=Math.min(S.idx,f.count-1);$('idx').value=S.idx;label('idx')}
  document.querySelectorAll('[data-fam]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fam===S.fam))}
 for(const k in FAM){const b=document.createElement('button');b.textContent=FAM[k].label;b.dataset.fam=k;
- b.onclick=()=>{S.fam=k;S.idx=0;famUI();buildSolid()};$('fams').appendChild(b)}
-document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const n=FAM[S.fam].count;S.idx=(S.idx+ +b.dataset.step+n)%n;$('idx').value=S.idx;label('idx');buildSolid()});
-// Reiter: Der aktive ist hervorgehoben; nochmals antippen, ✕, Escape oder ein Tippen ins Bild schließt das Menü
+ b.onclick=()=>{S.fam=k;S.idx=0;famUI();switchBody()};$('fams').appendChild(b)}
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const n=FAM[S.fam].count;S.idx=(S.idx+ +b.dataset.step+n)%n;$('idx').value=S.idx;label('idx');switchBody()});
+$('all').addEventListener('toggle',()=>{if($('all').open)fillAll()});
+// Reiter: Der aktive ist hervorgehoben; nochmals antippen, ✕, Escape oder Tippen mit zwei Fingern schließt das Menü.
+// Das Bild rückt zur Seite (Computer) oder nach oben (Handy), damit der Kristall beim Einstellen immer ganz zu sehen ist
 const openPanel=()=>document.querySelector('.panel:not([hidden])');
-function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-expanded',b.dataset.panel===id));dirty=true;if(id&&!S.dir)drawWave();showControls()}
+function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-expanded',b.dataset.panel===id));if(id)lastPanel=id;document.body.classList.toggle('menu',!!id);placeRing();dirty=true;if(id&&!S.dir)drawWave();showControls()}
+function placeRing(){const b=cv.getBoundingClientRect(),d=Math.min(b.width,b.height)*.34,e=$('ring').querySelector('i').style;e.left=b.left+b.width/2+'px';e.top=b.top+b.height/2+'px';e.width=e.height=d+'px';e.margin=-d/2+'px'}
+addEventListener('resize',placeRing);
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else goOut()}});
+// Tastatur im Flug: Leertaste hält an und fliegt weiter, Pfeile rauf und runter ändern das Tempo
+addEventListener('keydown',e=>{if(!flight||flight.done||flight.leaving!=null||e.target.closest('input,select,textarea,button,summary,dialog'))return;
+ if(e.key===' '){if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
+ else if(e.key==='ArrowUp'||e.key==='ArrowDown'){throttle(e.key==='ArrowUp'?.25:-.25,0);e.preventDefault()}});
 // Hinaus geht es immer über den Blick auf den ganzen Weg; beim zweiten Mal sofort
 function goOut(){if(!flight)return;if(flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
 $('wakeUp').onclick=goOut;
@@ -2250,7 +2314,7 @@ let idleT=0;const active=()=>{document.body.classList.remove('idle');clearTimeou
 const about=$('about');let calmT=0;const hinted={flight:false};
 const EDGE=touchDevice?120:80,atEdge=y=>{const e=Math.min(EDGE,innerHeight*.22);return y<e||y>innerHeight-e};
 function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)return;document.body.classList.add('calm');
- try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: ganz oben oder ganz unten tippen')}}catch(e){}}
+ try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: mit zwei Fingern tippen')}}catch(e){}}
 // Dasselbe Tippen, das die Knöpfe zurückholt, darf keinen davon auslösen.
 let shownAt=-1e9;
 document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#reset,#fs,#wakeUp')){e.preventDefault();e.stopPropagation()}},true);
@@ -2319,7 +2383,7 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,5],oper:[3,60],oamp:[10,250],ohold:[0,80]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat

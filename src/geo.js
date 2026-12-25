@@ -144,4 +144,20 @@ function gridFaces(s){const n=s.f.length,P=s.P;
  const grow=(c,rest)=>{if(++steps>60000)return;const w=value(c);if(w>score+1e-6){score=w;best=c}if((c.length+rest.length)*1e3+99<score)return;
   rest.forEach((i,k)=>grow([...c,i],rest.slice(k+1).filter(j=>next.get(i).has(j))))};
  grow([],order);return new Set(best)}
-if(typeof module!=='undefined')module.exports={gridFaces,trails,V3,families,finalize,findFace,facePlane,Tnum};
+// Was erlebt man in diesem Körper? Alles folgt aus den Flächen, nichts ist von Hand eingetragen.
+// mirrors: Flächen, die die Welt kippen (ohne sie gibt es kein Sonnenrätsel). lanes: Rennbahnen, also Paare paralleler Flächen
+// mit mindestens vier Ecken auf einer Seite, zwischen denen ein gerader Schacht frei ist. reach: in wie vielen Dimensionen
+// die Türen ins Unendliche führen. Ein Bündel zusammenhängender Spiegel ist genau dann unendlich, wenn es mehr Flächen
+// hat als Richtungen (Coxeter); senkrecht zueinander stehende Bündel zählen getrennt.
+function bodyInfo(s,grid){const P=s.P,rank=L=>{const e=[];for(const i of L){let n=P[i].n;for(const x of e)n=V3.sub(n,V3.mul(x,V3.dot(n,x)));if(V3.len(n)>1e-3)e.push(V3.norm(n))}return e.length};
+ let reach=0;const left=new Set(grid);while(left.size){const c=[left.values().next().value];left.delete(c[0]);
+  for(let k=0;k<c.length;k++)for(const j of[...left])if(Math.abs(V3.dot(P[c[k]].n,P[j].n))>1e-5){left.delete(j);c.push(j)}
+  const r=rank(c);if(c.length>r)reach+=r}
+ // gemeinsame Öffnung zweier gegenüberliegender Flächen, auf die Ebene der ersten projiziert
+ const shared=(i,j)=>{const n=P[i].n,flat=f=>s.f[f].map(v=>V3.sub(s.v[v],V3.mul(n,V3.dot(n,s.v[v]))));let q=flat(i);const w=flat(j).reverse(),size=a=>{let x=[0,0,0];a.forEach((p,k)=>x=V3.add(x,V3.cross(p,a[(k+1)%a.length])));return Math.abs(V3.dot(x,n))/2},big=Math.max(size(q),size(w));
+  for(let k=0;k<w.length&&q.length;k++){const a=w[k],side=V3.cross(n,V3.sub(w[(k+1)%w.length],a)),d=q.map(p=>V3.dot(side,V3.sub(p,a))),o=[];
+   q.forEach((p,m)=>{const z=(m+1)%q.length;if(d[m]>=0)o.push(p);if(d[m]*d[z]<0)o.push(V3.add(p,V3.mul(V3.sub(q[z],p),d[m]/(d[m]-d[z]))))});q=o}
+  return q.length>2?size(q)/big:0};
+ const lanes=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(V3.dot(P[i].n,P[j].n)>-.999999)continue;const a=s.f[i].length,b=s.f[j].length;if(Math.max(a,b)<4)continue;const open=shared(i,j);if(open>.02)lanes.push({sides:Math.max(a,b),other:Math.min(a,b),open})}
+ return{doors:grid.size,mirrors:P.length-grid.size,reach,lanes}}
+if(typeof module!=='undefined')module.exports={bodyInfo,gridFaces,trails,V3,families,finalize,findFace,facePlane,Tnum};

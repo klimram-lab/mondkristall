@@ -3,13 +3,13 @@
 // in der Weglänge L zeigt den Mond, wie er vor L/LIGHT Sekunden war. Weil jedes Spiegelbild nach demselben
 // Gesetz berechnet wird wie die Lichtlinien, ist seine Verzögerung exakt, nicht gestaffelt nachgestellt.
 // Längen in Körpermaß (Umkugel = 1).
-const LIGHT=1.1,FASTEST=.6*LIGHT;var ORB; // Mondgröße, je Körper gesetzt in buildSolid
+const LIGHT=1.1,CALM=.6*LIGHT,FASTEST=8;var ORB; // Mondgröße, je Körper gesetzt in buildSolid
 const RATE=30,POSES=1024,KNOTS=8192,PAST=24,VEIL=3.2;
 let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
 let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
-const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
+const Moon={on:false,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
  veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
- start(F){Object.assign(this,{on:true,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
+ start(F){Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
  // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
  history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
   for(let i=n;i>=0;i--){q[i]={p:G.p,...this.body(G),g:this.shade(G.p)};fly(1/RATE,G)}
@@ -37,7 +37,9 @@ const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:
  clear(F,dt){if(this.lit||F.age>30)this.veil=Math.max(-1,this.veil-dt*1.1)},
  // Nach dem Sieg atmen die nächsten Monde
  call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;if(!F.done)return 0;const x=F.still-1.5;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
- after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);this.note(F.p,F.u,this.t,false);
+ after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);
+  // Wer schneller fliegt, bekommt schnelleres Licht, sonst überholte der Mond seine eigenen Spiegelbilder
+  this.haste+=(Math.max(1,Math.abs(F.speed)*F.run/rad/CALM)-this.haste)*Math.min(1,dt*4);this.note(F.p,F.u,this.t,false);
   const last=Math.floor(this.t*RATE);for(let i=this.step+1;i<=last;i++){const k=dt?(i/RATE-t0)/dt:1;this.write(i,{...this.prev,p:lerp3(a.p,this.prev.p,k),g:a.g+(this.prev.g-a.g)*k})}
   this.write(last+1,this.prev);this.step=last;this.upload()},
  upload(){const mk=(u,w,h)=>{const t=tex(u,w,h,gl.RGBA32F,gl.RGBA,null);return t};
@@ -106,7 +108,7 @@ const aligned=F=>V3.dot(F.star,F.aim)>1-1e-6;
 function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
  gl.uniform1i(p.u('uPose'),10);gl.uniform1i(p.u('uKnot'),11);gl.uniform1f(p.u('uDepth'),depthNow);
  gl.uniform1i(p.u('uMoon'),on?1:0);gl.uniform1f(p.u('uNow'),M.t);gl.uniform1i(p.u('uLast'),M.step);gl.uniform1f(p.u('uVeil'),outside?-1:M.veil);gl.uniform1f(p.u('uCall'),M.call());
- gl.uniform1f(p.u('uEcho'),outside?0:1/LIGHT);gl.uniform1f(p.u('uKeepLit'),outside?.55:.17);
+ gl.uniform1f(p.u('uEcho'),outside?0:1/(LIGHT*M.haste));gl.uniform1f(p.u('uKeepLit'),outside?.55:.17);
  gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n); gridUniforms(p,n)}
 function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWorld'),12);gl.uniform1i(p.u('uGrid'),on?1:0);
  const M=F?F.M:Moon.turned||[[1,0,0],[0,1,0],[0,0,1]];gl.uniformMatrix3fv(p.u('uTurn'),false,M.flat());gl.uniform3fv(p.u('uShiftW'),F?F.o:[0,0,0]);

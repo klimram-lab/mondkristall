@@ -70,7 +70,7 @@ function buildSolid(){
  if(solid)leaveViews(); // Ansicht noch mit dem alten Körper verlassen, der neue hat vielleicht weniger Flächen
  const f=FAM[S.fam];
  solid=finalize(f.mn?f.make(S.m,S.n):f.make(Math.min(S.idx,f.count-1)));
- solid.grid=gridFaces(solid);ORB=Math.min(.06,.3*Math.min(...solid.P.map(p=>p.d)));
+ solid.grid=gridFaces(solid);solid.info=bodyInfo(solid,solid.grid);ORB=Math.min(.06,.3*Math.min(...solid.P.map(p=>p.d)));
  const way=S.rule?trails(solid,S.rule,REACH[S.reach]):null;
  const F=solid.f.length;let E=0;solid.f.forEach(x=>E+=x.length);
  const rows=n=>Math.max(1,Math.ceil(n/1024));
@@ -159,7 +159,8 @@ const OSC=[null,
  u=>[1,2,3].map(n=>Math.sin(n*Math.PI*u)),                                                  // Lissajous 1:2:3
  u=>{const e=Math.sin(Math.PI*u);return[0,1,2].map(i=>e*Math.cos(Math.PI*(2*u+i*2/3)))},     // Drehstrom: drei Phasen, 120° versetzt
  u=>{const n=Math.floor(u),z=1-2*((n*.7548777+.5)%1),a=2*Math.PI*n*.61803399,r=Math.sqrt(1-z*z),e=1.4*Math.sin(Math.PI*(u-n));return[e*r*Math.cos(a),e*r*Math.sin(a),e*z]}, // goldener Winkel
- u=>{const s=Math.sin(Math.PI*u);return[s,s,s]}];                                            // Wobbler, schneller werdende Uhr
+ u=>{const s=Math.sin(Math.PI*u);return[s,s,s]}, // Wobbler, schneller werdende Uhr
+ u=>[3,4,5].map(f=>Math.sin(Math.PI*u)*Math.sin(2*Math.PI*f*u))]; // Schwebung: je Achse zwei Töne der Höhe f−½ und f+½, die sich gemeinsam auslöschen
 const oscHold=u=>{const n=Math.floor(u),h=S.ohold/100,x=Math.max(0,Math.min(1,(u-n-h/2)/(1-h)));return n+Math.min(x*x*(3-2*x),1-1e-9)};
 function oscAt(u){const b=S.kx||S.ky||S.kz?[S.kx,S.ky,S.kz]:[70,70,70];return OSC[S.osc](oscHold(u)).map((v,i)=>v*b[i]*S.oamp/100)}
 function swingCurve(dt){if(!S.osc){K=[S.kx,S.ky,S.kz];return}
@@ -168,7 +169,7 @@ function swingCurve(dt){if(!S.osc){K=[S.kx,S.ky,S.kz];return}
 function drawOsc(){const e=$('oscCv');if($('pBody').hidden||!e.offsetParent)return;const g=e.getContext('2d'),w=e.width,h=e.height,q=h/2/170,P=k=>[w/2+(k[0]-k[2]*.6)*q*1.5,h/2-(k[1]-(k[0]+k[2])*.28)*q];
  const m=1+S.oamp/100*Math.max(70,Math.abs(S.kx),Math.abs(S.ky),Math.abs(S.kz))/110,F=k=>P(k.map(x=>x/m*2.1));
  g.clearRect(0,0,w,h);g.strokeStyle='rgba(255,230,200,.25)';g.lineWidth=1;g.beginPath();g.moveTo(w/2-12,h/2);g.lineTo(w/2+12,h/2);g.moveTo(w/2,h/2-12);g.lineTo(w/2,h/2+12);g.stroke();
- g.strokeStyle='#e8a765';g.lineWidth=2;g.beginPath();const a=Math.floor(oscU/2)*2,n=S.osc===4?6:2;for(let i=0;i<=n*80;i++){const p=F(oscAt((S.osc===4?Math.floor(oscU):a)+i/80));i?g.lineTo(...p):g.moveTo(...p)}g.stroke();
+ g.strokeStyle='#e8a765';g.lineWidth=2;g.beginPath();const a=Math.floor(oscU/2)*2,n=S.osc===4?6:2;for(let i=0;i<=n*240;i++){const p=F(oscAt((S.osc===4?Math.floor(oscU):a)+i/240));i?g.lineTo(...p):g.moveTo(...p)}g.stroke();
  g.fillStyle=Math.hypot(...K)<.5?'#ffe9b0':'#fff';g.beginPath();g.arc(...F(K),Math.hypot(...K)<.5?8:5,0,7);g.fill()}
 // Keil aus den beiden Endspiegeln. Die Kurve-Regler geben Richtung und ungefähren Winkel vor, gerastert wird
 // auf genau 180°/m (höchstens m=500, also 1000 Abteile). Die gekippten Ebenen schneiden nur nach innen.

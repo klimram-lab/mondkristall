@@ -1,20 +1,37 @@
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=solid.name;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken · Gitter: ${solid.grid.size}, kippen: ${solid.f.length-solid.grid.size}`;}
+ $('name').textContent=solid.name;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
+ $('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I);
+ document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx))}
+// Aus den Zahlen von bodyInfo (geo.js) werden Sätze
+const SHAPE={3:'Dreieck',4:'Viereck',5:'Fünfeck',6:'Sechseck',7:'Siebeneck',8:'Achteck',10:'Zehneck',12:'Zwölfeck'},shape=n=>SHAPE[n]||n+'-Eck';
+const REACHES=['Insel','Schacht','Ebene','Raum'];
+const worldText=I=>`Welt: ${REACHES[I.reach]}. `+(!I.mirrors?'Alles geht nahtlos weiter, nichts kippt.':['Keine Richtung geht endlos weiter, schnell kippt alles.','Unendlich nur geradeaus, seitlich kippt alles.','Unendlich in einer Ebene, sonst kippt alles.','Unendlich in alle Richtungen, dazwischen Spiegel.'][I.reach]);
+const sunText=I=>I.mirrors?`Sonne und Mond: ja, ${I.mirrors} Spiegel und ${I.doors} ${I.doors>1?'Türen':'Tür'}.`:'Sonne und Mond: kein Rätsel, weil kein Spiegel die Welt kippt.';
+function laneText(I){const n=I.lanes.length;if(!n)return'Rennbahn: keine, also auch keine Kulissen.';const g=new Map();for(const l of I.lanes){const k=l.other<l.sides?`${shape(l.sides)} auf ${shape(l.other)}`:shape(l.sides);g.set(k,(g.get(k)||0)+1)}
+ return `Rennbahn: ${n>1?n+' Bahnen':'eine Bahn'} (${[...g].map(([k,c])=>(n>1&&g.size>1?c+'× ':'')+k).join(', ')}). `+(I.mirrors?'Hinter den Kulissen scheint die Sonne.':'Hinter den Kulissen ohne Sonne.')}
+const brief=I=>`${REACHES[I.reach]} · ${I.mirrors?'☀ ja':'☀ nein'} · ${I.lanes.length||'keine'} ${I.lanes.length===1?'Bahn':'Bahnen'}`;
+// Vergleichsliste, erst beim Aufklappen gerechnet
+function fillAll(){const box=$('allRows');if(box.firstChild)return;for(const k in FAM){const f=FAM[k];if(f.mn)continue;const h=document.createElement('h4');h.textContent=f.label;box.append(h);
+  for(let i=0;i<f.count;i++){const s=finalize(f.make(i)),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('small');t.textContent=s.name;d.textContent=brief(bodyInfo(s,gridFaces(s)));b.append(t,d);b.dataset.at=k+i;
+   b.onclick=()=>{S.fam=k;S.idx=i;famUI();switchBody()};box.append(b)}}updateInfo()}
 
 // ── 5a: Gesten ─────────────────────────────────────────────────────
 const ptr=new Map();let pinch=0,midY=0,twist=0,moved=0,downAt=0;
 const pair=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:(a[1]+b[1])/2,w:Math.atan2(b[1]-a[1],b[0]-a[0])}};
 // Rechte Maustaste im Flug: Rotationshebel. Abstand zur Mitte = Tempo, links/rechts = Richtung.
-// Loslassen: dreht weiter. Nochmals rechts klicken: Halt. Aufwachen setzt alles auf 0.
+// Loslassen: dreht weiter. Links festhalten bremst auch den Drall.
 let lever=false;
 function pull(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,
  r=Math.min(1,Math.hypot(x,y)/(Math.min(b.width,b.height)/2));flight.spin=(x<0?-1:1)*Math.max(.08,r*r*3);dirty=true;hudText()}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('mousedown',e=>{if(e.button!==2||!flight)return;if(flight.spin){flight.spin=0;dirty=true;hudText()}else{lever=true;pull(e)}});
-addEventListener('mousemove',e=>{if(lever&&flight&&(e.buttons&2))pull(e)});
-addEventListener('mouseup',e=>{if(e.button===2)lever=false});
+// Kurzer Rechtsklick oder Tippen mit zwei Fingern: Menü auf und zu, draußen wie im Flug
+let lastPanel='pBody',right=null;const HOLD=300;
+const menu=()=>showPanel(openPanel()?'':lastPanel);
+cv.addEventListener('mousedown',e=>{if(e.button===2)right={x:e.clientX,y:e.clientY,t:e.timeStamp}});
+addEventListener('mousemove',e=>{if(!(e.buttons&2)||!flight||flight.leaving!=null)return;if(right&&Math.hypot(e.clientX-right.x,e.clientY-right.y)>8){lever=true;right=null}if(lever)pull(e)});
+addEventListener('mouseup',e=>{if(e.button!==2)return;if(right&&e.timeStamp-right.t<500)menu();lever=false;right=null});
 // Drehen mit Glättung und Nachschwingen (Werte in Pixeln bzw. Pixeln pro Sekunde)
 const GLIDE={min:40,stop:4,tau:6,smooth:.09,smoothOut:.04};
 let dragRest=[0,0],glide=[0,0],glideIn=false,trace=[],caught=false;
@@ -44,7 +61,7 @@ function release(t){
 const TOL={look:24,zoom:14,twist:.16}; // Pixel bzw. Bogenmaß, bevor etwas reagiert
 let multi=false,two=null,start=[0,0];
 function twoStart(){const p=pair();pinch=p.d;midY=p.m;twist=p.w;moved=99;multi=true;
- two={d0:p.d,w0:p.w,mode:null,spin:flight?flight.spin:0,trace:[]};if(flight){flight.spin=0;dirty=true}}
+ two={d0:p.d,w0:p.w,m0:p.m,mode:null,t:performance.now(),spin:flight?flight.spin:0,trace:[]};if(flight){flight.spin=0;dirty=true}}
 function roll(w){const F=flight,r=F.r,u=F.u;F.r=V3.add(V3.mul(r,Math.cos(w)),V3.mul(u,Math.sin(w)));F.u=V3.add(V3.mul(u,Math.cos(w)),V3.mul(r,-Math.sin(w)));dirty=true}
 const turnAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 function twoMove(t){const q=pair();
@@ -76,8 +93,8 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   else{const q=pair();if(view>=0||anim)leaveViews();zoom(pinch/(q.d||1));S.pitch=clamp(S.pitch+(q.m-midY)*.003,-1,1);pinch=q.d;midY=q.m}}
  dirty=true});
 const up=e=>{if(!ptr.has(e.pointerId))return;
- if(ptr.size===2)twoEnd(e.timeStamp);
- if(ptr.size===1&&e.type==='pointerup'&&!multi){if(moved<=8){if(!caught&&e.timeStamp-downAt<600)tap(e.clientX,e.clientY)}else release(e.timeStamp)}
+ if(ptr.size===2){const p=pair(),tap2=two&&!two.mode&&e.type==='pointerup'&&performance.now()-two.t<350&&Math.abs(p.d-two.d0)<TOL.zoom&&Math.abs(p.m-two.m0)<TOL.zoom;if(tap2&&flight)flight.spin=two.spin;twoEnd(e.timeStamp);if(tap2)menu()}
+ if(ptr.size===1&&e.type==='pointerup'&&!multi){if(moved<=8){if(!caught&&e.timeStamp-downAt<(flight?HOLD:600))tap(e.clientX,e.clientY)}else release(e.timeStamp)}
  ptr.delete(e.pointerId)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // Maus: Rad = Tempo bzw. Zoom, Umschalt+Rad = Drall
@@ -100,13 +117,13 @@ const FMT={reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kante
  bounce:v=>v,hue:v=>'',dash:v=>de(v,v<2?2:v<10?1:0)+' cm',pal:v=>PALS[v],fstr:v=>v+' %',fshift:v=>v,kick:v=>v+' %',drift:v=>+v?v:'aus',bpm:v=>+v?v+' /min':'ruhig',brake:v=>+v?v+' %':'aus',speed:v=>+v?de(v,2):'steht',trail:v=>+v?v+' %':'aus',room:v=>de(v,v<10?1:0)+' m',m:v=>v,n:v=>v,idx:v=>(+v+1)+' / '+FAM[S.fam].count,kx:v=>bendText(v),ky:v=>bendText(v),kz:v=>bendText(v),span:v=>v+' Zellen',oper:v=>v+' s',oamp:v=>v+' %',ohold:v=>+v?v+' %':'nur kurz'};
 function bendText(v){return +v?(v>0?'+':'−')+de(Math.abs(v)*BEND*180/Math.PI,1)+'°':'gerade'}
 function label(id){$(id+'V').textContent=FMT[id](S[id])}
-let rebuildTimer=0;const rebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(()=>{buildSolid()},90)};
+let rebuildTimer=0;const rebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(switchBody,90)};
 for(const id of Object.keys(FMT)){const el=$(id);if(id==='frame'){el.min=0;el.max=FRAMES.length-1}el.value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id];el.addEventListener('input',()=>{S[id]=id==='frame'?FRAMES[+el.value]:LOG[id]?fromPos(id,+el.value):+el.value;
- if(id==='m'||id==='n'){limitMN(id);rebuild()}else if(id==='idx'||id==='reach')rebuild();else if(id==='size'){leaveViews();place();updateInfo();S.dist=Math.min(Math.max(S.dist,rad*2.8),half()-.2);$('roomV2').textContent=roomInfo()}
+ if(id==='m'||id==='n'){limitMN(id);rebuild()}else if(id==='idx'||id==='reach')rebuild();else if(id==='size'){if(!flight)leaveViews();rescale();S.dist=Math.min(Math.max(S.dist,rad*2.8),half()-.2);$('roomV2').textContent=roomInfo()}
  else if(id==='room')roomChanged();
  label(id);dirty=true})}
-function roomChanged(){leaveViews();Sound.roomW=S.room;Sound.sea=!!S.scene;Sound.apply();S.dist=Math.min(S.dist,half()-.2);
- const H=ceil()-.15;$('eye').max=H;S.eye=Math.min(S.eye,H);label('eye');if(solid){place();updateInfo()}$('roomV2').textContent=roomInfo();$('rowRoom').hidden=!!S.scene;$('seaRows').hidden=!S.scene}
+function roomChanged(){if(!flight)leaveViews();Sound.roomW=S.room;Sound.sea=!!S.scene;Sound.apply();S.dist=Math.min(S.dist,half()-.2);
+ const H=ceil()-.15;$('eye').max=H;S.eye=Math.min(S.eye,H);label('eye');if(solid)rescale();$('roomV2').textContent=roomInfo();$('rowRoom').hidden=!!S.scene;$('seaRows').hidden=!S.scene}
 const roomInfo=()=>{if(S.scene)return 'Im Freien: fast ohne Hall';const r=Sound.room();return `Höhe ${de(ceil(),1)} m · Nachhall ${de(r.rt,1)} s`+(typeof rad==='number'&&S.size/2>rad+.01?` · Körper auf ${de(rad*2,2)} m verkleinert`:'')};
 function limitMN(changed){const max=FAM[S.fam].mn;
  while(Tnum(S.m,S.n)>max){if(changed==='n'&&S.m>1)S.m--;else if(S.n>0)S.n--;else S.m--}
@@ -115,15 +132,23 @@ function famUI(){const f=FAM[S.fam];$('rowIdx').hidden=!!f.mn;$('rowMN').hidden=
  if(f.mn)limitMN('m');else{$('idx').max=f.count-1;S.idx=Math.min(S.idx,f.count-1);$('idx').value=S.idx;label('idx')}
  document.querySelectorAll('[data-fam]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fam===S.fam))}
 for(const k in FAM){const b=document.createElement('button');b.textContent=FAM[k].label;b.dataset.fam=k;
- b.onclick=()=>{S.fam=k;S.idx=0;famUI();buildSolid()};$('fams').appendChild(b)}
-document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const n=FAM[S.fam].count;S.idx=(S.idx+ +b.dataset.step+n)%n;$('idx').value=S.idx;label('idx');buildSolid()});
-// Reiter: Der aktive ist hervorgehoben; nochmals antippen, ✕, Escape oder ein Tippen ins Bild schließt das Menü
+ b.onclick=()=>{S.fam=k;S.idx=0;famUI();switchBody()};$('fams').appendChild(b)}
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const n=FAM[S.fam].count;S.idx=(S.idx+ +b.dataset.step+n)%n;$('idx').value=S.idx;label('idx');switchBody()});
+$('all').addEventListener('toggle',()=>{if($('all').open)fillAll()});
+// Reiter: Der aktive ist hervorgehoben; nochmals antippen, ✕, Escape oder Tippen mit zwei Fingern schließt das Menü.
+// Das Bild rückt zur Seite (Computer) oder nach oben (Handy), damit der Kristall beim Einstellen immer ganz zu sehen ist
 const openPanel=()=>document.querySelector('.panel:not([hidden])');
-function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-expanded',b.dataset.panel===id));dirty=true;if(id&&!S.dir)drawWave();showControls()}
+function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-expanded',b.dataset.panel===id));if(id)lastPanel=id;document.body.classList.toggle('menu',!!id);placeRing();dirty=true;if(id&&!S.dir)drawWave();showControls()}
+function placeRing(){const b=cv.getBoundingClientRect(),d=Math.min(b.width,b.height)*.34,e=$('ring').querySelector('i').style;e.left=b.left+b.width/2+'px';e.top=b.top+b.height/2+'px';e.width=e.height=d+'px';e.margin=-d/2+'px'}
+addEventListener('resize',placeRing);
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else goOut()}});
+// Tastatur im Flug: Leertaste hält an und fliegt weiter, Pfeile rauf und runter ändern das Tempo
+addEventListener('keydown',e=>{if(!flight||flight.done||flight.leaving!=null||e.target.closest('input,select,textarea,button,summary,dialog'))return;
+ if(e.key===' '){if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
+ else if(e.key==='ArrowUp'||e.key==='ArrowDown'){throttle(e.key==='ArrowUp'?.25:-.25,0);e.preventDefault()}});
 // Hinaus geht es immer über den Blick auf den ganzen Weg; beim zweiten Mal sofort
 function goOut(){if(!flight)return;if(flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
 $('wakeUp').onclick=goOut;
@@ -160,7 +185,7 @@ let idleT=0;const active=()=>{document.body.classList.remove('idle');clearTimeou
 const about=$('about');let calmT=0;const hinted={flight:false};
 const EDGE=touchDevice?120:80,atEdge=y=>{const e=Math.min(EDGE,innerHeight*.22);return y<e||y>innerHeight-e};
 function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)return;document.body.classList.add('calm');
- try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: ganz oben oder ganz unten tippen')}}catch(e){}}
+ try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: mit zwei Fingern tippen')}}catch(e){}}
 // Dasselbe Tippen, das die Knöpfe zurückholt, darf keinen davon auslösen.
 let shownAt=-1e9;
 document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#reset,#fs,#wakeUp')){e.preventDefault();e.stopPropagation()}},true);
@@ -229,7 +254,7 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,5],oper:[3,60],oamp:[10,250],ohold:[0,80]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
