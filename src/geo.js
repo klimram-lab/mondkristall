@@ -133,4 +133,15 @@ function trails(s,rule,reach){
   steps.forEach(([a,b],i)=>{const l=elen(a,b),id=ids[i];if(!passes.has(id))passes.set(id,[]);
     passes.get(id).push({from:a,mid:(at_+l/2)*n/L,half:l/2*n/L,hue});at_+=l})}
  return{key,passes,list}}
-if(typeof module!=='undefined')module.exports={trails,V3,families,finalize,findFace,facePlane,Tnum};
+// Welche Flächen lassen sich nahtlos zu einem Gitter auffalten? Je zwei müssen parallel gegenüberliegen oder sich
+// (auch verlängert) unter 180°/k schneiden, dann schließen sich 2k Zellen genau um die Kante. Gesucht ist die größte
+// solche Gruppe, bei Gleichstand die mit der größten Fläche. Alle übrigen Flächen kippen das ganze Gitter.
+function gridFaces(s){const n=s.f.length,P=s.P;
+ const area=s.f.map((f,i)=>{let a=[0,0,0];f.forEach((v,j)=>a=V3.add(a,V3.cross(s.v[v],s.v[f[(j+1)%f.length]])));return V3.dot(a,P[i].n)/2});
+ const fits=(i,j)=>{const c=-V3.dot(P[i].n,P[j].n);if(c>1-1e-7)return true;if(c<-1e-5)return false;const k=Math.PI/Math.acos(c);return Math.abs(k-Math.round(k))<1e-4&&Math.round(k)<=12};
+ const order=[...Array(n).keys()].sort((a,b)=>area[b]-area[a]).slice(0,240),next=new Map(order.map(i=>[i,new Set(order.filter(j=>j!==i&&fits(i,j)))]));
+ let best=[order[0]],score=0,steps=0;const value=c=>c.length*1e3+c.reduce((x,i)=>x+area[i],0);
+ const grow=(c,rest)=>{if(++steps>60000)return;const w=value(c);if(w>score+1e-6){score=w;best=c}if((c.length+rest.length)*1e3+99<score)return;
+  rest.forEach((i,k)=>grow([...c,i],rest.slice(k+1).filter(j=>next.get(i).has(j))))};
+ grow([],order);return new Set(best)}
+if(typeof module!=='undefined')module.exports={gridFaces,trails,V3,families,finalize,findFace,facePlane,Tnum};

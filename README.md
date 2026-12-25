@@ -2,7 +2,7 @@
 
 Ein Flug durch einen Kristall, der unendlich scheint. Entstanden aus [Lichtkörper](https://github.com/klimram-lab/lichtkoerper).
 
-Erster Versuch, Übungsfeld ist der Johnson-Körper J15 mit offenem Spalt.
+Erster Versuch, Übungsfeld ist der Johnson-Körper J15, jeder andere Körper lässt sich wählen.
 
 ## So geht es
 
@@ -10,9 +10,13 @@ Erster Versuch, Übungsfeld ist der Johnson-Körper J15 mit offenem Spalt.
 2. Ziehen dreht den Blick, der Kurs folgt nach. Das erste Tippen zieht den Faden, danach hält Tippen an oder lässt weiterfliegen.
 3. Anhalten, warten, bis alles ruhig ist, und einen nahen Mond berühren.
 
+## Das Ziel
+
+Der Stern soll in den Ring. Das Spiel beginnt in einem Gitter, das ein- bis viermal gespiegelt ist.
+
 ## Die Mathematik
 
-Die vier Quadrate des J15 stehen senkrecht aufeinander. Ihre Spiegelungen lassen sich zu einem unendlichen Gitter auffalten, darin ist der Faden eine einzige ungespiegelte Linie. Ein Dreieck spiegelt das ganze Gitter, es liegt danach um arccos(1/3) = 70,53° gekippt. Der Nordstern steht in Richtung der langen Achse: Quadrate lassen ihn stehen, Dreiecke versetzen ihn um denselben Winkel.
+`gridFaces` in `src/geo.js` sucht für jeden Körper die größte Gruppe von Flächen, die paarweise parallel sind oder sich unter 180°/k schneiden. Ihre Spiegelungen lassen sich lückenlos auffalten, darin ist der Faden eine einzige ungespiegelte Linie. Jede andere Fläche spiegelt das ganze Gitter mitsamt dem Stern. Beim J15 bilden die vier Quadrate das Gitter, ein Dreieck kippt es um arccos(1/3) = 70,53°.
 
 ## Aufbau
 

@@ -67,13 +67,15 @@ function tunnelStrength(i){const s=solid.f[i].length;if(s<4)return 0;
  if(!opposite||opposite.of!==solid){const key=n=>n.map(x=>Math.round(x*2000)||0).join();opposite={of:solid,set:new Set(solid.P.map(p=>key(p.n))),key}}
  return opposite.set.has(opposite.key(solid.P[i].n.map(x=>-x)))?TUNNEL[s]||1:0}
 function buildSolid(){
+ if(solid)leaveViews(); // Ansicht noch mit dem alten Körper verlassen, der neue hat vielleicht weniger Flächen
  const f=FAM[S.fam];
  solid=finalize(f.mn?f.make(S.m,S.n):f.make(Math.min(S.idx,f.count-1)));
+ solid.grid=gridFaces(solid);ORB=Math.min(.06,.3*Math.min(...solid.P.map(p=>p.d)));
  const way=S.rule?trails(solid,S.rule,REACH[S.reach]):null;
  const F=solid.f.length;let E=0;solid.f.forEach(x=>E+=x.length);
  const rows=n=>Math.max(1,Math.ceil(n/1024));
  const fd=new Float32Array(1024*rows(F*2)*4),ed=new Float32Array(1024*rows(E*5)*4),tri=[];
- let e=0;solid.f.forEach((face,i)=>{const P=solid.P[i];fd.set([...P.n,P.d,e,face.length,tunnelStrength(i)],i*8);
+ let e=0;solid.f.forEach((face,i)=>{const P=solid.P[i];fd.set([...P.n,P.d,e,face.length,tunnelStrength(i),solid.grid.has(i)?1:0],i*8);
   face.forEach((vi,j)=>{const a=solid.v[vi],b=solid.v[face[(j+1)%face.length]];
    const cone=V3.norm(V3.cross(a,b)),m=V3.norm(V3.cross(P.n,V3.sub(b,a)));
    const d=V3.sub(b,a),L=V3.len(d),t=V3.mul(d,2/(L*L));

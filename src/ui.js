@@ -1,7 +1,7 @@
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=solid.name;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;}
+ $('name').textContent=solid.name;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken · Gitter: ${solid.grid.size}, kippen: ${solid.f.length-solid.grid.size}`;}
 
 // ── 5a: Gesten ─────────────────────────────────────────────────────
 const ptr=new Map();let pinch=0,midY=0,twist=0,moved=0,downAt=0;
