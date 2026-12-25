@@ -4,9 +4,12 @@ const FAM=families(DATA);
 // Werks-Presets. FACTORY ist Werk 1 und liefert auch die Startwerte für neue Besucher.
 const FACTORY2={"v":2,"S":{"fam":"johnson","idx":45,"m":5,"n":1,"size":5.55,"frame":15,"led":2.2416,"bright":6.0504,"glow":237,"refl":83,"az":-1.3459,"dist":13.8,"eye":13.85,"pitch":0.093943,"col":7,"hue":0.55,"dash":1.48,"rule":2,"reach":7,"spiral":32,"speed":0.45,"dir":1,"trail":76,"pal":4,"fmode":3,"fstr":27,"fshift":0,"kick":43,"drift":0,"bpm":0,"brake":0,"room":300,"amb":"wandel","scene":2,"ped":-1,"birds":true,"people":true,"bounce":43,"wave":1,"tint":0},"vol":{"birds":0.15,"stream":0.1,"waves":0.15,"rain":0.35},"hall":2.5};
 const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":150,"led":0.05,"bright":78.67255659599972,"glow":47,"refl":89,"az":2.1227013715982257,"dist":15.8,"eye":4.148216219051032,"pitch":0,"col":7,"hue":0.55,"dash":16.692485217612376,"rule":0,"reach":3,"spiral":50,"speed":1.6,"dir":0,"trail":41,"pal":4,"fmode":5,"fstr":46,"fshift":67,"kick":37,"drift":100,"bpm":32,"brake":26,"room":103.07,"amb":"kuehl","scene":4,"ped":5,"birds":true,"people":true,"bounce":37,"wave":0,"tint":-65},"v":2,"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
+const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+ col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
+ room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
 const S={...FACTORY.S};
 const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
@@ -14,7 +17,7 @@ const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 const half=()=>S.scene?[0,30,14,14,16][S.scene]:S.room/2;
 const ceil=()=>S.scene?14:roomHeight(S.room);
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
-const STORE='lichtkoerper2';
+const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
 const REACH=[.05,.1,.15,.25,.5,1,1.5,2,3,4,5,6,8,10,12];
 const snapshot=()=>{return{S:{...S},v:2,vol:Sound.vol,hall:Sound.hall}};
@@ -54,7 +57,7 @@ function tex(unit,w,h,internal,format,data){const t=gl.createTexture();gl.active
  const at=(x,y)=>r[(y&255)*N+(x&255)];for(let y=0;y<N;y++)for(let x=0;x<N;x++)d.set([at(x,y),at(x+1,y),at(x,y+1),at(x+1,y+1)],(y*N+x)*4);
  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}
-let textures=[];const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
+let textures=[],gapTex=null;const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
 
 // ── 4b: Körper laden und auf die Grafikkarte bringen ───────────────
 // Ein Tunnel entsteht, wo sich zwei parallele Flächen gegenüber liegen. Stärke nach Seitenzahl.
@@ -82,7 +85,10 @@ function buildSolid(){
  const G=64,gd=new Float32Array(G*6*G);
  for(let s=0;s<6;s++){let last=0;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=(x+.5)/G*2-1,w=(y+.5)/G*2-1,sg=s%2?-1:1;
    const d=s<2?[sg,u,w]:s<4?[u,sg,w]:[u,w,sg];last=findFace(solid,d,last);gd[y*G*6+s*G+x]=last}}
- textures.forEach(t=>gl.deleteTexture(t));
+ textures.forEach(t=>gl.deleteTexture(t));gl.deleteTexture(gapTex);
+ // zweite Fassung der Kanten für innen: offene Kanten rücken so weit weg, dass sie nie die nächste sind
+ const gd2=ed.slice();{let k=0;solid.f.forEach((f,i)=>f.forEach((_,j)=>{if(isGap(i,solid.nb[i][j]))gd2[k*20+7]-=4;k++}))}
+ gapTex=tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,gd2);outside=null;Moon.stop();
  textures=[tex(0,1024,rows(F*2),gl.RGBA32F,gl.RGBA,fd),tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,ed),tex(2,G*6,G,gl.R32F,gl.RED,gd)];
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tri),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
@@ -183,7 +189,7 @@ function wallUniforms(p){const T=S.wall?(flight?flight.tunnel:tunnelFor(view0)):
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),S.kx*BEND,S.ky*BEND,S.kz*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),S.kx*BEND,S.ky*BEND,S.kz*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
@@ -223,7 +229,7 @@ function roomLite(c){const w=Math.max(64,Math.round(cv.width*.62)),h=Math.max(64
  gl.useProgram(PB);gl.uniform1i(PB.u('uCol'),8);gl.uniform1i(PB.u('uDep'),9);gl.uniform2f(PB.u('uRes'),cv.width,cv.height);
  gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,roomBuf.c);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,roomBuf.d);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindTexture(gl.TEXTURE_2D,null)}
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
- if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight?trailTargets():null;
+ if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
   common(PD,c);inner(PD,c);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   if(t)blendTrail(t);return}
@@ -263,7 +269,7 @@ function setLite(v){if(lite===v)return;lite=v;q=v?.35:.5;Object.assign(pace,{d:[
 // ── 4f: Neustart, falls die Grafik aussteigt ───────────────────────
 // Ansehen bleibt erhalten; nur Körper und rechenintensive Werte werden entschärft.
 function restart(why){
- Object.assign(S,{fam:'platonisch',idx:3,bounce:Math.min(S.bounce,9),fmode:0,dist:4.4,eye:1.65,az:.35,pitch:0});
+ Object.assign(S,{fam:'johnson',idx:14,bounce:Math.min(S.bounce,9),fmode:0,dist:4.4,eye:1.65,az:.35,pitch:0});
  try{localStorage.setItem(STORE,JSON.stringify(snapshot()));if(why)localStorage.setItem(STORE+'-grund',why)}catch(e){}
  location.reload()}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();const why=solid?solid.name:'';
@@ -286,7 +292,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);const moving=coasting()||S.fmode||anim||(flight?(flight.speed||flight.spin):peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);const moving=!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));

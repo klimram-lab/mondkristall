@@ -104,6 +104,52 @@ vec3 dashes(vec3 q,int edge,float fp){
  if(uColMode>=6)return (A+B)*.5;
  // zwei Wege auf derselben Kante: hell, wo genau einer leuchtet
  return A*(1.-min(max(B.r,max(B.g,B.b)),1.)*.85)+B*(1.-min(max(A.r,max(A.g,A.b)),1.)*.85);}
+// ── Mond und Faden (siehe moon.js). uEcho = Sekunden je Längeneinheit Lichtweg ──
+uniform sampler2D uPose,uKnot; uniform int uMoon,uLast; uniform ivec2 uThread; uniform float uNow,uEcho,uDepth,uKeepLit,uVeil,uCall;
+const float ORB=.06;
+vec3 hash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// Krater: Rückgabe xyz = Neigung der Oberfläche, w = Helligkeit
+vec4 craters(vec3 b,float f){vec3 p=b*f+17.,i=floor(p);vec4 s=vec4(0);
+ for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 c=i+vec3(x,y,z),h=hash3(c),o=p-(c+h);
+  float r=.18+.42*h.x*h.y,d=length(o)/r;if(d>1.5)continue;
+  s+=vec4(o/r*(d<1.?.85:-1.1*(1.5-d)),d<1.?-.10:.16*(1.5-d));}
+ return s;}
+// kiesiger Vollmond; b = Richtung im eigenen Körper des Mondes, dadurch kehren sich die Krater beim Spiegeln um
+vec3 moonSkin(vec3 b,vec3 n,vec3 v,mat3 B,float glow,float px){
+ float sea=0.;sea+=smoothstep(.55,.32,length(b-normalize(vec3(-.55,.45,.6))));sea+=smoothstep(.42,.25,length(b-normalize(vec3(-.1,.62,.7))));
+ sea+=smoothstep(.36,.2,length(b-normalize(vec3(.42,.25,.85))));sea+=smoothstep(.6,.3,length(b-normalize(vec3(.3,.5,-.8))));sea+=smoothstep(.4,.2,length(b-normalize(vec3(-.8,-.3,-.4))));
+ float ray=smoothstep(.16,.03,length(b-normalize(vec3(.35,-.72,.55))));float alb=.86-.42*min(sea,1.)+.35*ray;vec3 g=vec3(0);
+ if(px<.25){vec4 a=craters(b,3.2),c=craters(b,8.5);g=a.xyz*.55+c.xyz*.35*smoothstep(.25,.08,px);alb+=a.w+c.w;}
+ vec3 m=normalize(n+B*g),l=normalize(-v+vec3(.35,.55,.2));float lit=pow(max(dot(m,l),0.),.75),rim=pow(1.-max(dot(n,-v),0.),2.5);
+ vec3 warm=vec3(1.,.90,.74)*alb*lit*mix(.035,1.05,glow);return warm+vec3(.55,.70,1.)*rim*.35*(1.-glow);}
+vec4 poseAt(float t){float k=min(t*30.,float(uLast)+.999);int i=int(floor(k));return mix(texelFetch(uPose,ivec2(i&1023,0),0),texelFetch(uPose,ivec2((i+1)&1023,0),0),fract(k));}
+void moonHit(vec3 p,vec3 v,float t,float len,bool first,inout vec3 col,inout vec3 thr){
+ float s=t*.5,tm;vec4 O;
+ for(int k=0;k<3;k++){tm=uNow-(len+s)*uEcho;if(tm<0.||tm*30.<float(uLast-1020))return;O=poseAt(tm);s=dot(O.xyz-p,v);}
+ float L=len+s;if(s<-ORB||s>t+ORB)return;
+ float near=first?smoothstep(.08,.24,L):smoothstep(.14,.32,L)*smoothstep(uVeil-.5,uVeil+.6,L);if(near<=0.)return;
+ if(!first&&L<1.7)O.w=mix(O.w,1.7,uCall);
+ vec3 q=p+v*s-O.xyz;float d=length(q),fp=max(L,.01)*uPix/.7,R=max(ORB,fp*.7),part=ORB/R;part*=part;
+ if(s>0.&&s<t)col+=thr*vec3(1.,.86,.62)*O.w*near*.10*exp(-max(d-ORB,0.)/(ORB*.55))*part;
+ float a=clamp((R-d)/fp+.5,0.,1.)*part*near;if(a<=0.)return;
+ float h=sqrt(max(ORB*ORB-d*d,0.));if(s-h>t||s-h<0.)return;
+ vec3 n=normalize(q-v*h);int i=int(floor(tm*30.))&1023;vec3 r=texelFetch(uPose,ivec2(i,1),0).xyz;vec4 u=texelFetch(uPose,ivec2(i,2),0);
+ mat3 B=mat3(r,u.xyz,cross(r,u.xyz)*u.w);
+ col+=thr*a*moonSkin(n*B,n,v,B,O.w,fp/ORB)*1.5;thr*=1.-a;}
+// Faden: heller Kopf, der zu roter Glut abkühlt und nie ganz erlischt
+vec3 thread(vec3 p,vec3 v,float t,float len){
+ float best=0.,age=0.;vec4 A=texelFetch(uKnot,ivec2((uThread.x-1)&1023,(uThread.x-1)>>10),0);
+ for(int i=uThread.x;i<uThread.y;i++){vec4 Z=texelFetch(uKnot,ivec2(i&1023,i>>10),0);vec4 A0=A;A=Z;if(Z.w<0.)continue;
+  vec3 D=Z.xyz-A0.xyz,r=p-A0.xyz,n=cross(v,D);float m=dot(n,r);if(m*m>.0036*dot(n,n))continue;
+  float e=max(dot(D,D),1e-12),f=dot(D,r),c=dot(v,r),b=dot(v,D),q=e-b*b;
+  float s=q>1e-9?clamp((b*f-c*e)/q,0.,t):0.,u=clamp((b*s+f)/e,0.,1.);s=clamp(b*u-c,0.,t);
+  float d=length(r+v*s-D*u);if(d>.06)continue;
+  float L=len+s,g=uNow-L*uEcho-(mix(abs(A0.w),Z.w,u)-1.);if(g<0.)continue;
+  float w=max(.0028,L*uPix*.8),x=clamp(1.5-d/w,0.,1.)*(.0028/w)*smoothstep(.03,.12,L)+.085*(exp(-d/.014)-.0138)*smoothstep(.1,.55,L);
+  if(uThread.x>1)x*=min(float(i-uThread.x+1)/8.,1.); // ältestes sichtbares Stück klingt aus
+  x*=(uKeepLit+(1.-uKeepLit)*exp(-g/9.)+1.4*exp(-g/.35))*smoothstep(0.,.05,g);
+  if(x>best){best=x;age=g;}}
+ vec3 hot=vec3(1.,.80,.50),ember=vec3(1.,.13,.045);return mix(ember,hot,exp(-age/5.))*best*2.2;}
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);int cell=uCell;bool gated=false;
  for(int b=0;b<uBounce;b++){
@@ -117,6 +163,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
    if(d0>1e-7){float t2=max((M0.w-dot(M0.xyz,p))/d0,0.);if(t2<=t+1e-5){t=t2;f=uEnd.x;pl=M0;mir=true;}}
    if(d1>1e-7){float t2=max((M1.w-dot(M1.xyz,p))/d1,0.);if(t2<=t+1e-5){t=t2;f=uEnd.y;pl=M1;mir=true;}}
    q=p+v*t;}
+  if(uMoon>0){if(uThread.y>uThread.x&&max(thr.r,max(thr.g,thr.b))>uCut*4.)col+=thr*thread(p,v,t,len);if(b>0||uEcho==0.)moonHit(p,v,t,len,uEcho==0.,col,thr);}
   len+=t;
   int edge;float e=edgeDist(q,f,edge);e=mir?abs(e):max(e,0.); // der gekippte Spiegel ragt über die Fläche hinaus
   float fp=len*uPix/max(abs(dot(v,pl.xyz)),.25);
@@ -134,6 +181,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   if(mir)cell+=(f==uEnd.y?1:-1)*(odd==0?1:-1);
   // Verlust je Spiegelung, leicht grünlich-kühl (Glas + Metallschicht)
   thr*=(1.-cov*part)*uRefl*mix(vec3(.91,.985,.975),uTint>0.?vec3(1.,.90,.70):vec3(.70,.90,1.),abs(uTint));
+  thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
   if(max(thr.r,max(thr.g,thr.b))<uCut)break;
   v=bounceDir(v,pl.xyz);p=q;}
  return col;}

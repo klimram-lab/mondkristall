@@ -19,7 +19,7 @@ addEventListener('mouseup',e=>{if(e.button===2)lever=false});
 const GLIDE={min:40,stop:4,tau:6,smooth:.09,smoothOut:.04};
 let dragRest=[0,0],glide=[0,0],glideIn=false,trace=[],caught=false;
 function turn(dx,dy){
- if(flight)look(-dx*.005,dy*.005);
+ if(flight){if(flight.leaving!=null)return;flight.steered=true;look(-dx*.005,dy*.005)}
  else{S.az-=dx*.006;S.eye=clamp(S.eye+dy*.008,.12,ceil()-.15);$('eye').value=S.eye;label('eye')}
  dirty=true}
 const stopSwing=()=>{dragRest=[0,0];glide=[0,0];trace=[]};
@@ -60,7 +60,7 @@ function twoEnd(t){if(two&&two.mode==='turn'&&flight){const last=two.trace[two.t
   let v=0;if(part.length&&t-last[0]<100)v=part.reduce((s,q)=>s+q[1],0)/Math.max(.08,(t-part[0][0]+16)/1000);
   flight.spin=Math.abs(v)<.25?0:clamp(v,-5,5);dirty=true}
  two=null}
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener('pointerdown',e=>{if(outside)outside.held=true;if(e.pointerType==='mouse'&&e.button!==0)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
  // ein Klick fängt den Schwung nur ab, ohne gleich aufzuwachen
  caught=Math.hypot(...glide)>12;stopSwing();
  if(ptr.size===1){moved=0;multi=false;two=null;start=[e.clientX,e.clientY];downAt=e.timeStamp}if(ptr.size===2)twoStart()});
@@ -123,7 +123,8 @@ function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open&&openPanel())showPanel('')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else if(flight)wake()}});
+$('wakeUp').onclick=()=>{if(flight)wake()};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
 $('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}dirty=true};
@@ -157,10 +158,10 @@ function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)re
  try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: ganz oben oder ganz unten tippen')}}catch(e){}}
 // Dasselbe Tippen, das die Knöpfe zurückholt, darf keinen davon auslösen.
 let shownAt=-1e9;
-document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#reset,#fs')){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#reset,#fs,#wakeUp')){e.preventDefault();e.stopPropagation()}},true);
 function showControls(){if(document.body.classList.contains('calm'))shownAt=performance.now();document.body.classList.remove('calm');clearTimeout(calmT);calmT=setTimeout(calm,4000)}
 addEventListener('keydown',e=>{if(e.key==='Tab')showControls()},true);
-for(const e of[document.querySelector('nav'),$('reset'),$('fs')])for(const k of['pointerdown','focusin'])e.addEventListener(k,()=>showControls());
+for(const e of[document.querySelector('nav'),$('reset'),$('fs'),$('wakeUp')])for(const k of['pointerdown','focusin'])e.addEventListener(k,()=>showControls());
 // Vollbild (nicht jeder Browser und nicht jede Einbettung erlaubt es)
 const noFS=()=>toast('Vollbild ist hier gesperrt. Am Computer hilft oft die Taste F11.');
 $('fs').onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
@@ -177,12 +178,12 @@ function syncUI(){
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
-function applyPreset(p){stopSwing();leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */restore(JSON.parse(JSON.stringify(p)));syncUI();buildSolid();roomChanged();syncUI();dirty=true}
+function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */restore(JSON.parse(JSON.stringify(p)));syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 function presetUI(){const box=$('presets');box.textContent='';
  const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p);toast(name+' geladen')};w.appendChild(b);
   if(del){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label',name+' löschen');x.onclick=del;w.appendChild(x)}box.appendChild(w)};
- chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);
+ chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);chip('Werk 5',FACTORY5);
  if(before)chip('↶ Vorheriges',before);
  presets.forEach(p=>chip('Preset '+p.nr,p.data,()=>askDelete(p)))}
 // Löschen erst nach Rückfrage, das ✕ sitzt dicht neben dem Namen
@@ -197,8 +198,8 @@ presetUI();
 // ── 5d: Teilen und Einfügen ────────────────────────────────────────
 // Auf GitHub Pages läuft die App unter eigener Adresse: Dort trägt der Link das Preset gleich mit.
 const HOSTED=/\.github\.io$/.test(location.hostname)||!!document.querySelector('link[rel=manifest]');
-const APP_URL=HOSTED?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/A8fP7U7ExiYw68iMxmnquf';
-const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.share({title:'Lichtkörper',text,url}).catch(e=>{if(e.name!=='AbortError')copyText(text+'\n'+url,ok)});else copyText(text+'\n'+url,ok)};
+const APP_URL=HOSTED?location.origin+location.pathname.replace(/index\.html$/,''):'https://klimram-lab.github.io/mondkristall/';
+const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.share({title:'Mondkristall',text,url}).catch(e=>{if(e.name!=='AbortError')copyText(text+'\n'+url,ok)});else copyText(text+'\n'+url,ok)};
 // Preset-Code „LK1.<Daten>.<Prüfsumme>“. Die Reihenfolge der Felder darf sich nie ändern;
 // neue Regler hinten anhängen, dann bleiben alte Codes lesbar.
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
@@ -237,16 +238,16 @@ function decodePreset(text){
   else if(/LK1\./.test(flat))return{error:'Der Code ist unvollständig. Bitte die ganze Nachricht kopieren.'};
   else{const i=text.indexOf('{'),j=text.lastIndexOf('}');if(i>=0&&j>i){const data=cleanPreset(JSON.parse(text.slice(i,j+1).replace(/[“”„]/g,'"')));if(data)return{data}}}
  }catch(e){}
- return{error:'Darin steckt kein Lichtkörper-Preset.'}}
+ return{error:'Darin steckt kein Mondkristall-Preset.'}}
 const optionText=(id,v)=>([...$(id).options].find(o=>o.value===String(v))?.textContent||'').replace(/ \(.*/,'');
 function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:f.make(d.S.idx).name,optionText('scene',d.S.scene),optionText('amb',d.S.amb)].join(' · ')}
 // Kopieren mit Ausweichfeld, falls der Browser die Zwischenablage sperrt
 function copyText(t,ok){const fallback=()=>{const a=$('code');a.hidden=false;a.value=t;a.focus();a.select();let done=false;try{done=document.execCommand('copy')}catch(e){}
   if(done){a.hidden=true;toast(ok)}else{a.scrollIntoView({block:'nearest'});toast('Bitte den markierten Text kopieren.')}};
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>{$('code').hidden=true;toast(ok)},fallback);else fallback()}
-$('sharePreset').onclick=()=>{const d=snapshot();if(HOSTED){send(`Lichtkörper-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
- copyText(`Lichtkörper-Preset: ${describe(d)}\n\n${encodePreset(d)}\n\nSo geht’s: ${APP_URL} öffnen, „Raum“ und „Preset einfügen“ wählen, diese Nachricht hineinkopieren.`,'Preset kopiert. Jetzt in eine Nachricht einfügen.')};
-$('shareApp').onclick=()=>send('Lichtkörper: begehbare Spiegelkörper, in denen sich Licht bis ins Unendliche fortsetzt.',APP_URL,'Link zur App kopiert. Jetzt in eine Nachricht einfügen.');
+$('sharePreset').onclick=()=>{const d=snapshot();if(HOSTED){send(`Mondkristall-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
+ copyText(`Mondkristall-Preset: ${describe(d)}\n\n${encodePreset(d)}\n\nSo geht’s: ${APP_URL} öffnen, „Raum“ und „Preset einfügen“ wählen, diese Nachricht hineinkopieren.`,'Preset kopiert. Jetzt in eine Nachricht einfügen.')};
+$('shareApp').onclick=()=>send('Mondkristall: ein Flug durch einen Kristall, der unendlich scheint.',APP_URL,'Link zur App kopiert. Jetzt in eine Nachricht einfügen.');
 const readPaste=()=>{const t=$('pasteText').value.trim(),r=t?decodePreset(t):{};$('pasteGo').disabled=!r.data;
  $('pasteInfo').textContent=r.data?'Erkannt: '+describe(r.data)+'. Enter lädt es.':r.error||'Du kannst die ganze Nachricht einfügen, der Code wird darin gefunden.';return r.data};
 const openPaste=on=>{$('pasteBox').hidden=!on;$('pastePreset').setAttribute('aria-expanded',on);if(on){$('pasteText').value='';readPaste();$('pasteText').focus()}};
@@ -268,4 +269,4 @@ function fromLink(){if(!HOSTED||!location.hash.includes('LK1.'))return;const r=d
  if(!r.data){toast(r.error);return}before=JSON.parse(JSON.stringify(snapshot()));applyPreset(r.data);presetUI();toast('Geteiltes Preset geladen')}
 fromLink();addEventListener('hashchange',fromLink);
 if(HOSTED&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.APP={S,buildSolid,famUI,tap,render,camera,get flight(){return flight},get view(){return view},roomChanged,frameState,get solid(){return solid},stop(){S.people=false}};
+window.APP={S,Moon,letGo,get outside(){return outside},get depth(){return depthNow},get anim(){return anim},buildSolid,famUI,tap,render,camera,get flight(){return flight},get view(){return view},roomChanged,frameState,get solid(){return solid},stop(){S.people=false}};

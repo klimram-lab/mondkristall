@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Lichtkörper 2</title>
-<meta name="claude:search" content="Lichtkörper ist eine begehbare 3D-Galerie mit Spiegelpolyedern, in deren Innerem Lichtlinien scheinbar bis ins Unendliche reichen. Man wählt Körper per Regler (platonisch, archimedisch, Johnson, Goldberg, Fullerene), ändert Größe und Licht. Infinity-Mirror-Simulator.">
+<title>Mondkristall</title>
+<meta name="claude:search" content="Mondkristall: ein Flug durch einen Spiegelkristall, der unendlich scheint. Ferne Monde, ein leuchtender Faden und Licht, das wie ein Echo ankommt.">
 <style>
 /* ═══ OBERFLÄCHE ═══ */
 :root{--bg:#140e0a;--ink:#f3e9dd;--mut:#b3a293;--acc:#e8a765;--pane:rgba(24,17,12,.9);--line:rgba(255,230,200,.16)}
@@ -33,6 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:ta
 small{color:var(--mut)}.warn{color:#ffb59c;margin-top:6px}
 #reset{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));font-size:12px;padding:6px 10px;opacity:.8;z-index:5}
 #fs{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 38px);font-size:12px;padding:6px 10px;opacity:.8;z-index:5}
+#wakeUp{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 76px);font-size:12px;padding:6px 10px;opacity:.8;z-index:5}body:not(.diving) #wakeUp{display:none}
 #ring{transition:opacity .7s}.idle #ring{opacity:0}.idle,.idle #cv{cursor:none}
 #rowWaveCv[hidden]{display:none}
 #ringInfo{margin:2px 0 0;font-size:12px;opacity:.75;text-align:center}
@@ -51,8 +52,8 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible
 #err{position:fixed;inset:20% 16px auto;background:var(--pane);padding:16px;border-radius:12px}
 body:not(.calm) #hud{opacity:0}
 /* Ruhe: nur das Bild, keine Worte. Ein Tippen am oberen oder unteren Rand holt alles zurück. */
-header,nav,#reset,#fs{transition:opacity .5s,visibility 0s}
-.calm header,.calm nav,.calm #reset,.calm #fs{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
+.calm header,.calm nav,.calm #reset,.calm #fs,.calm #wakeUp{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 @media(prefers-reduced-motion:reduce){header,nav,#reset,#fs,.calm header,.calm nav,.calm #reset,.calm #fs{transition:none}}
 [hidden]{display:none!important}
 #fade{position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
@@ -64,10 +65,11 @@ header,nav,#reset,#fs{transition:opacity .5s,visibility 0s}
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div></header>
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
-<div id="hud" hidden>Ziehen: umsehen · rechte Maustaste: Rotation · zwei Finger auf/zu: Tempo, drehen: Drall, auflegen: Halt · Tippen: aufwachen · am Rand: Menü</div>
+<div id="hud" hidden>Ziehen: umsehen · rechte Maustaste: Rotation · zwei Finger auf/zu: Tempo, drehen: Drall, auflegen: Drehung anhalten · Tippen: Faden ziehen, dann anhalten und weiter · am Rand: Menü</div>
 <canvas id="fade"></canvas>
 <button id="reset" aria-label="Neustart">↻ Neustart</button>
 <button id="fs">⛶ Vollbild</button>
+<button id="wakeUp">Aufwachen</button>
 <div id="toast"></div><div id="err" hidden></div>
 
 <section class="panel" id="pBody" hidden>
@@ -149,25 +151,26 @@ header,nav,#reset,#fs{transition:opacity .5s,visibility 0s}
 
 <dialog id="del" aria-labelledby="delT"><p id="delT"></p><div class="acts"><button class="btn" id="delNo" autofocus>Behalten</button><button class="btn" id="delYes">Löschen</button></div></dialog>
 <dialog id="about" aria-labelledby="aboutT">
- <h2 id="aboutT">Lichtkörper</h2>
- <p>Stell dir einen Körper aus Spiegeln vor. An seinen Kanten sitzen Lichtlinien, und jede Fläche wirft sie an die nächste weiter. Von außen ist es ein stilles Objekt im Raum. Von innen hört es nicht auf.</p>
- <p>Du kannst um ihn herumgehen, ihn an andere Orte stellen und hineinfliegen. Die Formen reichen von den fünf platonischen Körpern bis zu Kugelnetzen mit Tausenden Flächen. Ihre Geometrie ist berechnet, und jede Spiegelung folgt dem Weg eines Lichtstrahls.</p>
- <h3>So kommst du hinein</h3>
- <ul><li><b>Ziehen</b> bewegt dich um den Körper, <b>Mausrad oder zwei Finger</b> bringen dich näher.</li>
- <li><b>Tippe auf den Körper</b>, dann in den Kreis: Du tauchst ein. Noch ein Tippen weckt dich wieder auf.</li>
- <li>Im Körper: <b>Zwei Finger auf oder zu</b> ändern das Tempo, <b>zwei Finger drehen</b> dreht das Bild. Zwei Finger auflegen hält die Drehung an.</li>
- <li>Nach ein paar Sekunden bleibt nur das Bild. <b>Tippe ganz oben oder ganz unten</b>, dann kommen Menü und Knöpfe zurück, auch mitten im Flug.</li>
- <li>Unter <b>Körper</b> kippen die drei Regler <b>Kurve</b> die Spiegel minimal, dann biegen sich die Tunnel. <b>Tunnel zeigen</b> färbt die Flächen mit Gegenfläche: je mehr Seiten, desto satter. <b>Tunnelwände</b> macht alles außer den beiden Endflächen eines Tunnels deckend, auf Wunsch mit Regenbogenfolge in Flugrichtung. Bei deckenden Wänden werden die beiden Endspiegel für die Kurve wirklich gekippt, gerastert auf 180° ÷ m: Dann schließt sich der Gang nach 2m Abteilen zu einem exakten Ring. <b>Deckend, Strecke</b> führt auf und ab, links und rechts, bergab schneller. Berührst du eine Wand, wird alles wieder Spiegel: Fliege möglichst gerade durch ein <b>oranges Tor</b>, um zurückzukommen.</li>
- <li>Unter <b>Körper, Licht und Raum</b> stellst du alles ein. Gefällt dir etwas, speichere es oder schick es mit „Preset teilen“ weiter.</li></ul>
+ <h2 id="aboutT">Mondkristall</h2>
+ <p>Du tauchst in einen Kristall ein. In der Ferne ziehen kleine, kiesige Monde. Du folgst ihnen, und weil man sich hier leicht verirrt, ziehst du einen leuchtenden Faden hinter dir her.</p>
+ <p>Dann schau, was die Monde tun.</p>
+ <h3>So geht es</h3>
+ <ul><li><b>Tippe auf den Kristall</b>, dann in den Kreis: Du tauchst ein.</li>
+ <li>Im Kristall: <b>Ziehen</b> lenkt. Das <b>erste Tippen</b> zieht den Faden. Danach <b>hält Tippen an</b>, noch ein Tippen fliegt weiter.</li>
+ <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo, <b>zwei Finger drehen</b> dreht das Bild.</li>
+ <li>Halte an und warte, bis alles ruhig ist. Wenn ein naher Mond zu atmen beginnt, <b>berühre ihn</b>.</li>
+ <li><b>Tippe ganz oben oder ganz unten</b>, dann kommen Menü und Knöpfe zurück. „Aufwachen“ oder die Escape-Taste bringt dich jederzeit hinaus.</li></ul>
+ <h3>Was daran stimmt</h3>
+ <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Erfunden ist nur, dass das Licht hier langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
+ <p>Mondkristall ist aus <a href="https://klimram-lab.github.io/lichtkoerper/">Lichtkörper</a> entstanden.</p>
  <h3>Frei zum Weiterdenken</h3>
- <p>Lichtkörper ist Open Source. Nimm die Ideen, verändere sie, bau etwas Eigenes daraus und gib es weiter. Und vor allem: Hab viel Spaß damit!</p>
+ <p>Mondkristall ist Open Source. Nimm die Ideen, verändere sie, bau etwas Eigenes daraus und gib es weiter. Und vor allem: Hab viel Spaß damit!</p>
  <p>© 2026 Günter Hageneder. Der Programmcode steht unter der MIT-Lizenz: Du darfst ihn verwenden, ändern und weitergeben, auch kommerziell, solange der Lizenzhinweis mit diesem Namen dabeibleibt. Für die Tonaufnahmen und die Körperdaten gelten eigene Bedingungen, sie stehen gleich darunter.</p>
  <h3>Mitgebracht von anderen</h3>
  <ul><li>Brandung: <a href="https://freesound.org/people/Luftrum/sounds/48412/">„oceanwavescrushing.wav“</a> von Luftrum, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</li>
  <li>Regen: <a href="https://freesound.org/people/alex36917/sounds/524605/">„rain ambience“</a> von alex36917, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</li>
  <li>Vögel: <a href="https://freesound.org/people/kvgarlic/sounds/156826/">Aufnahme von kvgarlic</a>, CC0. Bach: <a href="https://freesound.org/people/gluckose/sounds/333987/">Aufnahme von gluckose</a>, CC0. Beide bearbeitet.</li>
  <li>Diese vier kamen über die App <a href="https://github.com/rafaelmardojai/blanket">Blanket</a>, teils von Porrumentzio bearbeitet.</li>
- <li>Zweite Vogelaufnahme: aus <a href="https://github.com/remvze/moodist">Moodist</a>, dort unter Pixabay-Lizenz oder CC0. Bitte nicht als einzelne Datei weitergeben.</li>
  <li>Ausgangsdaten der platonischen, archimedischen und Johnson-Körper: George W. Hart, <a href="https://georgehart.com/virtual-polyhedra/vp.html">Virtual Polyhedra</a>, nachgerechnet. Frei nur für nichtkommerzielle Nutzung.</li></ul>
  <h3>Gut zu wissen</h3>
  <p>Einige Muster und Effekte flackern und pulsieren. Wenn du auf Lichtreize empfindlich reagierst, stell den Masterfilter auf „Aus“ und das Muster auf „Weiß“. Am schönsten läuft die App auf einem Gerät mit guter Grafikleistung. Deine Einstellungen und Presets bleiben in deinem Browser.</p>

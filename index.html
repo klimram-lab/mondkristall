@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Lichtkörper</title>
-<meta name="description" content="Begehbare Spiegelkörper, in denen sich Licht bis ins Unendliche fortsetzt.">
+<title>Mondkristall</title>
+<meta name="description" content="Ein Flug durch einen Kristall, der unendlich scheint.">
 <meta name="theme-color" content="#0a0608"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Lichtkörper">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mondkristall">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-32.png" sizes="32x32"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-180.png">
-<meta property="og:title" content="Lichtkörper"><meta property="og:description" content="Begehbare Spiegelkörper, in denen sich Licht bis ins Unendliche fortsetzt."><meta property="og:image" content="https://klimram-lab.github.io/lichtkoerper/icon-512.png">
+<meta property="og:title" content="Mondkristall"><meta property="og:description" content="Ein Flug durch einen Kristall, der unendlich scheint."><meta property="og:image" content="https://klimram-lab.github.io/mondkristall/icon-512.png">
 <style>
 /* ═══ OBERFLÄCHE ═══ */
 :root{--bg:#140e0a;--ink:#f3e9dd;--mut:#b3a293;--acc:#e8a765;--pane:rgba(24,17,12,.9);--line:rgba(255,230,200,.16)}
@@ -37,6 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:ta
 small{color:var(--mut)}.warn{color:#ffb59c;margin-top:6px}
 #reset{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));font-size:12px;padding:6px 10px;opacity:.8;z-index:5}
 #fs{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 38px);font-size:12px;padding:6px 10px;opacity:.8;z-index:5}
+#wakeUp{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 76px);font-size:12px;padding:6px 10px;opacity:.8;z-index:5}body:not(.diving) #wakeUp{display:none}
 #ring{transition:opacity .7s}.idle #ring{opacity:0}.idle,.idle #cv{cursor:none}
 #rowWaveCv[hidden]{display:none}
 #ringInfo{margin:2px 0 0;font-size:12px;opacity:.75;text-align:center}
@@ -55,8 +56,8 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible
 #err{position:fixed;inset:20% 16px auto;background:var(--pane);padding:16px;border-radius:12px}
 body:not(.calm) #hud{opacity:0}
 /* Ruhe: nur das Bild, keine Worte. Ein Tippen am oberen oder unteren Rand holt alles zurück. */
-header,nav,#reset,#fs{transition:opacity .5s,visibility 0s}
-.calm header,.calm nav,.calm #reset,.calm #fs{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
+.calm header,.calm nav,.calm #reset,.calm #fs,.calm #wakeUp{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
 @media(prefers-reduced-motion:reduce){header,nav,#reset,#fs,.calm header,.calm nav,.calm #reset,.calm #fs{transition:none}}
 [hidden]{display:none!important}
 #fade{position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
@@ -68,10 +69,11 @@ header,nav,#reset,#fs{transition:opacity .5s,visibility 0s}
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div></header>
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
-<div id="hud" hidden>Ziehen: umsehen · rechte Maustaste: Rotation · zwei Finger auf/zu: Tempo, drehen: Drall, auflegen: Halt · Tippen: aufwachen · am Rand: Menü</div>
+<div id="hud" hidden>Ziehen: umsehen · rechte Maustaste: Rotation · zwei Finger auf/zu: Tempo, drehen: Drall, auflegen: Drehung anhalten · Tippen: Faden ziehen, dann anhalten und weiter · am Rand: Menü</div>
 <canvas id="fade"></canvas>
 <button id="reset" aria-label="Neustart">↻ Neustart</button>
 <button id="fs">⛶ Vollbild</button>
+<button id="wakeUp">Aufwachen</button>
 <div id="toast"></div><div id="err" hidden></div>
 
 <section class="panel" id="pBody" hidden>
@@ -153,18 +155,20 @@ header,nav,#reset,#fs{transition:opacity .5s,visibility 0s}
 
 <dialog id="del" aria-labelledby="delT"><p id="delT"></p><div class="acts"><button class="btn" id="delNo" autofocus>Behalten</button><button class="btn" id="delYes">Löschen</button></div></dialog>
 <dialog id="about" aria-labelledby="aboutT">
- <h2 id="aboutT">Lichtkörper</h2>
- <p>Stell dir einen Körper aus Spiegeln vor. An seinen Kanten sitzen Lichtlinien, und jede Fläche wirft sie an die nächste weiter. Von außen ist es ein stilles Objekt im Raum. Von innen hört es nicht auf.</p>
- <p>Du kannst um ihn herumgehen, ihn an andere Orte stellen und hineinfliegen. Die Formen reichen von den fünf platonischen Körpern bis zu Kugelnetzen mit Tausenden Flächen. Ihre Geometrie ist berechnet, und jede Spiegelung folgt dem Weg eines Lichtstrahls.</p>
- <h3>So kommst du hinein</h3>
- <ul><li><b>Ziehen</b> bewegt dich um den Körper, <b>Mausrad oder zwei Finger</b> bringen dich näher.</li>
- <li><b>Tippe auf den Körper</b>, dann in den Kreis: Du tauchst ein. Noch ein Tippen weckt dich wieder auf.</li>
- <li>Im Körper: <b>Zwei Finger auf oder zu</b> ändern das Tempo, <b>zwei Finger drehen</b> dreht das Bild. Zwei Finger auflegen hält die Drehung an.</li>
- <li>Nach ein paar Sekunden bleibt nur das Bild. <b>Tippe ganz oben oder ganz unten</b>, dann kommen Menü und Knöpfe zurück, auch mitten im Flug.</li>
- <li>Unter <b>Körper</b> kippen die drei Regler <b>Kurve</b> die Spiegel minimal, dann biegen sich die Tunnel. <b>Tunnel zeigen</b> färbt die Flächen mit Gegenfläche: je mehr Seiten, desto satter. <b>Tunnelwände</b> macht alles außer den beiden Endflächen eines Tunnels deckend, auf Wunsch mit Regenbogenfolge in Flugrichtung. Bei deckenden Wänden werden die beiden Endspiegel für die Kurve wirklich gekippt, gerastert auf 180° ÷ m: Dann schließt sich der Gang nach 2m Abteilen zu einem exakten Ring. <b>Deckend, Strecke</b> führt auf und ab, links und rechts, bergab schneller. Berührst du eine Wand, wird alles wieder Spiegel: Fliege möglichst gerade durch ein <b>oranges Tor</b>, um zurückzukommen.</li>
- <li>Unter <b>Körper, Licht und Raum</b> stellst du alles ein. Gefällt dir etwas, speichere es oder schick es mit „Preset teilen“ weiter.</li></ul>
+ <h2 id="aboutT">Mondkristall</h2>
+ <p>Du tauchst in einen Kristall ein. In der Ferne ziehen kleine, kiesige Monde. Du folgst ihnen, und weil man sich hier leicht verirrt, ziehst du einen leuchtenden Faden hinter dir her.</p>
+ <p>Dann schau, was die Monde tun.</p>
+ <h3>So geht es</h3>
+ <ul><li><b>Tippe auf den Kristall</b>, dann in den Kreis: Du tauchst ein.</li>
+ <li>Im Kristall: <b>Ziehen</b> lenkt. Das <b>erste Tippen</b> zieht den Faden. Danach <b>hält Tippen an</b>, noch ein Tippen fliegt weiter.</li>
+ <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo, <b>zwei Finger drehen</b> dreht das Bild.</li>
+ <li>Halte an und warte, bis alles ruhig ist. Wenn ein naher Mond zu atmen beginnt, <b>berühre ihn</b>.</li>
+ <li><b>Tippe ganz oben oder ganz unten</b>, dann kommen Menü und Knöpfe zurück. „Aufwachen“ oder die Escape-Taste bringt dich jederzeit hinaus.</li></ul>
+ <h3>Was daran stimmt</h3>
+ <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Erfunden ist nur, dass das Licht hier langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
+ <p>Mondkristall ist aus <a href="https://klimram-lab.github.io/lichtkoerper/">Lichtkörper</a> entstanden.</p>
  <h3>Frei zum Weiterdenken</h3>
- <p>Lichtkörper ist Open Source. Nimm die Ideen, verändere sie, bau etwas Eigenes daraus und gib es weiter. Und vor allem: Hab viel Spaß damit!</p>
+ <p>Mondkristall ist Open Source. Nimm die Ideen, verändere sie, bau etwas Eigenes daraus und gib es weiter. Und vor allem: Hab viel Spaß damit!</p>
  <p>© 2026 Günter Hageneder. Der Programmcode steht unter der MIT-Lizenz: Du darfst ihn verwenden, ändern und weitergeben, auch kommerziell, solange der Lizenzhinweis mit diesem Namen dabeibleibt. Für die Tonaufnahmen und die Körperdaten gelten eigene Bedingungen, sie stehen gleich darunter.</p>
  <h3>Mitgebracht von anderen</h3>
  <ul><li>Brandung: <a href="https://freesound.org/people/Luftrum/sounds/48412/">„oceanwavescrushing.wav“</a> von Luftrum, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</li>
@@ -181,7 +185,7 @@ header,nav,#reset,#fs{transition:opacity .5s,visibility 0s}
 <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
 <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
  </details>
- <div class="acts"><button id="copySource" hidden>Quelltext kopieren</button><a class="btn" href="https://github.com/klimram-lab/lichtkoerper">Projekt auf GitHub</a><button id="aboutClose">Schließen</button></div>
+ <div class="acts"><button id="copySource" hidden>Quelltext kopieren</button><a class="btn" href="https://github.com/klimram-lab/mondkristall">Projekt auf GitHub</a><button id="aboutClose">Schließen</button></div>
 </dialog>
 
 <nav><button data-panel="pBody">Körper</button><button data-panel="pLight">Licht</button><button data-panel="pRoom">Raum</button></nav>
@@ -1074,6 +1078,52 @@ vec3 dashes(vec3 q,int edge,float fp){
  if(uColMode>=6)return (A+B)*.5;
  // zwei Wege auf derselben Kante: hell, wo genau einer leuchtet
  return A*(1.-min(max(B.r,max(B.g,B.b)),1.)*.85)+B*(1.-min(max(A.r,max(A.g,A.b)),1.)*.85);}
+// ── Mond und Faden (siehe moon.js). uEcho = Sekunden je Längeneinheit Lichtweg ──
+uniform sampler2D uPose,uKnot; uniform int uMoon,uLast; uniform ivec2 uThread; uniform float uNow,uEcho,uDepth,uKeepLit,uVeil,uCall;
+const float ORB=.06;
+vec3 hash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// Krater: Rückgabe xyz = Neigung der Oberfläche, w = Helligkeit
+vec4 craters(vec3 b,float f){vec3 p=b*f+17.,i=floor(p);vec4 s=vec4(0);
+ for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 c=i+vec3(x,y,z),h=hash3(c),o=p-(c+h);
+  float r=.18+.42*h.x*h.y,d=length(o)/r;if(d>1.5)continue;
+  s+=vec4(o/r*(d<1.?.85:-1.1*(1.5-d)),d<1.?-.10:.16*(1.5-d));}
+ return s;}
+// kiesiger Vollmond; b = Richtung im eigenen Körper des Mondes, dadurch kehren sich die Krater beim Spiegeln um
+vec3 moonSkin(vec3 b,vec3 n,vec3 v,mat3 B,float glow,float px){
+ float sea=0.;sea+=smoothstep(.55,.32,length(b-normalize(vec3(-.55,.45,.6))));sea+=smoothstep(.42,.25,length(b-normalize(vec3(-.1,.62,.7))));
+ sea+=smoothstep(.36,.2,length(b-normalize(vec3(.42,.25,.85))));sea+=smoothstep(.6,.3,length(b-normalize(vec3(.3,.5,-.8))));sea+=smoothstep(.4,.2,length(b-normalize(vec3(-.8,-.3,-.4))));
+ float ray=smoothstep(.16,.03,length(b-normalize(vec3(.35,-.72,.55))));float alb=.86-.42*min(sea,1.)+.35*ray;vec3 g=vec3(0);
+ if(px<.25){vec4 a=craters(b,3.2),c=craters(b,8.5);g=a.xyz*.55+c.xyz*.35*smoothstep(.25,.08,px);alb+=a.w+c.w;}
+ vec3 m=normalize(n+B*g),l=normalize(-v+vec3(.35,.55,.2));float lit=pow(max(dot(m,l),0.),.75),rim=pow(1.-max(dot(n,-v),0.),2.5);
+ vec3 warm=vec3(1.,.90,.74)*alb*lit*mix(.035,1.05,glow);return warm+vec3(.55,.70,1.)*rim*.35*(1.-glow);}
+vec4 poseAt(float t){float k=min(t*30.,float(uLast)+.999);int i=int(floor(k));return mix(texelFetch(uPose,ivec2(i&1023,0),0),texelFetch(uPose,ivec2((i+1)&1023,0),0),fract(k));}
+void moonHit(vec3 p,vec3 v,float t,float len,bool first,inout vec3 col,inout vec3 thr){
+ float s=t*.5,tm;vec4 O;
+ for(int k=0;k<3;k++){tm=uNow-(len+s)*uEcho;if(tm<0.||tm*30.<float(uLast-1020))return;O=poseAt(tm);s=dot(O.xyz-p,v);}
+ float L=len+s;if(s<-ORB||s>t+ORB)return;
+ float near=first?smoothstep(.08,.24,L):smoothstep(.14,.32,L)*smoothstep(uVeil-.5,uVeil+.6,L);if(near<=0.)return;
+ if(!first&&L<1.7)O.w=mix(O.w,1.7,uCall);
+ vec3 q=p+v*s-O.xyz;float d=length(q),fp=max(L,.01)*uPix/.7,R=max(ORB,fp*.7),part=ORB/R;part*=part;
+ if(s>0.&&s<t)col+=thr*vec3(1.,.86,.62)*O.w*near*.10*exp(-max(d-ORB,0.)/(ORB*.55))*part;
+ float a=clamp((R-d)/fp+.5,0.,1.)*part*near;if(a<=0.)return;
+ float h=sqrt(max(ORB*ORB-d*d,0.));if(s-h>t||s-h<0.)return;
+ vec3 n=normalize(q-v*h);int i=int(floor(tm*30.))&1023;vec3 r=texelFetch(uPose,ivec2(i,1),0).xyz;vec4 u=texelFetch(uPose,ivec2(i,2),0);
+ mat3 B=mat3(r,u.xyz,cross(r,u.xyz)*u.w);
+ col+=thr*a*moonSkin(n*B,n,v,B,O.w,fp/ORB)*1.5;thr*=1.-a;}
+// Faden: heller Kopf, der zu roter Glut abkühlt und nie ganz erlischt
+vec3 thread(vec3 p,vec3 v,float t,float len){
+ float best=0.,age=0.;vec4 A=texelFetch(uKnot,ivec2((uThread.x-1)&1023,(uThread.x-1)>>10),0);
+ for(int i=uThread.x;i<uThread.y;i++){vec4 Z=texelFetch(uKnot,ivec2(i&1023,i>>10),0);vec4 A0=A;A=Z;if(Z.w<0.)continue;
+  vec3 D=Z.xyz-A0.xyz,r=p-A0.xyz,n=cross(v,D);float m=dot(n,r);if(m*m>.0036*dot(n,n))continue;
+  float e=max(dot(D,D),1e-12),f=dot(D,r),c=dot(v,r),b=dot(v,D),q=e-b*b;
+  float s=q>1e-9?clamp((b*f-c*e)/q,0.,t):0.,u=clamp((b*s+f)/e,0.,1.);s=clamp(b*u-c,0.,t);
+  float d=length(r+v*s-D*u);if(d>.06)continue;
+  float L=len+s,g=uNow-L*uEcho-(mix(abs(A0.w),Z.w,u)-1.);if(g<0.)continue;
+  float w=max(.0028,L*uPix*.8),x=clamp(1.5-d/w,0.,1.)*(.0028/w)*smoothstep(.03,.12,L)+.085*(exp(-d/.014)-.0138)*smoothstep(.1,.55,L);
+  if(uThread.x>1)x*=min(float(i-uThread.x+1)/8.,1.); // ältestes sichtbares Stück klingt aus
+  x*=(uKeepLit+(1.-uKeepLit)*exp(-g/9.)+1.4*exp(-g/.35))*smoothstep(0.,.05,g);
+  if(x>best){best=x;age=g;}}
+ vec3 hot=vec3(1.,.80,.50),ember=vec3(1.,.13,.045);return mix(ember,hot,exp(-age/5.))*best*2.2;}
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);int cell=uCell;bool gated=false;
  for(int b=0;b<uBounce;b++){
@@ -1087,6 +1137,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
    if(d0>1e-7){float t2=max((M0.w-dot(M0.xyz,p))/d0,0.);if(t2<=t+1e-5){t=t2;f=uEnd.x;pl=M0;mir=true;}}
    if(d1>1e-7){float t2=max((M1.w-dot(M1.xyz,p))/d1,0.);if(t2<=t+1e-5){t=t2;f=uEnd.y;pl=M1;mir=true;}}
    q=p+v*t;}
+  if(uMoon>0){if(uThread.y>uThread.x&&max(thr.r,max(thr.g,thr.b))>uCut*4.)col+=thr*thread(p,v,t,len);if(b>0||uEcho==0.)moonHit(p,v,t,len,uEcho==0.,col,thr);}
   len+=t;
   int edge;float e=edgeDist(q,f,edge);e=mir?abs(e):max(e,0.); // der gekippte Spiegel ragt über die Fläche hinaus
   float fp=len*uPix/max(abs(dot(v,pl.xyz)),.25);
@@ -1104,6 +1155,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   if(mir)cell+=(f==uEnd.y?1:-1)*(odd==0?1:-1);
   // Verlust je Spiegelung, leicht grünlich-kühl (Glas + Metallschicht)
   thr*=(1.-cov*part)*uRefl*mix(vec3(.91,.985,.975),uTint>0.?vec3(1.,.90,.70):vec3(.70,.90,1.),abs(uTint));
+  thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
   if(max(thr.r,max(thr.g,thr.b))<uCut)break;
   v=bounceDir(v,pl.xyz);p=q;}
  return col;}
@@ -1370,9 +1422,12 @@ const FAM=families(DATA);
 // Werks-Presets. FACTORY ist Werk 1 und liefert auch die Startwerte für neue Besucher.
 const FACTORY2={"v":2,"S":{"fam":"johnson","idx":45,"m":5,"n":1,"size":5.55,"frame":15,"led":2.2416,"bright":6.0504,"glow":237,"refl":83,"az":-1.3459,"dist":13.8,"eye":13.85,"pitch":0.093943,"col":7,"hue":0.55,"dash":1.48,"rule":2,"reach":7,"spiral":32,"speed":0.45,"dir":1,"trail":76,"pal":4,"fmode":3,"fstr":27,"fshift":0,"kick":43,"drift":0,"bpm":0,"brake":0,"room":300,"amb":"wandel","scene":2,"ped":-1,"birds":true,"people":true,"bounce":43,"wave":1,"tint":0},"vol":{"birds":0.15,"stream":0.1,"waves":0.15,"rain":0.35},"hall":2.5};
 const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":150,"led":0.05,"bright":78.67255659599972,"glow":47,"refl":89,"az":2.1227013715982257,"dist":15.8,"eye":4.148216219051032,"pitch":0,"col":7,"hue":0.55,"dash":16.692485217612376,"rule":0,"reach":3,"spiral":50,"speed":1.6,"dir":0,"trail":41,"pal":4,"fmode":5,"fstr":46,"fshift":67,"kick":37,"drift":100,"bpm":32,"brake":26,"room":103.07,"amb":"kuehl","scene":4,"ped":5,"birds":true,"people":true,"bounce":37,"wave":0,"tint":-65},"v":2,"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
+const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+ col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
+ room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
 const S={...FACTORY.S};
 const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
@@ -1380,7 +1435,7 @@ const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 const half=()=>S.scene?[0,30,14,14,16][S.scene]:S.room/2;
 const ceil=()=>S.scene?14:roomHeight(S.room);
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
-const STORE='lichtkoerper2';
+const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
 const REACH=[.05,.1,.15,.25,.5,1,1.5,2,3,4,5,6,8,10,12];
 const snapshot=()=>{return{S:{...S},v:2,vol:Sound.vol,hall:Sound.hall}};
@@ -1420,7 +1475,7 @@ function tex(unit,w,h,internal,format,data){const t=gl.createTexture();gl.active
  const at=(x,y)=>r[(y&255)*N+(x&255)];for(let y=0;y<N;y++)for(let x=0;x<N;x++)d.set([at(x,y),at(x+1,y),at(x,y+1),at(x+1,y+1)],(y*N+x)*4);
  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}
-let textures=[];const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
+let textures=[],gapTex=null;const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
 
 // ── 4b: Körper laden und auf die Grafikkarte bringen ───────────────
 // Ein Tunnel entsteht, wo sich zwei parallele Flächen gegenüber liegen. Stärke nach Seitenzahl.
@@ -1448,7 +1503,10 @@ function buildSolid(){
  const G=64,gd=new Float32Array(G*6*G);
  for(let s=0;s<6;s++){let last=0;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=(x+.5)/G*2-1,w=(y+.5)/G*2-1,sg=s%2?-1:1;
    const d=s<2?[sg,u,w]:s<4?[u,sg,w]:[u,w,sg];last=findFace(solid,d,last);gd[y*G*6+s*G+x]=last}}
- textures.forEach(t=>gl.deleteTexture(t));
+ textures.forEach(t=>gl.deleteTexture(t));gl.deleteTexture(gapTex);
+ // zweite Fassung der Kanten für innen: offene Kanten rücken so weit weg, dass sie nie die nächste sind
+ const gd2=ed.slice();{let k=0;solid.f.forEach((f,i)=>f.forEach((_,j)=>{if(isGap(i,solid.nb[i][j]))gd2[k*20+7]-=4;k++}))}
+ gapTex=tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,gd2);outside=null;Moon.stop();
  textures=[tex(0,1024,rows(F*2),gl.RGBA32F,gl.RGBA,fd),tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,ed),tex(2,G*6,G,gl.R32F,gl.RED,gd)];
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tri),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
@@ -1549,7 +1607,7 @@ function wallUniforms(p){const T=S.wall?(flight?flight.tunnel:tunnelFor(view0)):
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),S.kx*BEND,S.ky*BEND,S.kz*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),S.kx*BEND,S.ky*BEND,S.kz*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
@@ -1589,7 +1647,7 @@ function roomLite(c){const w=Math.max(64,Math.round(cv.width*.62)),h=Math.max(64
  gl.useProgram(PB);gl.uniform1i(PB.u('uCol'),8);gl.uniform1i(PB.u('uDep'),9);gl.uniform2f(PB.u('uRes'),cv.width,cv.height);
  gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,roomBuf.c);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,roomBuf.d);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindTexture(gl.TEXTURE_2D,null)}
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
- if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight?trailTargets():null;
+ if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
   common(PD,c);inner(PD,c);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   if(t)blendTrail(t);return}
@@ -1629,7 +1687,7 @@ function setLite(v){if(lite===v)return;lite=v;q=v?.35:.5;Object.assign(pace,{d:[
 // ── 4f: Neustart, falls die Grafik aussteigt ───────────────────────
 // Ansehen bleibt erhalten; nur Körper und rechenintensive Werte werden entschärft.
 function restart(why){
- Object.assign(S,{fam:'platonisch',idx:3,bounce:Math.min(S.bounce,9),fmode:0,dist:4.4,eye:1.65,az:.35,pitch:0});
+ Object.assign(S,{fam:'johnson',idx:14,bounce:Math.min(S.bounce,9),fmode:0,dist:4.4,eye:1.65,az:.35,pitch:0});
  try{localStorage.setItem(STORE,JSON.stringify(snapshot()));if(why)localStorage.setItem(STORE+'-grund',why)}catch(e){}
  location.reload()}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();const why=solid?solid.name:'';
@@ -1652,7 +1710,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);const moving=coasting()||S.fmode||anim||(flight?(flight.speed||flight.spin):peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);const moving=!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));
@@ -1697,36 +1755,37 @@ function leaveViews(){if(view>=0&&solid&&center){const c=camera();S.az=Math.atan
 function camera(){if(anim&&anim.now)return anim.now;if(view>=0)return viewCamera(views[view].face)||orbitCamera();return orbitCamera()}
 
 // ── 6b: Einflug und freier Flug ────────────────────────────────────
-function startDive(){const c=camera(),n=solid.P[c.face].n,fc=V3.add(center,V3.mul(solid.P[c.face].c,rad));
+function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(center,V3.mul(solid.P[c.face].c,rad));
  entryCam=c;anim={type:'dive',t:0,from:c,to:{...c,pos:V3.add(fc,V3.mul(n,.0015))}};
  $('ring').hidden=true;document.body.classList.add('diving');calm()}
 function enter(){const c=anim.to,P=solid.P[c.face];
- flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.35,spin:0,age:0};
+ flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false};
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
- anim=null;clearTrail();if(!hinted.flight){hinted.flight=true;hud(5)}}
+ anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(5)}}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
 const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
  f.style.transition='none';f.style.opacity=1;f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity=0}
 // Nach dem Aufwachen nur das Objekt, am selben Standort wie vor dem Antippen
-function wake(){fadeCut();flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
+function wake(){fadeCut();Moon.stop();wakeQuiet()}
+function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
-function throttle(dv,dw){const F=flight;F.speed=Math.max(-20,Math.min(20,F.speed+dv*(1+Math.abs(F.speed)*.25)));
+function throttle(dv,dw){const F=flight;const top=FASTEST*rad;if(F.leaving!=null)return;if(dv)F.halt=false;F.speed=Math.max(-top,Math.min(top,F.speed+dv*(1+Math.abs(F.speed)*.25)));
  F.spin=Math.max(-5,Math.min(5,F.spin+dw));dirty=true;hudText()}
 // Geradeaus im Spiegelraum: an jeder Fläche wird Ort und Blick gespiegelt, es gibt keinen Ausgang
-function fly(dt){const F=flight;F.age+=dt;
+function fly(dt,F=flight){
  if(F.spin){const w=F.spin*dt,r=F.r,u=F.u;F.r=V3.add(V3.mul(r,Math.cos(w)),V3.mul(u,Math.sin(w)));F.u=V3.add(V3.mul(u,Math.cos(w)),V3.mul(r,-Math.sin(w)))}
- let rest=Math.abs(F.speed)*dt/rad,sg=Math.sign(F.speed)||1;
+ let rest=Math.abs(F.speed)*F.run*dt/rad,sg=Math.sign(F.speed)||1;
  const T=S.wall&&F.tunnel,W=T&&wedge(T),Y=W&&S.wall===3?track(T):null;if(!Y)F.lost=false;
- if(Y&&!F.lost)rest*=pace3(F.cell);
+ if(Y&&!F.lost)rest*=pace3(F.cell);const whole=rest;
  for(let k=0;k<40&&rest>1e-9;k++){
   // Spiegel dieses Abteils: beim Ring fest, auf der Strecke je Fuge, abseits davon die Flächen selbst
   const odd=F.cell&1,M=!W||F.lost?null:Y?[jointAt(Y,F.cell+odd),jointAt(Y,F.cell+1-odd)]:W.planes,
    faces=M?solid.P.map((P,i)=>i===T[0]?M[0]:i===T[1]?M[1]:P):solid.P;const v=V3.mul(F.f,sg);let t=1e9,h=null;
   for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-.0004/rad-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
-  F.p=V3.add(F.p,V3.mul(v,t));rest-=t;
+  F.p=V3.add(F.p,V3.mul(v,t));rest-=t;if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
   // der Flug spiegelt genau wie das Licht (siehe bounceDir im Shader)
   let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[S.kx*BEND,S.ky*BEND,S.kz*BEND]));
   const mir=M?M.indexOf(h):-1;
@@ -1735,19 +1794,32 @@ function fly(dt){const F=flight;F.age+=dt;
    else if(F.lost&&h===solid.P[T[(F.cell+1)&1]]&&Math.abs(V3.dot(v,h.n))>.9){F.lost=false;F.cell++}}if(V3.dot(v,h.n)-2*V3.dot(v,N)*V3.dot(N,h.n)>=-1e-4)N=h.n;
   const m=x=>V3.sub(x,V3.mul(N,2*V3.dot(x,N)));F.r=m(F.r);F.u=m(F.u);F.f=m(F.f);if(mir>=0)F.cell+=(mir?1:-1)*(F.cell&1?-1:1)}
  F.f=V3.norm(F.f);F.r=V3.norm(V3.sub(F.r,V3.mul(F.f,V3.dot(F.r,F.f))));F.u=V3.norm(V3.sub(V3.sub(F.u,V3.mul(F.f,V3.dot(F.u,F.f))),V3.mul(F.r,V3.dot(F.u,F.r))))}
+// Weich anhalten und wieder losfliegen. Im offenen Spalt dreht der Flug anfangs sanft in den goldenen Winkel:
+// So schließt sich der Weg nie und webt immer neue Bahnen. Wer selbst lenkt, wird in Ruhe gelassen.
+function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=((F.halt?0:1)-F.run)*Math.min(1,dt*3.5);if(F.halt&&F.run<.004)F.run=0;
+ if(!F.steered&&!F.halt&&F.age>1&&F.age<5&&S.fam==='johnson'&&S.idx===14&&Math.abs(F.f[0])<.02){
+  const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
+ Moon.clear(F,dt)}
 function frameState(dt){
- if(flight){fly(dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
+ if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
  if(anim){anim.t+=dt;
   if(anim.type==='swing'){const k=Math.min(1,anim.t/1.5);anim.now=swing(anim.from,anim.to,ease(k));const c=anim.now;if(k>=1)anim=null;return{cam:c}}
+  if(anim.type==='out'){const k=Math.min(1,anim.t/5),e=ease(k),A=anim.from,B=anim.to,pos=lerp3(A.pos,B.pos,e);
+   // dabei bleibt der Blick auf dem Mond und wandert erst draußen zur Mitte des Kristalls
+   const at=V3.sub(lerp3(A.pos,center,e),pos),fw=V3.len(at)>1e-3?slerp(A.f,V3.norm(at),ease(Math.min(1,k*2.5))):A.f;
+   const c=anim.now=basis(pos,fw,slerp(A.u,B.u,e)),inside=within(pos),open=1-.2*ease(clamp((k-.6)/.4,0,1));if(k>=1)anim=null;return{cam:c,inside,open:inside?0:open}}
   const k=Math.min(1,anim.t/2.4),e=k*k*(2-k),A=anim.from,B=anim.to;anim.now={...A,pos:lerp3(A.pos,B.pos,e)};
   const out={cam:anim.now,open:ease(Math.min(1,k*1.25))};if(k>=1)enter();return out}
- return{cam:camera()}}
+ return outside?{cam:camera(),open:.8}:{cam:camera()}} // draußen kein schwarzer Rahmen vor dem Weg
 
 // ── 6c: Tippen ─────────────────────────────────────────────────────
 function tap(x,y){
  if(openPanel()){showPanel('');return}
  if(atEdge(y)){showControls();return}
- if(flight){wake();return}if(anim)return;
+ if(outside){if(!anim)comeBack();return}
+ if(flight){if(flight.leaving!=null)return;const b=cv.getBoundingClientRect(),F=flight,tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
+  // Erstes Tippen zieht den Faden, danach hält Tippen an und lässt weiterfliegen. Sobald die nahen Monde atmen, öffnet einer davon den Ausgang.
+  if(!Moon.lit){Moon.pull();return}if(F.halt&&F.still>3&&Moon.touched(F.p,V3.norm(V3.add(F.f,V3.add(V3.mul(F.r,nx*tn[0]),V3.mul(F.u,ny*tn[1])))),30*2*tn[1]/b.height))letGo();else{F.halt=!F.halt;dirty=true}return}if(anim)return;
  const b=cv.getBoundingClientRect(),c=camera(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));
  const h=hit(V3.mul(V3.sub(c.pos,center),1/rad),d);
@@ -1772,6 +1844,95 @@ function blendTrail(t){gl.bindFramebuffer(gl.FRAMEBUFFER,t.a.fb);gl.useProgram(P
  gl.uniform1i(PT.u('uCur'),3);gl.uniform1i(PT.u('uPrev'),4);gl.uniform1f(PT.u('uKeep'),S.trail<=97?Math.pow(S.trail/100,.45):.9864+(S.trail-97)/13*.0106);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,t.a.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,t.w,t.h,0,0,t.w,t.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
  [t.a,t.b]=[t.b,t.a];gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+// ═══ BEREICH 7: MOND, FADEN, ECHO AUS LICHT ═════════════════════════
+// Der Mond ist der Spieler selbst; zu sehen ist er nur in den Spiegeln. Licht braucht hier Zeit: Ein Spiegelbild
+// in der Weglänge L zeigt den Mond, wie er vor L/LIGHT Sekunden war. Weil jedes Spiegelbild nach demselben
+// Gesetz berechnet wird wie die Lichtlinien, ist seine Verzögerung exakt, nicht gestaffelt nachgestellt.
+// Längen in Körpermaß (Umkugel = 1).
+const LIGHT=1.1,FASTEST=.6*LIGHT,ORB=.06,HANG=.028;
+const RATE=30,POSES=1024,KNOTS=8192,PAST=24,VEIL=3.2;
+let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
+let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
+const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],
+ veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
+ start(F){Object.assign(this,{on:true,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
+ // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
+ history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
+  for(let i=n;i>=0;i--){q[i]={p:G.p,r:G.r,u:G.u,s:V3.dot(G.f,V3.cross(G.r,G.u))<0?-1:1,g:this.shade(G.p)};fly(1/RATE,G)}
+  q.forEach((x,i)=>this.write(i,x));this.t=PAST;this.step=n;this.prev=q[n];this.write(n+1,q[n])},
+ stop(){this.on=false;this.knots=[];this.tip=null;this.gone=null},
+ // Leuchtkraft als Gegenstück zur Umgebung: hell in der dunklen Mitte, dunkel dicht am Licht
+ shade(p){let m=9;for(const[a,b]of lightEdges()){const d=V3.sub(b,a),k=Math.max(0,Math.min(1,V3.dot(V3.sub(p,a),d)/V3.dot(d,d)));m=Math.min(m,V3.len(V3.sub(p,V3.add(a,V3.mul(d,k)))))}
+  const x=Math.max(0,Math.min(1,(m-.07)/.2));return x*x*(3-2*x)},
+ pose(F,dt){this.glow+=(this.shade(F.p)-this.glow)*Math.min(1,dt*3);this.prev={p:F.p,r:F.r,u:F.u,s:V3.dot(F.f,V3.cross(F.r,F.u))<0?-1:1,g:this.glow}},
+ write(i,q){const c=i%POSES,D=this.data;D.set([...q.p,q.g],c*4);D.set([...q.r,0],(POSES+c)*4);D.set([...q.u,q.s],(2*POSES+c)*4)},
+ // Aufhängepunkt des Fadens: knapp unter dem Mond, an den Wänden mitgespiegelt
+ hook(p,u){let q=V3.sub(p,V3.mul(u,HANG));for(let k=0;k<2;k++)for(const P of solid.P){const o=V3.dot(P.n,q)-P.d;if(o>0)q=V3.sub(q,V3.mul(P.n,2*o))}return q},
+ // neuer Punkt des Weges; gerade und gleich schnell geflogene Stücke bleiben ein einziges Fadenstück
+ note(p,u,t,corner){if(!this.pulling)return;const q=this.hook(p,u),K=this.knots;
+  if(!this.tip){K.push({q,t,cut:true});this.tip={q,t};this.mids=[];return}
+  const a=K[K.length-1],span=t-a.t;
+  if(span>1e-6&&this.mids.some(m=>V3.len(V3.sub(m.q,V3.add(a.q,V3.mul(V3.sub(q,a.q),(m.t-a.t)/span))))>.005))this.fix();
+  this.tip={q,t};this.mids.push(this.tip);if(corner||this.mids.length>240)this.fix()},
+ fix(){if(this.tip&&this.tip.t>this.knots[this.knots.length-1].t+1e-6){this.knots.push(this.tip);if(this.knots.length>KNOTS-2){this.knots.splice(0,1024);this.knots[0].cut=true;this.dirtyFrom=0}}this.mids=[]},
+ pull(){this.pulling=this.lit=true;this.tip=null;dirty=true},
+ // Vor dem Faden sind nur ferne Monde zu sehen; danach lichtet sich der Schleier bis zum nächsten Spiegel
+ clear(F,dt){if(this.lit||F.age>30)this.veil=Math.max(-1,this.veil-dt*1.1)},
+ // Man hält an, die Echos kommen zur Ruhe: Dann atmen die nächsten Monde und lassen sich berühren
+ call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;const x=F.still-3;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
+ after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);this.note(F.p,F.u,this.t,false);
+  const last=Math.floor(this.t*RATE);for(let i=this.step+1;i<=last;i++){const k=dt?(i/RATE-t0)/dt:1;this.write(i,{...this.prev,p:lerp3(a.p,this.prev.p,k),g:a.g+(this.prev.g-a.g)*k})}
+  this.write(last+1,this.prev);this.step=last;this.upload()},
+ upload(){const mk=(u,w,h)=>{const t=tex(u,w,h,gl.RGBA32F,gl.RGBA,null);return t};
+  if(!this.ptex){this.ptex=mk(10,POSES,3);this.ktex=mk(11,1024,KNOTS/1024)}
+  gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,this.ptex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,POSES,3,gl.RGBA,gl.FLOAT,this.data);
+  const K=this.list(),n=K.length;if(!n)return;const D=this.kdata,from=Math.min(this.dirtyFrom,n-1);
+  for(let i=from;i<n;i++)D.set([...K[i].q,K[i].cut?-K[i].t-1:K[i].t+1],i*4);this.dirtyFrom=Math.max(0,this.knots.length-1);
+  const r0=from>>10,r1=(n-1)>>10;gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,this.ktex);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,r0,1024,r1-r0+1,gl.RGBA,gl.FLOAT,D.subarray(r0*4096,(r1+1)*4096))},
+ list(){return this.gone||(this.tip?[...this.knots,this.tip]:this.knots)},
+ // für draußen: der ganze Weg, bei sehr langen Flügen behutsam vereinfacht
+ whole(max){let K=this.list().slice(),eps=.008;while(K.length>max){const o=[K[0]];let i=0;
+   while(i<K.length-1){let j=i+1;for(;j+1<K.length&&!K[j].cut&&!K[j+1].cut&&j-i<40;j++){const a=K[i].q,d=V3.sub(K[j+1].q,a),L=V3.dot(d,d)||1e-9;let ok=true;
+     for(let m=i+1;m<=j&&ok;m++){const w=V3.sub(K[m].q,a),k=Math.max(0,Math.min(1,V3.dot(w,d)/L));ok=V3.len(V3.sub(w,V3.mul(d,k)))<eps}if(!ok)break}
+    o.push(K[j]);i=j}
+   K=o;eps*=1.6;if(eps>1)break}return K},
+ // Mond zur Zeit t (null: damals gab es ihn noch nicht)
+ at(t){const k=t*RATE;if(k<0)return null;const i=Math.min(this.step,Math.floor(k)),f=Math.min(1,k-i),D=this.data,a=(i%POSES)*4,b=((i+1)%POSES)*4;return[0,1,2].map(j=>D[a+j]*(1-f)+D[b+j]*f)},
+ // Trifft ein Strahl von p nach v ein nahes eigenes Spiegelbild? Dieselbe Rechnung wie im Shader.
+ touched(p,v,slack){let len=0;for(let b=0;b<6&&len<1.7;b++){let t=1e9,n=null;for(const P of solid.P){const d=V3.dot(P.n,v);if(d>1e-9){const x=(P.d-V3.dot(P.n,p))/d;if(x<t){t=x;n=P.n}}}t=Math.max(0,t);if(!n)return false;
+   if(b){let s=t/2,O;for(let k=0;k<3;k++){O=this.at(this.t-(len+s)/LIGHT);if(!O)break;s=V3.dot(V3.sub(O,p),v)}
+    if(O&&s>0&&s<=t+ORB&&len+s>.14&&V3.len(V3.sub(V3.add(p,V3.mul(v,s)),O))<ORB+slack*(len+s))return true}
+   p=V3.add(p,V3.mul(v,t));len+=t;v=V3.sub(v,V3.mul(n,2*V3.dot(v,n)))}return false}};
+// Offener Spalt: Stehen zwei Tunnelflächen genau senkrecht aufeinander, setzen sich ihre Spiegelbilder nahtlos fort.
+// Dort braucht es keine Lichtkante. Nur bei Körpern, die auch andere Flächen haben (sonst bliebe nichts übrig).
+function isGap(i,j){if(!solid.mixed)solid.mixed=solid.f.some((f,k)=>!tunnelStrength(k))?1:-1;
+ return solid.mixed>0&&tunnelStrength(i)>0&&tunnelStrength(j)>0&&Math.abs(V3.dot(solid.P[i].n,solid.P[j].n))<1e-6}
+function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEach((v,j)=>{if(solid.nb[i][j]>i&&!isGap(i,solid.nb[i][j]))solid.lit.push([solid.v[v],solid.v[f[(j+1)%f.length]]])}))}return solid.lit}
+// Werte für den Shader; außerhalb des Fluges ohne Mond, nach dem Ausstieg ohne Verzögerung und mit ganzem Weg
+function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
+ gl.uniform1i(p.u('uPose'),10);gl.uniform1i(p.u('uKnot'),11);gl.uniform1f(p.u('uDepth'),depthNow);
+ gl.uniform1i(p.u('uMoon'),on?1:0);gl.uniform1f(p.u('uNow'),M.t);gl.uniform1i(p.u('uLast'),M.step);gl.uniform1f(p.u('uVeil'),outside?-1:M.veil);gl.uniform1f(p.u('uCall'),M.call());
+ gl.uniform1f(p.u('uEcho'),outside?0:1/LIGHT);gl.uniform1f(p.u('uKeepLit'),outside?.55:.17);
+ gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,(flight||anim&&anim.type==='dive'||outside)?gapTex:textures[1])}
+// ── Ausstieg: erst geht die Unendlichkeit aus, dann steht man draußen ──
+function letGo(){Moon.fix();Moon.tip=null;Moon.upload();flight.leaving=0;flight.from=Math.min(S.bounce,Math.round(cap),lite?14:24);flight.speed=0;flight.spin=0;stopSwing();dirty=true}
+function moonFrame(dt){
+ if(flight&&flight.leaving!=null){const F=flight;F.leaving+=dt;const k=Math.min(1,F.leaving/2.6);depthNow=1+(F.from-1)*Math.pow(1-k,2.2);if(k>=1)stepOut()}
+ else if(outside){depthNow=1;outside.t+=dt;if(!outside.held&&!anim)S.az+=dt*.12}
+ else if(depthNow<60){depthNow=Math.min(60,1+(depthNow-1)*Math.exp(dt*2.2)+dt*2)}}
+// Rückwärts aus dem eigenen Mond heraus, durch die Wand, bis man vor dem einen Kristall steht
+function stepOut(){const F=flight,back=V3.mul(F.f,-1);let r=F.r;
+ if(V3.dot(F.f,V3.cross(F.r,F.u))>0){fadeCut();r=V3.mul(r,-1)} // innen gerade gespiegelt: weich zurückstülpen
+ const from={pos:V3.add(center,V3.mul(F.p,rad)),r,u:F.u,f:F.f};
+ const K=Moon.whole(lite?500:1500);wakeQuiet();Moon.gone=K;Moon.dirtyFrom=0;outside={t:0};Moon.upload();
+ if(Math.hypot(back[0],back[2])>.2)S.az=Math.atan2(back[0],back[2])+.8; // schräg davor, so entfaltet sich der Weg vom Strich zum Gewebe
+ S.dist=Math.min(half()-.2,rad*(tans()[0]<.4?3.6:2.2));S.eye=Math.min(ceil()-.15,center[1]+rad*.35);S.pitch=0;$('eye').value=S.eye;label('eye');depthNow=1;
+ anim={type:'out',t:0,from,to:orbitCamera()};dirty=true}
+// Liegt ein Ort (in Metern) im Körper?
+const within=q=>{const p=V3.mul(V3.sub(q,center),1/rad);return solid.P.every(P=>V3.dot(P.n,p)<P.d-1e-4)};
+function comeBack(){outside=null;Moon.stop();dirty=true}
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
@@ -1793,7 +1954,7 @@ addEventListener('mouseup',e=>{if(e.button===2)lever=false});
 const GLIDE={min:40,stop:4,tau:6,smooth:.09,smoothOut:.04};
 let dragRest=[0,0],glide=[0,0],glideIn=false,trace=[],caught=false;
 function turn(dx,dy){
- if(flight)look(-dx*.005,dy*.005);
+ if(flight){if(flight.leaving!=null)return;flight.steered=true;look(-dx*.005,dy*.005)}
  else{S.az-=dx*.006;S.eye=clamp(S.eye+dy*.008,.12,ceil()-.15);$('eye').value=S.eye;label('eye')}
  dirty=true}
 const stopSwing=()=>{dragRest=[0,0];glide=[0,0];trace=[]};
@@ -1834,7 +1995,7 @@ function twoEnd(t){if(two&&two.mode==='turn'&&flight){const last=two.trace[two.t
   let v=0;if(part.length&&t-last[0]<100)v=part.reduce((s,q)=>s+q[1],0)/Math.max(.08,(t-part[0][0]+16)/1000);
   flight.spin=Math.abs(v)<.25?0:clamp(v,-5,5);dirty=true}
  two=null}
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener('pointerdown',e=>{if(outside)outside.held=true;if(e.pointerType==='mouse'&&e.button!==0)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
  // ein Klick fängt den Schwung nur ab, ohne gleich aufzuwachen
  caught=Math.hypot(...glide)>12;stopSwing();
  if(ptr.size===1){moved=0;multi=false;two=null;start=[e.clientX,e.clientY];downAt=e.timeStamp}if(ptr.size===2)twoStart()});
@@ -1897,7 +2058,8 @@ function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open&&openPanel())showPanel('')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else if(flight)wake()}});
+$('wakeUp').onclick=()=>{if(flight)wake()};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
 $('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}dirty=true};
@@ -1931,10 +2093,10 @@ function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)re
  try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: ganz oben oder ganz unten tippen')}}catch(e){}}
 // Dasselbe Tippen, das die Knöpfe zurückholt, darf keinen davon auslösen.
 let shownAt=-1e9;
-document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#reset,#fs')){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#reset,#fs,#wakeUp')){e.preventDefault();e.stopPropagation()}},true);
 function showControls(){if(document.body.classList.contains('calm'))shownAt=performance.now();document.body.classList.remove('calm');clearTimeout(calmT);calmT=setTimeout(calm,4000)}
 addEventListener('keydown',e=>{if(e.key==='Tab')showControls()},true);
-for(const e of[document.querySelector('nav'),$('reset'),$('fs')])for(const k of['pointerdown','focusin'])e.addEventListener(k,()=>showControls());
+for(const e of[document.querySelector('nav'),$('reset'),$('fs'),$('wakeUp')])for(const k of['pointerdown','focusin'])e.addEventListener(k,()=>showControls());
 // Vollbild (nicht jeder Browser und nicht jede Einbettung erlaubt es)
 const noFS=()=>toast('Vollbild ist hier gesperrt. Am Computer hilft oft die Taste F11.');
 $('fs').onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
@@ -1951,12 +2113,12 @@ function syncUI(){
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
-function applyPreset(p){stopSwing();leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */restore(JSON.parse(JSON.stringify(p)));syncUI();buildSolid();roomChanged();syncUI();dirty=true}
+function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */restore(JSON.parse(JSON.stringify(p)));syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 function presetUI(){const box=$('presets');box.textContent='';
  const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p);toast(name+' geladen')};w.appendChild(b);
   if(del){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label',name+' löschen');x.onclick=del;w.appendChild(x)}box.appendChild(w)};
- chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);
+ chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);chip('Werk 5',FACTORY5);
  if(before)chip('↶ Vorheriges',before);
  presets.forEach(p=>chip('Preset '+p.nr,p.data,()=>askDelete(p)))}
 // Löschen erst nach Rückfrage, das ✕ sitzt dicht neben dem Namen
@@ -1971,8 +2133,8 @@ presetUI();
 // ── 5d: Teilen und Einfügen ────────────────────────────────────────
 // Auf GitHub Pages läuft die App unter eigener Adresse: Dort trägt der Link das Preset gleich mit.
 const HOSTED=/\.github\.io$/.test(location.hostname)||!!document.querySelector('link[rel=manifest]');
-const APP_URL=HOSTED?location.origin+location.pathname.replace(/index\.html$/,''):'https://claude.ai/artifact/A8fP7U7ExiYw68iMxmnquf';
-const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.share({title:'Lichtkörper',text,url}).catch(e=>{if(e.name!=='AbortError')copyText(text+'\n'+url,ok)});else copyText(text+'\n'+url,ok)};
+const APP_URL=HOSTED?location.origin+location.pathname.replace(/index\.html$/,''):'https://klimram-lab.github.io/mondkristall/';
+const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.share({title:'Mondkristall',text,url}).catch(e=>{if(e.name!=='AbortError')copyText(text+'\n'+url,ok)});else copyText(text+'\n'+url,ok)};
 // Preset-Code „LK1.<Daten>.<Prüfsumme>“. Die Reihenfolge der Felder darf sich nie ändern;
 // neue Regler hinten anhängen, dann bleiben alte Codes lesbar.
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
@@ -2011,16 +2173,16 @@ function decodePreset(text){
   else if(/LK1\./.test(flat))return{error:'Der Code ist unvollständig. Bitte die ganze Nachricht kopieren.'};
   else{const i=text.indexOf('{'),j=text.lastIndexOf('}');if(i>=0&&j>i){const data=cleanPreset(JSON.parse(text.slice(i,j+1).replace(/[“”„]/g,'"')));if(data)return{data}}}
  }catch(e){}
- return{error:'Darin steckt kein Lichtkörper-Preset.'}}
+ return{error:'Darin steckt kein Mondkristall-Preset.'}}
 const optionText=(id,v)=>([...$(id).options].find(o=>o.value===String(v))?.textContent||'').replace(/ \(.*/,'');
 function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:f.make(d.S.idx).name,optionText('scene',d.S.scene),optionText('amb',d.S.amb)].join(' · ')}
 // Kopieren mit Ausweichfeld, falls der Browser die Zwischenablage sperrt
 function copyText(t,ok){const fallback=()=>{const a=$('code');a.hidden=false;a.value=t;a.focus();a.select();let done=false;try{done=document.execCommand('copy')}catch(e){}
   if(done){a.hidden=true;toast(ok)}else{a.scrollIntoView({block:'nearest'});toast('Bitte den markierten Text kopieren.')}};
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>{$('code').hidden=true;toast(ok)},fallback);else fallback()}
-$('sharePreset').onclick=()=>{const d=snapshot();if(HOSTED){send(`Lichtkörper-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
- copyText(`Lichtkörper-Preset: ${describe(d)}\n\n${encodePreset(d)}\n\nSo geht’s: ${APP_URL} öffnen, „Raum“ und „Preset einfügen“ wählen, diese Nachricht hineinkopieren.`,'Preset kopiert. Jetzt in eine Nachricht einfügen.')};
-$('shareApp').onclick=()=>send('Lichtkörper: begehbare Spiegelkörper, in denen sich Licht bis ins Unendliche fortsetzt.',APP_URL,'Link zur App kopiert. Jetzt in eine Nachricht einfügen.');
+$('sharePreset').onclick=()=>{const d=snapshot();if(HOSTED){send(`Mondkristall-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
+ copyText(`Mondkristall-Preset: ${describe(d)}\n\n${encodePreset(d)}\n\nSo geht’s: ${APP_URL} öffnen, „Raum“ und „Preset einfügen“ wählen, diese Nachricht hineinkopieren.`,'Preset kopiert. Jetzt in eine Nachricht einfügen.')};
+$('shareApp').onclick=()=>send('Mondkristall: ein Flug durch einen Kristall, der unendlich scheint.',APP_URL,'Link zur App kopiert. Jetzt in eine Nachricht einfügen.');
 const readPaste=()=>{const t=$('pasteText').value.trim(),r=t?decodePreset(t):{};$('pasteGo').disabled=!r.data;
  $('pasteInfo').textContent=r.data?'Erkannt: '+describe(r.data)+'. Enter lädt es.':r.error||'Du kannst die ganze Nachricht einfügen, der Code wird darin gefunden.';return r.data};
 const openPaste=on=>{$('pasteBox').hidden=!on;$('pastePreset').setAttribute('aria-expanded',on);if(on){$('pasteText').value='';readPaste();$('pasteText').focus()}};
@@ -2042,6 +2204,6 @@ function fromLink(){if(!HOSTED||!location.hash.includes('LK1.'))return;const r=d
  if(!r.data){toast(r.error);return}before=JSON.parse(JSON.stringify(snapshot()));applyPreset(r.data);presetUI();toast('Geteiltes Preset geladen')}
 fromLink();addEventListener('hashchange',fromLink);
 if(HOSTED&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.APP={S,buildSolid,famUI,tap,render,camera,get flight(){return flight},get view(){return view},roomChanged,frameState,get solid(){return solid},stop(){S.people=false}};
+window.APP={S,Moon,letGo,get outside(){return outside},get depth(){return depthNow},get anim(){return anim},buildSolid,famUI,tap,render,camera,get flight(){return flight},get view(){return view},roomChanged,frameState,get solid(){return solid},stop(){S.people=false}};
 
 </script></body></html>

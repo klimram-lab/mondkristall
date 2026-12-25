@@ -1,17 +1,19 @@
-# Lichtkörper
+# Mondkristall
 
-Begehbare Spiegelkörper im Browser, in denen sich Licht bis ins Unendliche fortsetzt.
+Ein Flug durch einen Kristall, der unendlich scheint. Entstanden aus [Lichtkörper](https://github.com/klimram-lab/lichtkoerper).
 
-**App öffnen:** https://klimram-lab.github.io/lichtkoerper/
+Erster Versuch, Übungsfeld ist der Johnson-Körper J15 mit offenem Spalt.
 
-Am Handy lässt sie sich über das Browsermenü zum Startbildschirm hinzufügen und läuft dann auch offline (Klang erst, nachdem er einmal geladen wurde).
+## So geht es
 
-Nimm die Ideen, verändere sie, bau etwas Eigenes daraus. Viel Spaß damit!
+1. Auf den Kristall tippen, dann in den Kreis: eintauchen.
+2. Ziehen lenkt. Das erste Tippen zieht den Faden, danach hält Tippen an oder lässt weiterfliegen.
+3. Anhalten, warten, bis alles ruhig ist, und einen nahen Mond berühren.
 
 ## Aufbau
 
-- `src/`: Quelltext (`geo.js` Geometrie, `world.js` Welten, `shader.js` Spiegelung und Masterfilter, `app.js`, `flight.js`, `ui.js`, `ui.html`)
-- `python3 build.py` baut daraus die fertige App im Hauptordner (`index.html`, `sw.js` und weitere). Es braucht nur Python 3.
+- `src/`: Quelltext (`moon.js` Mond, Faden, Echo und Ausstieg, `geo.js` Geometrie, `world.js` Welten, `shader.js` Spiegelung und Masterfilter, `app.js`, `flight.js`, `ui.js`, `ui.html`)
+- `python3 build.py` baut daraus die fertige App im Hauptordner. Es braucht nur Python 3.
 - `node test_geo.js` und `node test_trails.js` prüfen Geometrie und Lichtwege.
 
 ## Lizenz

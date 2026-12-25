@@ -24,7 +24,7 @@ const Sound={ctx:null,on:false,buf:{},gain:{},vol:{birds:.6,stream:0,waves:.55,r
  // Vögel: zwei Aufnahmen, Abschnitte in Zufallsfolge und -lage, gleichmäßig überblendet,
  // damit sich keine Schleife heraushören lässt
  async loadBirds(){const c=this.ctx,g=c.createGain();g.gain.value=this.vol.birds;g.connect(this.dry);g.connect(this.send);this.gain.birds=g;
-  const bufs=[];for(const f of['birds','birds2'])try{bufs.push(await c.decodeAudioData(await(await fetch('snd/'+f+'.mp3')).arrayBuffer()))}
+  const bufs=[];for(const f of['birds'])try{bufs.push(await c.decodeAudioData(await(await fetch('snd/'+f+'.mp3')).arrayBuffer()))}
    catch(e){toast('Aufnahme „'+f+'“ konnte nicht geladen werden.')}
   if(!bufs.length)return;
   const X=4,up=Float32Array.from({length:64},(_,i)=>Math.sin(i/63*Math.PI/2)),down=up.slice().reverse();

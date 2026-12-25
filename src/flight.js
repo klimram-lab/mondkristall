@@ -31,36 +31,37 @@ function leaveViews(){if(view>=0&&solid&&center){const c=camera();S.az=Math.atan
 function camera(){if(anim&&anim.now)return anim.now;if(view>=0)return viewCamera(views[view].face)||orbitCamera();return orbitCamera()}
 
 // ── 6b: Einflug und freier Flug ────────────────────────────────────
-function startDive(){const c=camera(),n=solid.P[c.face].n,fc=V3.add(center,V3.mul(solid.P[c.face].c,rad));
+function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(center,V3.mul(solid.P[c.face].c,rad));
  entryCam=c;anim={type:'dive',t:0,from:c,to:{...c,pos:V3.add(fc,V3.mul(n,.0015))}};
  $('ring').hidden=true;document.body.classList.add('diving');calm()}
 function enter(){const c=anim.to,P=solid.P[c.face];
- flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.35,spin:0,age:0};
+ flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false};
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
- anim=null;clearTrail();if(!hinted.flight){hinted.flight=true;hud(5)}}
+ anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(5)}}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
 const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
  f.style.transition='none';f.style.opacity=1;f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity=0}
 // Nach dem Aufwachen nur das Objekt, am selben Standort wie vor dem Antippen
-function wake(){fadeCut();flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
+function wake(){fadeCut();Moon.stop();wakeQuiet()}
+function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
-function throttle(dv,dw){const F=flight;F.speed=Math.max(-20,Math.min(20,F.speed+dv*(1+Math.abs(F.speed)*.25)));
+function throttle(dv,dw){const F=flight;const top=FASTEST*rad;if(F.leaving!=null)return;if(dv)F.halt=false;F.speed=Math.max(-top,Math.min(top,F.speed+dv*(1+Math.abs(F.speed)*.25)));
  F.spin=Math.max(-5,Math.min(5,F.spin+dw));dirty=true;hudText()}
 // Geradeaus im Spiegelraum: an jeder Fläche wird Ort und Blick gespiegelt, es gibt keinen Ausgang
-function fly(dt){const F=flight;F.age+=dt;
+function fly(dt,F=flight){
  if(F.spin){const w=F.spin*dt,r=F.r,u=F.u;F.r=V3.add(V3.mul(r,Math.cos(w)),V3.mul(u,Math.sin(w)));F.u=V3.add(V3.mul(u,Math.cos(w)),V3.mul(r,-Math.sin(w)))}
- let rest=Math.abs(F.speed)*dt/rad,sg=Math.sign(F.speed)||1;
+ let rest=Math.abs(F.speed)*F.run*dt/rad,sg=Math.sign(F.speed)||1;
  const T=S.wall&&F.tunnel,W=T&&wedge(T),Y=W&&S.wall===3?track(T):null;if(!Y)F.lost=false;
- if(Y&&!F.lost)rest*=pace3(F.cell);
+ if(Y&&!F.lost)rest*=pace3(F.cell);const whole=rest;
  for(let k=0;k<40&&rest>1e-9;k++){
   // Spiegel dieses Abteils: beim Ring fest, auf der Strecke je Fuge, abseits davon die Flächen selbst
   const odd=F.cell&1,M=!W||F.lost?null:Y?[jointAt(Y,F.cell+odd),jointAt(Y,F.cell+1-odd)]:W.planes,
    faces=M?solid.P.map((P,i)=>i===T[0]?M[0]:i===T[1]?M[1]:P):solid.P;const v=V3.mul(F.f,sg);let t=1e9,h=null;
   for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-.0004/rad-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
-  F.p=V3.add(F.p,V3.mul(v,t));rest-=t;
+  F.p=V3.add(F.p,V3.mul(v,t));rest-=t;if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
   // der Flug spiegelt genau wie das Licht (siehe bounceDir im Shader)
   let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[S.kx*BEND,S.ky*BEND,S.kz*BEND]));
   const mir=M?M.indexOf(h):-1;
@@ -69,19 +70,32 @@ function fly(dt){const F=flight;F.age+=dt;
    else if(F.lost&&h===solid.P[T[(F.cell+1)&1]]&&Math.abs(V3.dot(v,h.n))>.9){F.lost=false;F.cell++}}if(V3.dot(v,h.n)-2*V3.dot(v,N)*V3.dot(N,h.n)>=-1e-4)N=h.n;
   const m=x=>V3.sub(x,V3.mul(N,2*V3.dot(x,N)));F.r=m(F.r);F.u=m(F.u);F.f=m(F.f);if(mir>=0)F.cell+=(mir?1:-1)*(F.cell&1?-1:1)}
  F.f=V3.norm(F.f);F.r=V3.norm(V3.sub(F.r,V3.mul(F.f,V3.dot(F.r,F.f))));F.u=V3.norm(V3.sub(V3.sub(F.u,V3.mul(F.f,V3.dot(F.u,F.f))),V3.mul(F.r,V3.dot(F.u,F.r))))}
+// Weich anhalten und wieder losfliegen. Im offenen Spalt dreht der Flug anfangs sanft in den goldenen Winkel:
+// So schließt sich der Weg nie und webt immer neue Bahnen. Wer selbst lenkt, wird in Ruhe gelassen.
+function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=((F.halt?0:1)-F.run)*Math.min(1,dt*3.5);if(F.halt&&F.run<.004)F.run=0;
+ if(!F.steered&&!F.halt&&F.age>1&&F.age<5&&S.fam==='johnson'&&S.idx===14&&Math.abs(F.f[0])<.02){
+  const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
+ Moon.clear(F,dt)}
 function frameState(dt){
- if(flight){fly(dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
+ if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
  if(anim){anim.t+=dt;
   if(anim.type==='swing'){const k=Math.min(1,anim.t/1.5);anim.now=swing(anim.from,anim.to,ease(k));const c=anim.now;if(k>=1)anim=null;return{cam:c}}
+  if(anim.type==='out'){const k=Math.min(1,anim.t/5),e=ease(k),A=anim.from,B=anim.to,pos=lerp3(A.pos,B.pos,e);
+   // dabei bleibt der Blick auf dem Mond und wandert erst draußen zur Mitte des Kristalls
+   const at=V3.sub(lerp3(A.pos,center,e),pos),fw=V3.len(at)>1e-3?slerp(A.f,V3.norm(at),ease(Math.min(1,k*2.5))):A.f;
+   const c=anim.now=basis(pos,fw,slerp(A.u,B.u,e)),inside=within(pos),open=1-.2*ease(clamp((k-.6)/.4,0,1));if(k>=1)anim=null;return{cam:c,inside,open:inside?0:open}}
   const k=Math.min(1,anim.t/2.4),e=k*k*(2-k),A=anim.from,B=anim.to;anim.now={...A,pos:lerp3(A.pos,B.pos,e)};
   const out={cam:anim.now,open:ease(Math.min(1,k*1.25))};if(k>=1)enter();return out}
- return{cam:camera()}}
+ return outside?{cam:camera(),open:.8}:{cam:camera()}} // draußen kein schwarzer Rahmen vor dem Weg
 
 // ── 6c: Tippen ─────────────────────────────────────────────────────
 function tap(x,y){
  if(openPanel()){showPanel('');return}
  if(atEdge(y)){showControls();return}
- if(flight){wake();return}if(anim)return;
+ if(outside){if(!anim)comeBack();return}
+ if(flight){if(flight.leaving!=null)return;const b=cv.getBoundingClientRect(),F=flight,tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
+  // Erstes Tippen zieht den Faden, danach hält Tippen an und lässt weiterfliegen. Sobald die nahen Monde atmen, öffnet einer davon den Ausgang.
+  if(!Moon.lit){Moon.pull();return}if(F.halt&&F.still>3&&Moon.touched(F.p,V3.norm(V3.add(F.f,V3.add(V3.mul(F.r,nx*tn[0]),V3.mul(F.u,ny*tn[1])))),30*2*tn[1]/b.height))letGo();else{F.halt=!F.halt;dirty=true}return}if(anim)return;
  const b=cv.getBoundingClientRect(),c=camera(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));
  const h=hit(V3.mul(V3.sub(c.pos,center),1/rad),d);
