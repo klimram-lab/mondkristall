@@ -7,7 +7,7 @@ Erster Versuch, Übungsfeld ist der Johnson-Körper J15, jeder andere Körper l�
 ## So geht es
 
 1. Auf den Kristall tippen, dann in den Kreis: eintauchen.
-2. Durch die golden leuchtende Fläche fliegen, bis die Sonne im Ring steht. Ziehen lenkt, Tippen hält an und fliegt weiter.
+2. Durch die golden leuchtende Fläche fliegen, bis die Sonne im Ring steht. Ziehen lenkt, Tippen gibt Schub, Festhalten bremst. Zwei Finger tippen (oder Rechtsklick) öffnet das Menü, auch im Flug.
 3. Nach dem Sieg erwachen die Spiegel. Tippen zeigt den einen Kristall mit dem ganzen Weg.
 
 ## Das Ziel
