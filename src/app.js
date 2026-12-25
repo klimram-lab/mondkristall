@@ -7,7 +7,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -150,13 +150,33 @@ function partner(i){const n=solid.P[i].n;return solid.P.findIndex(P=>V3.dot(P.n,
 // Das Paar, das am ehesten in Blickrichtung liegt: Spiegel 1 ist der ferne
 function tunnelFor(dir){let best=-1,at=-1;solid.f.forEach((f,i)=>{if(!tunnelStrength(i))return;const k=V3.dot(solid.P[i].n,dir)+f.length*1e-4;if(k>best){best=k;at=i}});
  return at<0?null:[partner(at),at]}
+// ── Schwingende Kurven ──
+// Alle drei Achsen laufen über dieselbe Uhr u. Jede Form ist so gebaut, dass bei jeder ganzen Zahl u alle drei Achsen
+// zugleich durch null gehen: Dann ist der Raum exakt gerade. „Gerade halten“ lässt die Uhr dort kurz stehen.
+let K=[S.kx,S.ky,S.kz],oscU=0;
+const OSC=[null,
+ u=>{const s=Math.sin(Math.PI*u);return[s,s,s]},                                             // Pendel
+ u=>[1,2,3].map(n=>Math.sin(n*Math.PI*u)),                                                  // Lissajous 1:2:3
+ u=>{const e=Math.sin(Math.PI*u);return[0,1,2].map(i=>e*Math.cos(Math.PI*(2*u+i*2/3)))},     // Drehstrom: drei Phasen, 120° versetzt
+ u=>{const n=Math.floor(u),z=1-2*((n*.7548777+.5)%1),a=2*Math.PI*n*.61803399,r=Math.sqrt(1-z*z),e=1.4*Math.sin(Math.PI*(u-n));return[e*r*Math.cos(a),e*r*Math.sin(a),e*z]}, // goldener Winkel
+ u=>{const s=Math.sin(Math.PI*u);return[s,s,s]}];                                            // Wobbler, schneller werdende Uhr
+const oscHold=u=>{const n=Math.floor(u),h=S.ohold/100,x=Math.max(0,Math.min(1,(u-n-h/2)/(1-h)));return n+Math.min(x*x*(3-2*x),1-1e-9)};
+function oscAt(u){const b=S.kx||S.ky||S.kz?[S.kx,S.ky,S.kz]:[70,70,70];return OSC[S.osc](oscHold(u)).map((v,i)=>v*b[i]*S.oamp/100)}
+function swingCurve(dt){if(!S.osc){K=[S.kx,S.ky,S.kz];return}
+ oscU+=dt/S.oper*(S.osc===5?Math.pow(2,(Math.floor(oscU)%6)/2):1);K=oscAt(oscU);drawOsc()}
+// Vektorskop: die Bahn der drei Achsen schräg von oben, die Mitte ist die Gerade
+function drawOsc(){const e=$('oscCv');if($('pBody').hidden||!e.offsetParent)return;const g=e.getContext('2d'),w=e.width,h=e.height,q=h/2/170,P=k=>[w/2+(k[0]-k[2]*.6)*q*1.5,h/2-(k[1]-(k[0]+k[2])*.28)*q];
+ const m=1+S.oamp/100*Math.max(70,Math.abs(S.kx),Math.abs(S.ky),Math.abs(S.kz))/110,F=k=>P(k.map(x=>x/m*2.1));
+ g.clearRect(0,0,w,h);g.strokeStyle='rgba(255,230,200,.25)';g.lineWidth=1;g.beginPath();g.moveTo(w/2-12,h/2);g.lineTo(w/2+12,h/2);g.moveTo(w/2,h/2-12);g.lineTo(w/2,h/2+12);g.stroke();
+ g.strokeStyle='#e8a765';g.lineWidth=2;g.beginPath();const a=Math.floor(oscU/2)*2,n=S.osc===4?6:2;for(let i=0;i<=n*80;i++){const p=F(oscAt((S.osc===4?Math.floor(oscU):a)+i/80));i?g.lineTo(...p):g.moveTo(...p)}g.stroke();
+ g.fillStyle=Math.hypot(...K)<.5?'#ffe9b0':'#fff';g.beginPath();g.arc(...F(K),Math.hypot(...K)<.5?8:5,0,7);g.fill()}
 // Keil aus den beiden Endspiegeln. Die Kurve-Regler geben Richtung und ungefähren Winkel vor, gerastert wird
 // auf genau 180°/m (höchstens m=500, also 1000 Abteile). Die gekippten Ebenen schneiden nur nach innen.
 let wedgeKey='',wedgeVal=null;
-function wedge(T){const key=[solid.name,T,S.kx,S.ky,S.kz].join();if(key===wedgeKey&&wedgeVal.of===solid)return wedgeVal;
- const a=solid.P[T[0]].n,k=[S.kx,S.ky,S.kz],w=V3.sub(k,V3.mul(a,V3.dot(k,a))),mag=V3.len(w);
- const m=mag<1e-6?0:Math.max(2,Math.min(500,Math.round(Math.PI/(2*Math.atan(mag*BEND))))),h=m?Math.tan(Math.PI/m/2):0;
- const planes=T.map(i=>{if(!m)return{n:solid.P[i].n,d:solid.P[i].d};const n=V3.norm(V3.add(solid.P[i].n,V3.mul(w,h/mag)));
+function wedge(T){const key=[solid.name,T,K,S.osc].join();if(key===wedgeKey&&wedgeVal.of===solid)return wedgeVal;
+ const a=solid.P[T[0]].n,k=K,w=V3.sub(k,V3.mul(a,V3.dot(k,a))),mag=V3.len(w);
+ const free=S.osc>0,m=free||mag<1e-6?0:Math.max(2,Math.min(500,Math.round(Math.PI/(2*Math.atan(mag*BEND))))),h=free?mag*BEND:m?Math.tan(Math.PI/m/2):0; // schwingend: stufenlos statt auf ganze Ringe gerastert
+ const planes=T.map(i=>{if(!h||mag<1e-9)return{n:solid.P[i].n,d:solid.P[i].d};const n=V3.norm(V3.add(solid.P[i].n,V3.mul(w,h/mag)));
   return{n,d:Math.min(...solid.f[i].map(v=>V3.dot(n,solid.v[v])))}});
  wedgeKey=key;return wedgeVal={of:solid,m,planes}}
 // Strecke: an jeder Fuge eine eigene Kippung, mal nach links oder rechts, mal auf oder ab (48 Fugen, dann von vorn)
@@ -171,9 +191,9 @@ const jointAt=(Y,j)=>Y.joints[((j%TRACK)+TRACK)%TRACK];
 // bergauf langsamer, bergab schneller
 const pace3=cell=>1-.45*bendAt(cell)[1]/.034;
 let view0=[0,0,1],ringText='';
-function ringInfo(W){const t=!S.wall?'':!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn`:W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
+function ringInfo(W){const t=!S.wall?(gridOn()?'':'Gebogener Raum: Sonne und Ring ruhen, solange die Kurve an ist.'):!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn. Hier ist Nacht: Die Sonne steht hinter den Kulissen, fahr durch die Wand.`:S.osc?'Schwingende Röhre. Sonne und Ring gibt es nur bei Spiegelwänden.':W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
  if(t!==ringText){ringText=t;$('ringInfo').textContent=t}}
-function wallUniforms(p){const T=S.wall?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
+function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
  const lost=!!(T&&S.wall===3&&flight&&flight.lost);
  // abseits der Strecke spiegelt wieder alles; die Tore zurück leuchten
  gl.uniform1i(p.u('uWall'),W&&!lost?S.wall:0);gl.uniform2i(p.u('uGate'),lost?T[(flight.cell+1)&1]:-1,lost?T[flight.cell&1]:-1);
@@ -188,7 +208,7 @@ function wallUniforms(p){const T=S.wall?(flight?flight.tunnel:tunnelFor(view0)):
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),S.kx*BEND,S.ky*BEND,S.kz*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
@@ -291,7 +311,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);moonFrame(dt);const moving=!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);const moving=S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));

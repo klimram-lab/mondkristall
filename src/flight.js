@@ -35,7 +35,7 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
  entryCam=c;anim={type:'dive',t:0,from:c,to:{...c,pos:V3.add(fc,V3.mul(n,.0015))}};
  $('ring').hidden=true;document.body.classList.add('diving');calm()}
 function enter(){const c=anim.to,P=solid.P[c.face];
- flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);
+ flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
  anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
@@ -63,7 +63,7 @@ function fly(dt,F=flight){
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
   F.p=V3.add(F.p,V3.mul(v,t));rest-=t;if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
   // der Flug spiegelt genau wie das Licht (siehe bounceDir im Shader)
-  let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[S.kx*BEND,S.ky*BEND,S.kz*BEND]));
+  let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[K[0]*BEND,K[1]*BEND,K[2]*BEND]));
   const mir=M?M.indexOf(h):-1;
   if(Y){if(M&&mir<0)F.lost=true; // Wand berührt: Strecke verlassen
    // zurück: möglichst gerade durch das orange Tor
@@ -86,8 +86,11 @@ function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=(
    const R=x=>V3.add(V3.add(V3.mul(x,Math.cos(w)),V3.mul(V3.cross(k,x),Math.sin(w))),V3.mul(k,V3.dot(k,x)*(1-Math.cos(w))));F.f=R(F.f);F.r=R(F.r);F.u=R(F.u)}}
  F.soft=Math.min(1,F.soft+dt/.9);F.flash*=Math.exp(-dt*4);
  Moon.clear(F,dt)}
+// Strecke: Vorn ist Nacht. Wer die Wand durchbricht, steht im geraden Kristall, und dort geht die Sonne auf.
+function backstage(F){if(S.wall!==3||!!F.lost===F.behind)return;F.behind=!!F.lost;F.awake=0;
+ if(F.behind){F.sheet=newSheet();F.soft=0;setGoal(F,{f:F.f,r:F.r,u:F.u})}else F.goal=F.done=false}
 function frameState(dt){
- if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
+ if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);backstage(flight);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
  if(anim){anim.t+=dt;
   if(anim.type==='swing'){const k=Math.min(1,anim.t/1.5);anim.now=swing(anim.from,anim.to,ease(k));const c=anim.now;if(k>=1)anim=null;return{cam:c}}
   if(anim.type==='out'){const k=Math.min(1,anim.t/5),e=ease(k),A=anim.from,B=anim.to,pos=lerp3(A.pos,B.pos,e);

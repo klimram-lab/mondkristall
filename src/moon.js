@@ -66,7 +66,7 @@ function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEa
 // ── Das unendliche Gitter ──
 // Die Gitterflächen (gridFaces in geo.js) lassen sich lückenlos auffalten, beim J15 sind es die vier Quadrate. Jede andere
 // Fläche kippt das ganze Gitter samt Stern. Jede solche Lage ist ein „Blatt“. Zurück ins vorige führt nur dieselbe Fläche.
-const gridOn=()=>!S.wall&&!S.kx&&!S.ky&&!S.kz;
+const gridOn=()=>S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
 const isFlip=i=>!solid.grid.has(i);
 // Aufgefaltete Lage: Welt = M·Zelle + o. Beim Spiegeln ändert sich die Zelle, der Weg in der Welt bleibt gerade.
 const mulM=(M,x)=>[0,1,2].map(k=>M[0][k]*x[0]+M[1][k]*x[1]+M[2][k]*x[2]);
@@ -95,9 +95,12 @@ function setGoal(F,c){let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}
  if(span.length<3){a=V3.add(c.r,V3.add(V3.mul(c.u,.31),V3.mul(c.f,.17)));for(const e of span)a=V3.sub(a,V3.mul(e,V3.dot(a,e)))}
- F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;F.won=0;F.done=false;F.todo=[];if(!F.goal)return;
+ F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;
+ const toWorld=()=>{const M=F.M;F.star=mulM(M,F.star);F.aim=mulM(M,F.aim);F.todo=F.todo.map(n=>mulM(M,n))}; // bisher in Zellkoordinaten gerechnet
+ F.won=0;F.done=false;F.todo=[];if(!F.goal){toWorld();return}
  for(let t=0;t<60;t++){const G={};unfold(G);const N=[];for(let k=0;k<(help?1:level);k++){const p=solid.P[flips[Math.random()*flips.length|0]];N.push(V3.norm(mulM(G.M,p.n)));foldAt(G,p.n,p.d)}
-  F.todo=N;F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}}
+  F.todo=N;F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}
+ toWorld()}
 const aligned=F=>V3.dot(F.star,F.aim)>1-1e-6;
 // Werte für den Shader; außerhalb des Fluges ohne Mond, nach dem Ausstieg ohne Verzögerung und mit ganzem Weg
 function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
@@ -107,7 +110,7 @@ function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outsid
  gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n); gridUniforms(p,n)}
 function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWorld'),12);gl.uniform1i(p.u('uGrid'),on?1:0);
  const M=F?F.M:Moon.turned||[[1,0,0],[0,1,0],[0,0,1]];gl.uniformMatrix3fv(p.u('uTurn'),false,M.flat());gl.uniform3fv(p.u('uShiftW'),F?F.o:[0,0,0]);
- gl.uniform1f(p.u('uAwake'),on?F.awake:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
+ gl.uniform1f(p.u('uAwake'),on?F.awake:F&&!S.wall&&F.leaving==null?0:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
  gl.uniform1f(p.u('ORB'),ORB);const G=F||Moon.end;gl.uniform3fv(p.u('uStar'),G?turnBack(M,G.star):[1,0,0]);gl.uniform3fv(p.u('uAim'),G?turnBack(M,G.aim):[1,0,0]);
  gl.uniform1f(p.u('uWon'),G?G.won:0);gl.uniform1f(p.u('uRing'),on&&F.goal?1:0);
  const next=on&&help&&F.goal&&!F.done?F.todo[0]:null;gl.uniform3fv(p.u('uNext'),next?turnBack(F.M,next):[0,0,0]);gl.uniform1f(p.u('uArc'),next&&F.todo.length===1?1:0);
@@ -117,7 +120,7 @@ function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWo
 // ── Ausstieg: erst geht die Unendlichkeit aus, dann steht man draußen ──
 function letGo(){if(flight.done&&!help){level=clampLevel(level+1);try{localStorage.setItem(STORE+'-stufe',level)}catch(e){}}
  Moon.fix();Moon.tip=null;Moon.upload();flight.leaving=0;flight.from=Math.min(S.bounce,Math.round(cap),lite?14:24);flight.speed=0;flight.spin=0;stopSwing();dirty=true}
-function moonFrame(dt){
+function moonFrame(dt){swingCurve(dt);
  if(flight&&flight.leaving!=null){const F=flight;F.leaving+=dt;const k=Math.min(1,F.leaving/2.6);depthNow=1+(F.from-1)*Math.pow(1-k,2.2);if(k>=1)stepOut()}
  else if(outside){depthNow=1;outside.t+=dt;if(!outside.held&&!anim)S.az+=dt*.12}
  else if(depthNow<60){depthNow=Math.min(60,1+(depthNow-1)*Math.exp(dt*2.2)+dt*2)}}

@@ -100,6 +100,12 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
  <label class="row">Kurve Z<input type="range" id="kz" min="-100" max="100" step="1"><output id="kzV"></output></label>
+ <label class="row">Kurve schwingt<select id="osc"><option value="0">Nein, steht still</option><option value="1">Pendel</option><option value="2">Lissajous 1:2:3</option><option value="3">Drehstrom</option><option value="4">Goldener Winkel</option><option value="5">Wobbler, immer schneller</option></select><output></output></label>
+ <div id="oscRows" hidden>
+ <label class="row">Dauer<input type="range" id="oper" min="3" max="60" step="1"><output id="operV"></output></label>
+ <label class="row">Weite, alle Achsen<input type="range" id="oamp" min="10" max="250" step="5"><output id="oampV"></output></label>
+ <label class="row">Gerade halten<input type="range" id="ohold" min="0" max="80" step="5"><output id="oholdV"></output></label>
+ <div class="row"><span></span><canvas id="oscCv" width="320" height="150" style="width:100%;height:120px;object-fit:contain" aria-hidden="true"></canvas><span></span></div></div>
  <div class="step"><button id="straight">Wieder gerade</button></div>
  <label class="row">Tunnel zeigen<select id="mark"><option value="0">Aus</option><option value="1">Nach Seitenzahl färben</option></select><output></output></label>
  <label class="row">Tunnelwände<select id="wall"><option value="0">Spiegel</option><option value="1">Deckend, grün</option><option value="2">Deckend, Regenbogen</option><option value="3">Deckend, Strecke</option></select><output></output></label>
@@ -184,6 +190,9 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
+ <h3>Schwingende Kurven</h3>
+ <p>Unter <b>Körper</b> kann die Kurve von selbst schwingen. Alle drei Achsen gehen dabei immer gleichzeitig durch null: Dann ist der Raum wieder ganz gerade, und du siehst ins Unendliche. Die drei Kurvenregler bestimmen das Verhältnis der Achsen, „Weite“ regelt alle zusammen. Solange der Raum gebogen ist, ruhen Sonne und Ring.</p>
+ <p>Bei <b>Tunnelwände: Deckend, Strecke</b> ist es Nacht. Wer durch die Wand fährt, findet dahinter die Sonne. Das orange Tor führt zurück auf die Strecke.</p>
  <h3>Andere Kristalle</h3>
  <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, wie viele Flächen das Gitter fortsetzen und wie viele es kippen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
  <h3>Was daran stimmt</h3>
@@ -1504,7 +1513,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -1647,13 +1656,33 @@ function partner(i){const n=solid.P[i].n;return solid.P.findIndex(P=>V3.dot(P.n,
 // Das Paar, das am ehesten in Blickrichtung liegt: Spiegel 1 ist der ferne
 function tunnelFor(dir){let best=-1,at=-1;solid.f.forEach((f,i)=>{if(!tunnelStrength(i))return;const k=V3.dot(solid.P[i].n,dir)+f.length*1e-4;if(k>best){best=k;at=i}});
  return at<0?null:[partner(at),at]}
+// ── Schwingende Kurven ──
+// Alle drei Achsen laufen über dieselbe Uhr u. Jede Form ist so gebaut, dass bei jeder ganzen Zahl u alle drei Achsen
+// zugleich durch null gehen: Dann ist der Raum exakt gerade. „Gerade halten“ lässt die Uhr dort kurz stehen.
+let K=[S.kx,S.ky,S.kz],oscU=0;
+const OSC=[null,
+ u=>{const s=Math.sin(Math.PI*u);return[s,s,s]},                                             // Pendel
+ u=>[1,2,3].map(n=>Math.sin(n*Math.PI*u)),                                                  // Lissajous 1:2:3
+ u=>{const e=Math.sin(Math.PI*u);return[0,1,2].map(i=>e*Math.cos(Math.PI*(2*u+i*2/3)))},     // Drehstrom: drei Phasen, 120° versetzt
+ u=>{const n=Math.floor(u),z=1-2*((n*.7548777+.5)%1),a=2*Math.PI*n*.61803399,r=Math.sqrt(1-z*z),e=1.4*Math.sin(Math.PI*(u-n));return[e*r*Math.cos(a),e*r*Math.sin(a),e*z]}, // goldener Winkel
+ u=>{const s=Math.sin(Math.PI*u);return[s,s,s]}];                                            // Wobbler, schneller werdende Uhr
+const oscHold=u=>{const n=Math.floor(u),h=S.ohold/100,x=Math.max(0,Math.min(1,(u-n-h/2)/(1-h)));return n+Math.min(x*x*(3-2*x),1-1e-9)};
+function oscAt(u){const b=S.kx||S.ky||S.kz?[S.kx,S.ky,S.kz]:[70,70,70];return OSC[S.osc](oscHold(u)).map((v,i)=>v*b[i]*S.oamp/100)}
+function swingCurve(dt){if(!S.osc){K=[S.kx,S.ky,S.kz];return}
+ oscU+=dt/S.oper*(S.osc===5?Math.pow(2,(Math.floor(oscU)%6)/2):1);K=oscAt(oscU);drawOsc()}
+// Vektorskop: die Bahn der drei Achsen schräg von oben, die Mitte ist die Gerade
+function drawOsc(){const e=$('oscCv');if($('pBody').hidden||!e.offsetParent)return;const g=e.getContext('2d'),w=e.width,h=e.height,q=h/2/170,P=k=>[w/2+(k[0]-k[2]*.6)*q*1.5,h/2-(k[1]-(k[0]+k[2])*.28)*q];
+ const m=1+S.oamp/100*Math.max(70,Math.abs(S.kx),Math.abs(S.ky),Math.abs(S.kz))/110,F=k=>P(k.map(x=>x/m*2.1));
+ g.clearRect(0,0,w,h);g.strokeStyle='rgba(255,230,200,.25)';g.lineWidth=1;g.beginPath();g.moveTo(w/2-12,h/2);g.lineTo(w/2+12,h/2);g.moveTo(w/2,h/2-12);g.lineTo(w/2,h/2+12);g.stroke();
+ g.strokeStyle='#e8a765';g.lineWidth=2;g.beginPath();const a=Math.floor(oscU/2)*2,n=S.osc===4?6:2;for(let i=0;i<=n*80;i++){const p=F(oscAt((S.osc===4?Math.floor(oscU):a)+i/80));i?g.lineTo(...p):g.moveTo(...p)}g.stroke();
+ g.fillStyle=Math.hypot(...K)<.5?'#ffe9b0':'#fff';g.beginPath();g.arc(...F(K),Math.hypot(...K)<.5?8:5,0,7);g.fill()}
 // Keil aus den beiden Endspiegeln. Die Kurve-Regler geben Richtung und ungefähren Winkel vor, gerastert wird
 // auf genau 180°/m (höchstens m=500, also 1000 Abteile). Die gekippten Ebenen schneiden nur nach innen.
 let wedgeKey='',wedgeVal=null;
-function wedge(T){const key=[solid.name,T,S.kx,S.ky,S.kz].join();if(key===wedgeKey&&wedgeVal.of===solid)return wedgeVal;
- const a=solid.P[T[0]].n,k=[S.kx,S.ky,S.kz],w=V3.sub(k,V3.mul(a,V3.dot(k,a))),mag=V3.len(w);
- const m=mag<1e-6?0:Math.max(2,Math.min(500,Math.round(Math.PI/(2*Math.atan(mag*BEND))))),h=m?Math.tan(Math.PI/m/2):0;
- const planes=T.map(i=>{if(!m)return{n:solid.P[i].n,d:solid.P[i].d};const n=V3.norm(V3.add(solid.P[i].n,V3.mul(w,h/mag)));
+function wedge(T){const key=[solid.name,T,K,S.osc].join();if(key===wedgeKey&&wedgeVal.of===solid)return wedgeVal;
+ const a=solid.P[T[0]].n,k=K,w=V3.sub(k,V3.mul(a,V3.dot(k,a))),mag=V3.len(w);
+ const free=S.osc>0,m=free||mag<1e-6?0:Math.max(2,Math.min(500,Math.round(Math.PI/(2*Math.atan(mag*BEND))))),h=free?mag*BEND:m?Math.tan(Math.PI/m/2):0; // schwingend: stufenlos statt auf ganze Ringe gerastert
+ const planes=T.map(i=>{if(!h||mag<1e-9)return{n:solid.P[i].n,d:solid.P[i].d};const n=V3.norm(V3.add(solid.P[i].n,V3.mul(w,h/mag)));
   return{n,d:Math.min(...solid.f[i].map(v=>V3.dot(n,solid.v[v])))}});
  wedgeKey=key;return wedgeVal={of:solid,m,planes}}
 // Strecke: an jeder Fuge eine eigene Kippung, mal nach links oder rechts, mal auf oder ab (48 Fugen, dann von vorn)
@@ -1668,9 +1697,9 @@ const jointAt=(Y,j)=>Y.joints[((j%TRACK)+TRACK)%TRACK];
 // bergauf langsamer, bergab schneller
 const pace3=cell=>1-.45*bendAt(cell)[1]/.034;
 let view0=[0,0,1],ringText='';
-function ringInfo(W){const t=!S.wall?'':!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn`:W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
+function ringInfo(W){const t=!S.wall?(gridOn()?'':'Gebogener Raum: Sonne und Ring ruhen, solange die Kurve an ist.'):!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn. Hier ist Nacht: Die Sonne steht hinter den Kulissen, fahr durch die Wand.`:S.osc?'Schwingende Röhre. Sonne und Ring gibt es nur bei Spiegelwänden.':W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
  if(t!==ringText){ringText=t;$('ringInfo').textContent=t}}
-function wallUniforms(p){const T=S.wall?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
+function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
  const lost=!!(T&&S.wall===3&&flight&&flight.lost);
  // abseits der Strecke spiegelt wieder alles; die Tore zurück leuchten
  gl.uniform1i(p.u('uWall'),W&&!lost?S.wall:0);gl.uniform2i(p.u('uGate'),lost?T[(flight.cell+1)&1]:-1,lost?T[flight.cell&1]:-1);
@@ -1685,7 +1714,7 @@ function wallUniforms(p){const T=S.wall?(flight?flight.tunnel:tunnelFor(view0)):
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),S.kx*BEND,S.ky*BEND,S.kz*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
@@ -1788,7 +1817,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);moonFrame(dt);const moving=!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);const moving=S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));
@@ -1837,7 +1866,7 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
  entryCam=c;anim={type:'dive',t:0,from:c,to:{...c,pos:V3.add(fc,V3.mul(n,.0015))}};
  $('ring').hidden=true;document.body.classList.add('diving');calm()}
 function enter(){const c=anim.to,P=solid.P[c.face];
- flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);
+ flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
  anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
@@ -1865,7 +1894,7 @@ function fly(dt,F=flight){
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
   F.p=V3.add(F.p,V3.mul(v,t));rest-=t;if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
   // der Flug spiegelt genau wie das Licht (siehe bounceDir im Shader)
-  let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[S.kx*BEND,S.ky*BEND,S.kz*BEND]));
+  let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[K[0]*BEND,K[1]*BEND,K[2]*BEND]));
   const mir=M?M.indexOf(h):-1;
   if(Y){if(M&&mir<0)F.lost=true; // Wand berührt: Strecke verlassen
    // zurück: möglichst gerade durch das orange Tor
@@ -1888,8 +1917,11 @@ function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=(
    const R=x=>V3.add(V3.add(V3.mul(x,Math.cos(w)),V3.mul(V3.cross(k,x),Math.sin(w))),V3.mul(k,V3.dot(k,x)*(1-Math.cos(w))));F.f=R(F.f);F.r=R(F.r);F.u=R(F.u)}}
  F.soft=Math.min(1,F.soft+dt/.9);F.flash*=Math.exp(-dt*4);
  Moon.clear(F,dt)}
+// Strecke: Vorn ist Nacht. Wer die Wand durchbricht, steht im geraden Kristall, und dort geht die Sonne auf.
+function backstage(F){if(S.wall!==3||!!F.lost===F.behind)return;F.behind=!!F.lost;F.awake=0;
+ if(F.behind){F.sheet=newSheet();F.soft=0;setGoal(F,{f:F.f,r:F.r,u:F.u})}else F.goal=F.done=false}
 function frameState(dt){
- if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
+ if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);backstage(flight);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
  if(anim){anim.t+=dt;
   if(anim.type==='swing'){const k=Math.min(1,anim.t/1.5);anim.now=swing(anim.from,anim.to,ease(k));const c=anim.now;if(k>=1)anim=null;return{cam:c}}
   if(anim.type==='out'){const k=Math.min(1,anim.t/5),e=ease(k),A=anim.from,B=anim.to,pos=lerp3(A.pos,B.pos,e);
@@ -2000,7 +2032,7 @@ function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEa
 // ── Das unendliche Gitter ──
 // Die Gitterflächen (gridFaces in geo.js) lassen sich lückenlos auffalten, beim J15 sind es die vier Quadrate. Jede andere
 // Fläche kippt das ganze Gitter samt Stern. Jede solche Lage ist ein „Blatt“. Zurück ins vorige führt nur dieselbe Fläche.
-const gridOn=()=>!S.wall&&!S.kx&&!S.ky&&!S.kz;
+const gridOn=()=>S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
 const isFlip=i=>!solid.grid.has(i);
 // Aufgefaltete Lage: Welt = M·Zelle + o. Beim Spiegeln ändert sich die Zelle, der Weg in der Welt bleibt gerade.
 const mulM=(M,x)=>[0,1,2].map(k=>M[0][k]*x[0]+M[1][k]*x[1]+M[2][k]*x[2]);
@@ -2029,9 +2061,12 @@ function setGoal(F,c){let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}
  if(span.length<3){a=V3.add(c.r,V3.add(V3.mul(c.u,.31),V3.mul(c.f,.17)));for(const e of span)a=V3.sub(a,V3.mul(e,V3.dot(a,e)))}
- F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;F.won=0;F.done=false;F.todo=[];if(!F.goal)return;
+ F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;
+ const toWorld=()=>{const M=F.M;F.star=mulM(M,F.star);F.aim=mulM(M,F.aim);F.todo=F.todo.map(n=>mulM(M,n))}; // bisher in Zellkoordinaten gerechnet
+ F.won=0;F.done=false;F.todo=[];if(!F.goal){toWorld();return}
  for(let t=0;t<60;t++){const G={};unfold(G);const N=[];for(let k=0;k<(help?1:level);k++){const p=solid.P[flips[Math.random()*flips.length|0]];N.push(V3.norm(mulM(G.M,p.n)));foldAt(G,p.n,p.d)}
-  F.todo=N;F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}}
+  F.todo=N;F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}
+ toWorld()}
 const aligned=F=>V3.dot(F.star,F.aim)>1-1e-6;
 // Werte für den Shader; außerhalb des Fluges ohne Mond, nach dem Ausstieg ohne Verzögerung und mit ganzem Weg
 function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
@@ -2041,7 +2076,7 @@ function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outsid
  gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n); gridUniforms(p,n)}
 function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWorld'),12);gl.uniform1i(p.u('uGrid'),on?1:0);
  const M=F?F.M:Moon.turned||[[1,0,0],[0,1,0],[0,0,1]];gl.uniformMatrix3fv(p.u('uTurn'),false,M.flat());gl.uniform3fv(p.u('uShiftW'),F?F.o:[0,0,0]);
- gl.uniform1f(p.u('uAwake'),on?F.awake:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
+ gl.uniform1f(p.u('uAwake'),on?F.awake:F&&!S.wall&&F.leaving==null?0:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
  gl.uniform1f(p.u('ORB'),ORB);const G=F||Moon.end;gl.uniform3fv(p.u('uStar'),G?turnBack(M,G.star):[1,0,0]);gl.uniform3fv(p.u('uAim'),G?turnBack(M,G.aim):[1,0,0]);
  gl.uniform1f(p.u('uWon'),G?G.won:0);gl.uniform1f(p.u('uRing'),on&&F.goal?1:0);
  const next=on&&help&&F.goal&&!F.done?F.todo[0]:null;gl.uniform3fv(p.u('uNext'),next?turnBack(F.M,next):[0,0,0]);gl.uniform1f(p.u('uArc'),next&&F.todo.length===1?1:0);
@@ -2051,7 +2086,7 @@ function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWo
 // ── Ausstieg: erst geht die Unendlichkeit aus, dann steht man draußen ──
 function letGo(){if(flight.done&&!help){level=clampLevel(level+1);try{localStorage.setItem(STORE+'-stufe',level)}catch(e){}}
  Moon.fix();Moon.tip=null;Moon.upload();flight.leaving=0;flight.from=Math.min(S.bounce,Math.round(cap),lite?14:24);flight.speed=0;flight.spin=0;stopSwing();dirty=true}
-function moonFrame(dt){
+function moonFrame(dt){swingCurve(dt);
  if(flight&&flight.leaving!=null){const F=flight;F.leaving+=dt;const k=Math.min(1,F.leaving/2.6);depthNow=1+(F.from-1)*Math.pow(1-k,2.2);if(k>=1)stepOut()}
  else if(outside){depthNow=1;outside.t+=dt;if(!outside.held&&!anim)S.az+=dt*.12}
  else if(depthNow<60){depthNow=Math.min(60,1+(depthNow-1)*Math.exp(dt*2.2)+dt*2)}}
@@ -2165,7 +2200,7 @@ const FRAMES=[...Array(51).keys()].concat([55,60,65,70,75,80,85,90,95,100],[110,
 const PALS=['Spektrum','OKLCH','Turbo','Viridis','Inferno','Glühen','Druck','Pastell'];
 const frameIdx=v=>FRAMES.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(FRAMES[b]-v)?i:b,0);
 const FMT={reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kanten':' Kante'),spiral:v=>+v?v+(v>1?' Arme':' Arm'):'aus',size:v=>de(v,2)+' m',eye:v=>de(v,2)+' m',frame:v=>v+' mm',led:v=>v<1?de(v,2)+' mm':v<100?de(v,1)+' mm':v<995?de(v/10,0)+' cm':de(v/1000,2)+' m',tint:v=>+v?(v>0?'warm ':'kalt ')+Math.abs(v):'neutral',bright:v=>de(v,1)+'×',glow:v=>v+' %',refl:v=>v+' %',
- bounce:v=>v,hue:v=>'',dash:v=>de(v,v<2?2:v<10?1:0)+' cm',pal:v=>PALS[v],fstr:v=>v+' %',fshift:v=>v,kick:v=>v+' %',drift:v=>+v?v:'aus',bpm:v=>+v?v+' /min':'ruhig',brake:v=>+v?v+' %':'aus',speed:v=>+v?de(v,2):'steht',trail:v=>+v?v+' %':'aus',room:v=>de(v,v<10?1:0)+' m',m:v=>v,n:v=>v,idx:v=>(+v+1)+' / '+FAM[S.fam].count,kx:v=>bendText(v),ky:v=>bendText(v),kz:v=>bendText(v),span:v=>v+' Zellen'};
+ bounce:v=>v,hue:v=>'',dash:v=>de(v,v<2?2:v<10?1:0)+' cm',pal:v=>PALS[v],fstr:v=>v+' %',fshift:v=>v,kick:v=>v+' %',drift:v=>+v?v:'aus',bpm:v=>+v?v+' /min':'ruhig',brake:v=>+v?v+' %':'aus',speed:v=>+v?de(v,2):'steht',trail:v=>+v?v+' %':'aus',room:v=>de(v,v<10?1:0)+' m',m:v=>v,n:v=>v,idx:v=>(+v+1)+' / '+FAM[S.fam].count,kx:v=>bendText(v),ky:v=>bendText(v),kz:v=>bendText(v),span:v=>v+' Zellen',oper:v=>v+' s',oamp:v=>v+' %',ohold:v=>+v?v+' %':'nur kurz'};
 function bendText(v){return +v?(v>0?'+':'−')+de(Math.abs(v)*BEND*180/Math.PI,1)+'°':'gerade'}
 function label(id){$(id+'V').textContent=FMT[id](S[id])}
 let rebuildTimer=0;const rebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(()=>{buildSolid()},90)};
@@ -2198,8 +2233,10 @@ $('wakeUp').onclick=goOut;
 $('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
-$('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}dirty=true};
+$('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}S.osc=0;$('osc').value=0;oscUI();dirty=true};
 $('mark').onchange=e=>{S.mark=+e.target.value;dirty=true};
+const oscUI=()=>$('oscRows').hidden=!S.osc;
+$('osc').value=S.osc;oscUI();$('osc').onchange=e=>{S.osc=+e.target.value;oscU=0;oscUI();dirty=true};
 $('wall').onchange=e=>{S.wall=+e.target.value;dirty=true};
 $('col').onchange=e=>{S.col=+e.target.value;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;dirty=true};
 $('rule').onchange=e=>{S.rule=+e.target.value;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;buildSolid();dirty=true};
@@ -2244,11 +2281,11 @@ let presets=[];try{presets=JSON.parse(localStorage.getItem(PKEY))||[]}catch(e){}
 const storePresets=()=>{try{localStorage.setItem(PKEY,JSON.stringify(presets))}catch(e){toast('Dieser Browser speichert gerade nicht.')}};
 function syncUI(){
  for(const id of Object.keys(FMT)){$(id).value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id]}
- for(const id of['col','rule','dir','wave','amb','scene','ped','fmode','mark','wall'])$(id).value=S[id];
+ for(const id of['col','rule','dir','wave','amb','scene','ped','fmode','mark','wall','osc'])$(id).value=S[id];
  $('people').checked=S.people;$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
- waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
+ oscUI();waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
 function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */restore(JSON.parse(JSON.stringify(p)));syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 function presetUI(){const box=$('presets');box.textContent='';
@@ -2276,7 +2313,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -2295,7 +2332,7 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,5],oper:[3,60],oamp:[10,250],ohold:[0,80]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat

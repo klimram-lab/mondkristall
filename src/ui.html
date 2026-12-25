@@ -83,6 +83,12 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
  <label class="row">Kurve Z<input type="range" id="kz" min="-100" max="100" step="1"><output id="kzV"></output></label>
+ <label class="row">Kurve schwingt<select id="osc"><option value="0">Nein, steht still</option><option value="1">Pendel</option><option value="2">Lissajous 1:2:3</option><option value="3">Drehstrom</option><option value="4">Goldener Winkel</option><option value="5">Wobbler, immer schneller</option></select><output></output></label>
+ <div id="oscRows" hidden>
+ <label class="row">Dauer<input type="range" id="oper" min="3" max="60" step="1"><output id="operV"></output></label>
+ <label class="row">Weite, alle Achsen<input type="range" id="oamp" min="10" max="250" step="5"><output id="oampV"></output></label>
+ <label class="row">Gerade halten<input type="range" id="ohold" min="0" max="80" step="5"><output id="oholdV"></output></label>
+ <div class="row"><span></span><canvas id="oscCv" width="320" height="150" style="width:100%;height:120px;object-fit:contain" aria-hidden="true"></canvas><span></span></div></div>
  <div class="step"><button id="straight">Wieder gerade</button></div>
  <label class="row">Tunnel zeigen<select id="mark"><option value="0">Aus</option><option value="1">Nach Seitenzahl färben</option></select><output></output></label>
  <label class="row">Tunnelwände<select id="wall"><option value="0">Spiegel</option><option value="1">Deckend, grün</option><option value="2">Deckend, Regenbogen</option><option value="3">Deckend, Strecke</option></select><output></output></label>
@@ -167,6 +173,9 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
+ <h3>Schwingende Kurven</h3>
+ <p>Unter <b>Körper</b> kann die Kurve von selbst schwingen. Alle drei Achsen gehen dabei immer gleichzeitig durch null: Dann ist der Raum wieder ganz gerade, und du siehst ins Unendliche. Die drei Kurvenregler bestimmen das Verhältnis der Achsen, „Weite“ regelt alle zusammen. Solange der Raum gebogen ist, ruhen Sonne und Ring.</p>
+ <p>Bei <b>Tunnelwände: Deckend, Strecke</b> ist es Nacht. Wer durch die Wand fährt, findet dahinter die Sonne. Das orange Tor führt zurück auf die Strecke.</p>
  <h3>Andere Kristalle</h3>
  <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, wie viele Flächen das Gitter fortsetzen und wie viele es kippen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
  <h3>Was daran stimmt</h3>
