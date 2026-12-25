@@ -117,7 +117,7 @@ vec4 craters(vec3 b,float f){vec3 p=b*f+17.,i=floor(p);vec4 s=vec4(0);
 // kiesiger Vollmond; b = Richtung im eigenen Körper des Mondes, dadurch kehren sich die Krater beim Spiegeln um
 // Der Stern gehört zum Gitter: Durch Gitterflächen bleibt er stehen, jede andere Fläche spiegelt ihn mit.
 // Beide Richtungen sind im Bezugssystem der Kamerazelle angegeben.
-uniform vec3 uStar,uAim; uniform float uWon,uRing; uniform int uLinkF[4];
+uniform vec3 uStar,uAim; uniform vec3 uNext; uniform float uArc,uWon,uRing; uniform int uLinkF[4];
 uniform sampler2D uWorld; uniform int uGrid; uniform mat3 uTurn; uniform vec3 uShiftW; uniform float uAwake,uSoft,uFlash,uSheet; uniform vec4 uLink[4]; uniform ivec2 uLine;
 const float DIM=.15;
 // Beim Anhalten erwachen die Spiegel, die nächsten zuerst
@@ -127,6 +127,12 @@ vec3 star(vec3 v,vec3 e){float c=dot(v,e),a=acos(clamp(c,-1.,1.));
 // Platz, an den der Stern gehört: ein dünner Ring; steht der Stern darin, geht ein Strahlenkranz auf
 vec3 ring(vec3 v){float a=acos(clamp(dot(v,uAim),-1.,1.)),w=max(.0022,uPix*1.6);
  return vec3(.75,.85,1.)*.55*smoothstep(w*2.,w,abs(a-.062))+uWon*vec3(1.,.85,.6)*(.10*exp(-a/.22)+.5*smoothstep(.03,.0,abs(a-.062)));}
+// Hilfe: Der Bogen läuft vom Ring über die Sonne hinaus bis zur Mitte des gesuchten Spiegels
+vec3 arc(vec3 v){vec3 k=cross(uAim,uStar);float l=length(k);if(l<1e-3)return vec3(0);k/=l;
+ float x=atan(dot(v,cross(k,uAim)),dot(v,uAim)),th=acos(clamp(dot(uAim,uStar),-1.,1.)),end=1.5707963+th*.5,d=abs(asin(clamp(dot(v,k),-1.,1.))),w=max(.0018,uPix*1.4);
+ if(x<.066||x>end||abs(x-th)<.05)return vec3(0);
+ float dash=x<th?1.:smoothstep(.35,.45,abs(fract(x*14.-uTime*.8)-.5)*2.);
+ return vec3(1.,.82,.45)*.6*dash*smoothstep(w*2.,w,d);}
 vec3 moonSkin(vec3 b,vec3 n,vec3 v,mat3 B,float glow,float px,vec3 l){
  float sea=0.;sea+=smoothstep(.55,.32,length(b-normalize(vec3(-.55,.45,.6))));sea+=smoothstep(.42,.25,length(b-normalize(vec3(-.1,.62,.7))));
  sea+=smoothstep(.36,.2,length(b-normalize(vec3(.42,.25,.85))));sea+=smoothstep(.6,.3,length(b-normalize(vec3(.3,.5,-.8))));sea+=smoothstep(.4,.2,length(b-normalize(vec3(-.8,-.3,-.4))));
@@ -202,6 +208,8 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uGrid>0){
+   // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
+   if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);
    if(fresh){col+=thr*star(v0,es)*(tris==0?1.:tris==1?4.:0.)*(1.-cov*part);fresh=false;}
    if(tx(uFace,f*2+1).w<.5){tris++;fresh=true; // kippende Fläche: ab hier das gekippte Gitter, stark gedämpft
     if(tris==1){L1=len;bool last=false;for(int k=0;k<4;k++)if(uLinkF[k]==f&&length(gc-uLink[k].xyz)<.05){link=uLink[k].w;last=k==0;}
@@ -221,7 +229,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
   if(max(thr.r,max(thr.g,thr.b))<uCut)break;
   v=bounceDir(v,pl.xyz);p=q;}
- if(uGrid>0){if(uLine.y>uLine.x)col+=lead*lone(uTurn*p0+uShiftW,uTurn*v0,L1,link,L2);col+=vec3(.5,.7,1.)*.008*uFlash;if(uRing>0.)col+=ring(v0);}
+ if(uGrid>0){if(uLine.y>uLine.x)col+=lead*lone(uTurn*p0+uShiftW,uTurn*v0,L1,link,L2);col+=vec3(.5,.7,1.)*.008*uFlash;if(uRing>0.)col+=ring(v0);if(uArc>0.)col+=arc(v0);}
  return col;}
 `;
 

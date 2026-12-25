@@ -123,8 +123,11 @@ function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else if(flight)wake()}});
-$('wakeUp').onclick=()=>{if(flight)wake()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else goOut()}});
+// Hinaus geht es immer über den Blick auf den ganzen Weg; beim zweiten Mal sofort
+function goOut(){if(!flight)return;if(flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
+$('wakeUp').onclick=goOut;
+$('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
 $('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}dirty=true};

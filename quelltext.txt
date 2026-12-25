@@ -82,7 +82,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div></header>
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
-<div id="hud" hidden>Ziehen: umsehen · rechte Maustaste: Rotation · zwei Finger auf/zu: Tempo, drehen: Drall, auflegen: Drehung anhalten · Tippen: Faden ziehen, dann anhalten und weiter · umdrehen: Faden sehen · Ziel: Stern in den Ring · am Rand: Menü</div>
+<div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: umsehen und lenken · Tippen: anhalten und weiter</div>
 <canvas id="fade"></canvas>
 <button id="reset" aria-label="Neustart">↻ Neustart</button>
 <button id="fs">⛶ Vollbild</button>
@@ -104,6 +104,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <label class="row">Tunnel zeigen<select id="mark"><option value="0">Aus</option><option value="1">Nach Seitenzahl färben</option></select><output></output></label>
  <label class="row">Tunnelwände<select id="wall"><option value="0">Spiegel</option><option value="1">Deckend, grün</option><option value="2">Deckend, Regenbogen</option><option value="3">Deckend, Strecke</option></select><output></output></label>
  <label class="row">Farbfolge<input type="range" id="span" min="2" max="64" step="1"><output id="spanV"></output></label>
+ <label class="row">Hilfe im Flug<span><input type="checkbox" id="help"> Weg zeigen</span><output></output></label>
  <p id="ringInfo" class="note"></p>
 </section>
 
@@ -169,22 +170,24 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 <dialog id="del" aria-labelledby="delT"><p id="delT"></p><div class="acts"><button class="btn" id="delNo" autofocus>Behalten</button><button class="btn" id="delYes">Löschen</button></div></dialog>
 <dialog id="about" aria-labelledby="aboutT">
  <h2 id="aboutT">Mondkristall</h2>
- <p>Du tauchst in einen Kristall ein. In der Ferne ziehen kleine, kiesige Monde. Du folgst ihnen, und weil man sich hier leicht verirrt, ziehst du einen leuchtenden Faden hinter dir her.</p>
- <p>Halte irgendwann an. Dann schau, was die Monde tun.</p>
- <h3>So geht es</h3>
+ <p>Du bist ein kleiner Mond und tauchst in einen Kristall ein. Die Sonne steht am falschen Platz. <b>Bring sie in den Ring.</b></p>
+ <h3>Die Regeln</h3>
+ <ul><li><b>Der Ring</b> bewegt sich nie.</li>
+ <li><b>Türen:</b> Durch manche Flächen geht das Gitter einfach weiter, und die Sonne bleibt stehen.</li>
+ <li><b>Spiegel:</b> Alle anderen Flächen spiegeln die ganze Welt, und die Sonne springt. Nochmals durch dieselbe Fläche macht es rückgängig.</li>
+ <li><b>Die Hilfe:</b> Der Spiegel, den du brauchst, leuchtet golden. Der Bogen vom Ring über die Sonne führt hin. Unter „Körper“ kannst du sie ausschalten, dann wird es nach jedem Sieg schwerer.</li></ul>
+ <h3>Die Bedienung</h3>
  <ul><li><b>Tippe auf den Kristall</b>, dann in den Kreis: Du tauchst ein.</li>
- <li>Im Kristall: <b>Ziehen</b> dreht den Blick, der Kurs folgt gemächlich nach. <b>Drehst du dich um</b>, fliegst du weiter und siehst deinen Faden entstehen. Das <b>erste Tippen</b> zieht den Faden. Danach <b>hält Tippen an</b>, noch ein Tippen fliegt weiter.</li>
- <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo, <b>zwei Finger drehen</b> dreht das Bild.</li>
- <li>Halte an und warte, bis alles ruhig ist. Wenn ein naher Mond zu atmen beginnt, <b>berühre ihn</b>.</li>
- <li><b>Tippe ganz oben oder ganz unten</b>, dann kommen Menü und Knöpfe zurück. „Aufwachen“ oder die Escape-Taste bringt dich jederzeit hinaus.</li></ul>
- <h3>Das Ziel</h3>
- <p>Du bist ein Mond mit einer hellen und einer dunklen Seite, aber der Stern bescheint die falsche. Am Himmel zeigt ein <b>Ring</b>, wohin er gehört. <b>Bring den Stern in den Ring</b>, dann liegt deine helle Seite im Licht.</p>
- <p>Durch manche Flächen geht das Gitter endlos weiter, und der Stern bleibt stehen. Beim J15 sind das die Quadrate. Jede andere Fläche spiegelt das ganze Gitter mitsamt dem Stern. Schau durch die Flächen zum Ring: Scheint der Stern dort darin, ist das der richtige Weg. Eine falsche Fläche machst du rückgängig, indem du durch dieselbe zurückfliegst.</p>
- <p>Hast du es geschafft und den Kristall durch deinen Mond verlassen, ist beim nächsten Mal eine Spiegelung mehr nötig, bis zu vier.</p>
+ <li><b>Ziehen</b> dreht den Blick, der Kurs folgt gemächlich nach. Drehst du dich um, siehst du deinen Faden.</li>
+ <li><b>Tippen</b> hält an, noch einmal tippen fliegt weiter.</li>
+ <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo.</li>
+ <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
+ <h3>Wenn du es geschafft hast</h3>
+ <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
  <h3>Andere Kristalle</h3>
  <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, wie viele Flächen das Gitter fortsetzen und wie viele es kippen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
  <h3>Was daran stimmt</h3>
- <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Dein Faden ist so gezeichnet, als wären die Spiegel offene Türen. Beide Sichtweisen beschreiben denselben Weg. Frei gewählt ist, dass der Stern durch das Glas scheint, dass die Krater der Monde nicht spiegelverkehrt sind und dass das Licht langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
+ <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Dein Faden ist so gezeichnet, als wären die Spiegel offene Türen. Beide Sichtweisen beschreiben denselben Weg. Frei gewählt ist, dass die Sonne durch das Glas scheint, dass die Krater der Monde nicht spiegelverkehrt sind und dass das Licht langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
  <p>Mondkristall ist aus <a href="https://klimram-lab.github.io/lichtkoerper/">Lichtkörper</a> entstanden.</p>
  <h3>Frei zum Weiterdenken</h3>
  <p>Mondkristall ist Open Source. Nimm die Ideen, verändere sie, bau etwas Eigenes daraus und gib es weiter. Und vor allem: Hab viel Spaß damit!</p>
@@ -1121,7 +1124,7 @@ vec4 craters(vec3 b,float f){vec3 p=b*f+17.,i=floor(p);vec4 s=vec4(0);
 // kiesiger Vollmond; b = Richtung im eigenen Körper des Mondes, dadurch kehren sich die Krater beim Spiegeln um
 // Der Stern gehört zum Gitter: Durch Gitterflächen bleibt er stehen, jede andere Fläche spiegelt ihn mit.
 // Beide Richtungen sind im Bezugssystem der Kamerazelle angegeben.
-uniform vec3 uStar,uAim; uniform float uWon,uRing; uniform int uLinkF[4];
+uniform vec3 uStar,uAim; uniform vec3 uNext; uniform float uArc,uWon,uRing; uniform int uLinkF[4];
 uniform sampler2D uWorld; uniform int uGrid; uniform mat3 uTurn; uniform vec3 uShiftW; uniform float uAwake,uSoft,uFlash,uSheet; uniform vec4 uLink[4]; uniform ivec2 uLine;
 const float DIM=.15;
 // Beim Anhalten erwachen die Spiegel, die nächsten zuerst
@@ -1131,6 +1134,12 @@ vec3 star(vec3 v,vec3 e){float c=dot(v,e),a=acos(clamp(c,-1.,1.));
 // Platz, an den der Stern gehört: ein dünner Ring; steht der Stern darin, geht ein Strahlenkranz auf
 vec3 ring(vec3 v){float a=acos(clamp(dot(v,uAim),-1.,1.)),w=max(.0022,uPix*1.6);
  return vec3(.75,.85,1.)*.55*smoothstep(w*2.,w,abs(a-.062))+uWon*vec3(1.,.85,.6)*(.10*exp(-a/.22)+.5*smoothstep(.03,.0,abs(a-.062)));}
+// Hilfe: Der Bogen läuft vom Ring über die Sonne hinaus bis zur Mitte des gesuchten Spiegels
+vec3 arc(vec3 v){vec3 k=cross(uAim,uStar);float l=length(k);if(l<1e-3)return vec3(0);k/=l;
+ float x=atan(dot(v,cross(k,uAim)),dot(v,uAim)),th=acos(clamp(dot(uAim,uStar),-1.,1.)),end=1.5707963+th*.5,d=abs(asin(clamp(dot(v,k),-1.,1.))),w=max(.0018,uPix*1.4);
+ if(x<.066||x>end||abs(x-th)<.05)return vec3(0);
+ float dash=x<th?1.:smoothstep(.35,.45,abs(fract(x*14.-uTime*.8)-.5)*2.);
+ return vec3(1.,.82,.45)*.6*dash*smoothstep(w*2.,w,d);}
 vec3 moonSkin(vec3 b,vec3 n,vec3 v,mat3 B,float glow,float px,vec3 l){
  float sea=0.;sea+=smoothstep(.55,.32,length(b-normalize(vec3(-.55,.45,.6))));sea+=smoothstep(.42,.25,length(b-normalize(vec3(-.1,.62,.7))));
  sea+=smoothstep(.36,.2,length(b-normalize(vec3(.42,.25,.85))));sea+=smoothstep(.6,.3,length(b-normalize(vec3(.3,.5,-.8))));sea+=smoothstep(.4,.2,length(b-normalize(vec3(-.8,-.3,-.4))));
@@ -1206,6 +1215,8 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uGrid>0){
+   // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
+   if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);
    if(fresh){col+=thr*star(v0,es)*(tris==0?1.:tris==1?4.:0.)*(1.-cov*part);fresh=false;}
    if(tx(uFace,f*2+1).w<.5){tris++;fresh=true; // kippende Fläche: ab hier das gekippte Gitter, stark gedämpft
     if(tris==1){L1=len;bool last=false;for(int k=0;k<4;k++)if(uLinkF[k]==f&&length(gc-uLink[k].xyz)<.05){link=uLink[k].w;last=k==0;}
@@ -1225,7 +1236,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
   if(max(thr.r,max(thr.g,thr.b))<uCut)break;
   v=bounceDir(v,pl.xyz);p=q;}
- if(uGrid>0){if(uLine.y>uLine.x)col+=lead*lone(uTurn*p0+uShiftW,uTurn*v0,L1,link,L2);col+=vec3(.5,.7,1.)*.008*uFlash;if(uRing>0.)col+=ring(v0);}
+ if(uGrid>0){if(uLine.y>uLine.x)col+=lead*lone(uTurn*p0+uShiftW,uTurn*v0,L1,link,L2);col+=vec3(.5,.7,1.)*.008*uFlash;if(uRing>0.)col+=ring(v0);if(uArc>0.)col+=arc(v0);}
  return col;}
 `;
 
@@ -1828,7 +1839,7 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
 function enter(){const c=anim.to,P=solid.P[c.face];
  flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
- anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(5)}}
+ anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
 const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
@@ -1868,8 +1879,13 @@ function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=(
   const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.h=R(F.h);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
  // Der Kurs folgt dem Blick, aber gemächlich. Wer sich umdreht, fliegt weiter und sieht seinen Faden entstehen.
  const g=V3.dot(F.h,F.f);if(!gridOn())F.h=F.f;else if(g>-.25&&g<1-1e-9)F.h=slerp(F.h,F.f,1-Math.exp(-dt*1.6));
- F.awake=F.halt?F.awake+(F.run<.5?dt*2.6:0):Math.max(0,Math.min(F.awake,14)-dt*12);
- if(F.goal)F.won+=((aligned(F)?1:0)-F.won)*Math.min(1,dt*1.4);
+ if(!Moon.lit&&F.age>1)Moon.pull();
+ F.awake=F.done?F.awake+(F.run<.5?dt*2.6:0):Math.max(0,Math.min(F.awake,14)-dt*12);
+ if(F.goal){if(!F.done&&aligned(F)){F.done=F.halt=true;F.turn=3.5;stopSwing()}
+  F.won+=((aligned(F)?1:0)-F.won)*Math.min(1,dt*1.4);
+  // geschafft: Der Flug hält an, der Blick schwenkt zur Sonne im Ring, dann erwachen die Spiegel
+  if(F.turn>0){F.turn-=dt;const a=turnBack(F.M,F.aim),c=clamp(V3.dot(F.f,a),-1,1),w=Math.acos(c)*(1-Math.exp(-dt*1.7));let k=V3.cross(F.f,a);k=V3.len(k)<1e-4?F.u:V3.norm(k);
+   const R=x=>V3.add(V3.add(V3.mul(x,Math.cos(w)),V3.mul(V3.cross(k,x),Math.sin(w))),V3.mul(k,V3.dot(k,x)*(1-Math.cos(w))));F.f=R(F.f);F.r=R(F.r);F.u=R(F.u)}}
  F.soft=Math.min(1,F.soft+dt/.9);F.flash*=Math.exp(-dt*4);
  Moon.clear(F,dt)}
 function frameState(dt){
@@ -1889,9 +1905,9 @@ function tap(x,y){
  if(openPanel()){showPanel('');return}
  if(atEdge(y)){showControls();return}
  if(outside){if(!anim)comeBack();return}
- if(flight){if(flight.leaving!=null)return;const b=cv.getBoundingClientRect(),F=flight,tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
-  // Erstes Tippen zieht den Faden, danach hält Tippen an und lässt weiterfliegen. Sobald die nahen Monde atmen, öffnet einer davon den Ausgang.
-  if(!Moon.lit){Moon.pull();return}if(F.halt&&F.still>3&&Moon.touched(F.p,V3.norm(V3.add(F.f,V3.add(V3.mul(F.r,nx*tn[0]),V3.mul(F.u,ny*tn[1])))),30*2*tn[1]/b.height))letGo();else{F.halt=!F.halt;dirty=true}return}if(anim)return;
+ // Tippen hält an und lässt weiterfliegen, sonst nichts. Erst nach dem Sieg führt es hinaus.
+ if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else{F.halt=!F.halt;dirty=true}return}
+ if(anim)return;
  const b=cv.getBoundingClientRect(),c=camera(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));
  const h=hit(V3.mul(V3.sub(c.pos,center),1/rad),d);
@@ -1953,8 +1969,8 @@ const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:
  pull(){this.pulling=this.lit=true;this.tip=null;dirty=true},
  // Vor dem Faden sind nur ferne Monde zu sehen; danach lichtet sich der Schleier bis zum nächsten Spiegel
  clear(F,dt){if(this.lit||F.age>30)this.veil=Math.max(-1,this.veil-dt*1.1)},
- // Man hält an, die Echos kommen zur Ruhe: Dann atmen die nächsten Monde und lassen sich berühren
- call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;const x=F.still-3;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
+ // Nach dem Sieg atmen die nächsten Monde
+ call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;if(!F.done)return 0;const x=F.still-1.5;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
  after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);this.note(F.p,F.u,this.t,false);
   const last=Math.floor(this.t*RATE);for(let i=this.step+1;i<=last;i++){const k=dt?(i/RATE-t0)/dt:1;this.write(i,{...this.prev,p:lerp3(a.p,this.prev.p,k),g:a.g+(this.prev.g-a.g)*k})}
   this.write(last+1,this.prev);this.step=last;this.upload()},
@@ -1996,21 +2012,26 @@ function cross(F,i,o0){if(!isFlip(i)){F.flash=Math.max(F.flash,.25);return}
  const A=F.sheet,same=(l,o)=>l.face===i&&V3.len(V3.sub(l.o,o))<1e-3;let L=A.links.find(l=>same(l,o0));
  if(!L){const B=newSheet();L={face:i,o:o0,to:B};A.links.push(L);B.links.push({face:i,o:F.o,to:A})}
  F.sheet=L.to;const l=F.sheet.links,k=l.findIndex(x=>same(x,F.o));l.unshift(...l.splice(k,1)); // zuletzt benutztes Tor zuerst
- F.star=mirror(F.star,V3.norm(mulM(F.M,solid.P[i].n)));F.soft=0;F.flash=1;F.flips++}
+ const N=V3.norm(mulM(F.M,solid.P[i].n));F.star=mirror(F.star,N);
+ // Lösungsweg nachführen: richtige Richtung abhaken, eine falsche muss zuerst rückgängig gemacht werden
+ if(F.todo.length&&Math.abs(V3.dot(F.todo[0],N))>1-1e-6)F.todo.shift();else F.todo.unshift(N);
+ F.soft=0;F.flash=1;F.flips++}
 const mirror=(x,n)=>V3.sub(x,V3.mul(n,2*V3.dot(x,n)));
 const turnBack=(M,x)=>M.map(c=>V3.dot(c,x)); // Umkehrung von mulM
 // ── Das Ziel: die helle Seite ins Sternenlicht ──
 // Der Ring am Himmel (aim) zeigt, wohin der Stern gehört. Begonnen wird in einem Gitter, das level-mal gekippt ist.
 // Zwei Orte haben genau eine Spiegelebene zwischen sich, darum passt je Schritt nur eine Richtung von Flächen.
+// Mit Hilfe bleibt es bei einer Spiegelung, ohne Hilfe wird es nach jedem Sieg schwerer
+let help=true;try{help=localStorage.getItem(STORE+'-hilfe')!=='0'}catch(e){}
 let level=1;try{level=clampLevel(+localStorage.getItem(STORE+'-stufe'))}catch(e){}
 function clampLevel(x){return Math.max(1,Math.min(4,x|0))}
 function setGoal(F,c){let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}
  if(span.length<3){a=V3.add(c.r,V3.add(V3.mul(c.u,.31),V3.mul(c.f,.17)));for(const e of span)a=V3.sub(a,V3.mul(e,V3.dot(a,e)))}
- F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;F.won=0;if(!F.goal)return;
- for(let t=0;t<60;t++){const G={};unfold(G);const N=[];for(let k=0;k<level;k++){const p=solid.P[flips[Math.random()*flips.length|0]];N.push(V3.norm(mulM(G.M,p.n)));foldAt(G,p.n,p.d)}
-  F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}}
+ F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;F.won=0;F.done=false;F.todo=[];if(!F.goal)return;
+ for(let t=0;t<60;t++){const G={};unfold(G);const N=[];for(let k=0;k<(help?1:level);k++){const p=solid.P[flips[Math.random()*flips.length|0]];N.push(V3.norm(mulM(G.M,p.n)));foldAt(G,p.n,p.d)}
+  F.todo=N;F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}}
 const aligned=F=>V3.dot(F.star,F.aim)>1-1e-6;
 // Werte für den Shader; außerhalb des Fluges ohne Mond, nach dem Ausstieg ohne Verzögerung und mit ganzem Weg
 function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
@@ -2023,11 +2044,12 @@ function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWo
  gl.uniform1f(p.u('uAwake'),on?F.awake:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
  gl.uniform1f(p.u('ORB'),ORB);const G=F||Moon.end;gl.uniform3fv(p.u('uStar'),G?turnBack(M,G.star):[1,0,0]);gl.uniform3fv(p.u('uAim'),G?turnBack(M,G.aim):[1,0,0]);
  gl.uniform1f(p.u('uWon'),G?G.won:0);gl.uniform1f(p.u('uRing'),on&&F.goal?1:0);
+ const next=on&&help&&F.goal&&!F.done?F.todo[0]:null;gl.uniform3fv(p.u('uNext'),next?turnBack(F.M,next):[0,0,0]);gl.uniform1f(p.u('uArc'),next&&F.todo.length===1?1:0);
  gl.uniform2i(p.u('uLine'),Math.max(1,n-(lite?160:400)),n);if(!on)return;
  const L=[],I=[];for(let k=0;k<4;k++){const l=F.sheet.links[k];L.push(...(l?[...turnBack(F.M,V3.sub(l.o,F.o)),l.to.id]:[0,0,0,-1]));I.push(l?l.face:-1)}
  gl.uniform1f(p.u('uSheet'),F.sheet.id);gl.uniform4fv(p.u('uLink[0]'),L);gl.uniform1iv(p.u('uLinkF[0]'),I)}
 // ── Ausstieg: erst geht die Unendlichkeit aus, dann steht man draußen ──
-function letGo(){if(flight.goal&&aligned(flight)){level=clampLevel(level+1);try{localStorage.setItem(STORE+'-stufe',level)}catch(e){}}
+function letGo(){if(flight.done&&!help){level=clampLevel(level+1);try{localStorage.setItem(STORE+'-stufe',level)}catch(e){}}
  Moon.fix();Moon.tip=null;Moon.upload();flight.leaving=0;flight.from=Math.min(S.bounce,Math.round(cap),lite?14:24);flight.speed=0;flight.spin=0;stopSwing();dirty=true}
 function moonFrame(dt){
  if(flight&&flight.leaving!=null){const F=flight;F.leaving+=dt;const k=Math.min(1,F.leaving/2.6);depthNow=1+(F.from-1)*Math.pow(1-k,2.2);if(k>=1)stepOut()}
@@ -2169,8 +2191,11 @@ function showPanel(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else if(flight)wake()}});
-$('wakeUp').onclick=()=>{if(flight)wake()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else goOut()}});
+// Hinaus geht es immer über den Blick auf den ganzen Weg; beim zweiten Mal sofort
+function goOut(){if(!flight)return;if(flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
+$('wakeUp').onclick=goOut;
+$('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
 $('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}dirty=true};

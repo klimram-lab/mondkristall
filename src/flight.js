@@ -37,7 +37,7 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
 function enter(){const c=anim.to,P=solid.P[c.face];
  flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
- anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(5)}}
+ anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
 const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
@@ -77,8 +77,13 @@ function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=(
   const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.h=R(F.h);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
  // Der Kurs folgt dem Blick, aber gemächlich. Wer sich umdreht, fliegt weiter und sieht seinen Faden entstehen.
  const g=V3.dot(F.h,F.f);if(!gridOn())F.h=F.f;else if(g>-.25&&g<1-1e-9)F.h=slerp(F.h,F.f,1-Math.exp(-dt*1.6));
- F.awake=F.halt?F.awake+(F.run<.5?dt*2.6:0):Math.max(0,Math.min(F.awake,14)-dt*12);
- if(F.goal)F.won+=((aligned(F)?1:0)-F.won)*Math.min(1,dt*1.4);
+ if(!Moon.lit&&F.age>1)Moon.pull();
+ F.awake=F.done?F.awake+(F.run<.5?dt*2.6:0):Math.max(0,Math.min(F.awake,14)-dt*12);
+ if(F.goal){if(!F.done&&aligned(F)){F.done=F.halt=true;F.turn=3.5;stopSwing()}
+  F.won+=((aligned(F)?1:0)-F.won)*Math.min(1,dt*1.4);
+  // geschafft: Der Flug hält an, der Blick schwenkt zur Sonne im Ring, dann erwachen die Spiegel
+  if(F.turn>0){F.turn-=dt;const a=turnBack(F.M,F.aim),c=clamp(V3.dot(F.f,a),-1,1),w=Math.acos(c)*(1-Math.exp(-dt*1.7));let k=V3.cross(F.f,a);k=V3.len(k)<1e-4?F.u:V3.norm(k);
+   const R=x=>V3.add(V3.add(V3.mul(x,Math.cos(w)),V3.mul(V3.cross(k,x),Math.sin(w))),V3.mul(k,V3.dot(k,x)*(1-Math.cos(w))));F.f=R(F.f);F.r=R(F.r);F.u=R(F.u)}}
  F.soft=Math.min(1,F.soft+dt/.9);F.flash*=Math.exp(-dt*4);
  Moon.clear(F,dt)}
 function frameState(dt){
@@ -98,9 +103,9 @@ function tap(x,y){
  if(openPanel()){showPanel('');return}
  if(atEdge(y)){showControls();return}
  if(outside){if(!anim)comeBack();return}
- if(flight){if(flight.leaving!=null)return;const b=cv.getBoundingClientRect(),F=flight,tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
-  // Erstes Tippen zieht den Faden, danach hält Tippen an und lässt weiterfliegen. Sobald die nahen Monde atmen, öffnet einer davon den Ausgang.
-  if(!Moon.lit){Moon.pull();return}if(F.halt&&F.still>3&&Moon.touched(F.p,V3.norm(V3.add(F.f,V3.add(V3.mul(F.r,nx*tn[0]),V3.mul(F.u,ny*tn[1])))),30*2*tn[1]/b.height))letGo();else{F.halt=!F.halt;dirty=true}return}if(anim)return;
+ // Tippen hält an und lässt weiterfliegen, sonst nichts. Erst nach dem Sieg führt es hinaus.
+ if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else{F.halt=!F.halt;dirty=true}return}
+ if(anim)return;
  const b=cv.getBoundingClientRect(),c=camera(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));
  const h=hit(V3.mul(V3.sub(c.pos,center),1/rad),d);

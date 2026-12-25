@@ -7,8 +7,8 @@ Erster Versuch, Übungsfeld ist der Johnson-Körper J15, jeder andere Körper l�
 ## So geht es
 
 1. Auf den Kristall tippen, dann in den Kreis: eintauchen.
-2. Ziehen dreht den Blick, der Kurs folgt nach. Das erste Tippen zieht den Faden, danach hält Tippen an oder lässt weiterfliegen.
-3. Anhalten, warten, bis alles ruhig ist, und einen nahen Mond berühren.
+2. Durch die golden leuchtende Fläche fliegen, bis die Sonne im Ring steht. Ziehen lenkt, Tippen hält an und fliegt weiter.
+3. Nach dem Sieg erwachen die Spiegel. Tippen zeigt den einen Kristall mit dem ganzen Weg.
 
 ## Das Ziel
 

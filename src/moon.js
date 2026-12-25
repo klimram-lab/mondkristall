@@ -35,8 +35,8 @@ const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:
  pull(){this.pulling=this.lit=true;this.tip=null;dirty=true},
  // Vor dem Faden sind nur ferne Monde zu sehen; danach lichtet sich der Schleier bis zum nächsten Spiegel
  clear(F,dt){if(this.lit||F.age>30)this.veil=Math.max(-1,this.veil-dt*1.1)},
- // Man hält an, die Echos kommen zur Ruhe: Dann atmen die nächsten Monde und lassen sich berühren
- call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;const x=F.still-3;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
+ // Nach dem Sieg atmen die nächsten Monde
+ call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;if(!F.done)return 0;const x=F.still-1.5;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
  after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);this.note(F.p,F.u,this.t,false);
   const last=Math.floor(this.t*RATE);for(let i=this.step+1;i<=last;i++){const k=dt?(i/RATE-t0)/dt:1;this.write(i,{...this.prev,p:lerp3(a.p,this.prev.p,k),g:a.g+(this.prev.g-a.g)*k})}
   this.write(last+1,this.prev);this.step=last;this.upload()},
@@ -78,21 +78,26 @@ function cross(F,i,o0){if(!isFlip(i)){F.flash=Math.max(F.flash,.25);return}
  const A=F.sheet,same=(l,o)=>l.face===i&&V3.len(V3.sub(l.o,o))<1e-3;let L=A.links.find(l=>same(l,o0));
  if(!L){const B=newSheet();L={face:i,o:o0,to:B};A.links.push(L);B.links.push({face:i,o:F.o,to:A})}
  F.sheet=L.to;const l=F.sheet.links,k=l.findIndex(x=>same(x,F.o));l.unshift(...l.splice(k,1)); // zuletzt benutztes Tor zuerst
- F.star=mirror(F.star,V3.norm(mulM(F.M,solid.P[i].n)));F.soft=0;F.flash=1;F.flips++}
+ const N=V3.norm(mulM(F.M,solid.P[i].n));F.star=mirror(F.star,N);
+ // Lösungsweg nachführen: richtige Richtung abhaken, eine falsche muss zuerst rückgängig gemacht werden
+ if(F.todo.length&&Math.abs(V3.dot(F.todo[0],N))>1-1e-6)F.todo.shift();else F.todo.unshift(N);
+ F.soft=0;F.flash=1;F.flips++}
 const mirror=(x,n)=>V3.sub(x,V3.mul(n,2*V3.dot(x,n)));
 const turnBack=(M,x)=>M.map(c=>V3.dot(c,x)); // Umkehrung von mulM
 // ── Das Ziel: die helle Seite ins Sternenlicht ──
 // Der Ring am Himmel (aim) zeigt, wohin der Stern gehört. Begonnen wird in einem Gitter, das level-mal gekippt ist.
 // Zwei Orte haben genau eine Spiegelebene zwischen sich, darum passt je Schritt nur eine Richtung von Flächen.
+// Mit Hilfe bleibt es bei einer Spiegelung, ohne Hilfe wird es nach jedem Sieg schwerer
+let help=true;try{help=localStorage.getItem(STORE+'-hilfe')!=='0'}catch(e){}
 let level=1;try{level=clampLevel(+localStorage.getItem(STORE+'-stufe'))}catch(e){}
 function clampLevel(x){return Math.max(1,Math.min(4,x|0))}
 function setGoal(F,c){let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}
  if(span.length<3){a=V3.add(c.r,V3.add(V3.mul(c.u,.31),V3.mul(c.f,.17)));for(const e of span)a=V3.sub(a,V3.mul(e,V3.dot(a,e)))}
- F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;F.won=0;if(!F.goal)return;
- for(let t=0;t<60;t++){const G={};unfold(G);const N=[];for(let k=0;k<level;k++){const p=solid.P[flips[Math.random()*flips.length|0]];N.push(V3.norm(mulM(G.M,p.n)));foldAt(G,p.n,p.d)}
-  F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}}
+ F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;F.won=0;F.done=false;F.todo=[];if(!F.goal)return;
+ for(let t=0;t<60;t++){const G={};unfold(G);const N=[];for(let k=0;k<(help?1:level);k++){const p=solid.P[flips[Math.random()*flips.length|0]];N.push(V3.norm(mulM(G.M,p.n)));foldAt(G,p.n,p.d)}
+  F.todo=N;F.star=N.reduceRight((x,n)=>mirror(x,n),F.aim);if(V3.dot(F.star,F.aim)<.9)break}}
 const aligned=F=>V3.dot(F.star,F.aim)>1-1e-6;
 // Werte für den Shader; außerhalb des Fluges ohne Mond, nach dem Ausstieg ohne Verzögerung und mit ganzem Weg
 function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
@@ -105,11 +110,12 @@ function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWo
  gl.uniform1f(p.u('uAwake'),on?F.awake:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
  gl.uniform1f(p.u('ORB'),ORB);const G=F||Moon.end;gl.uniform3fv(p.u('uStar'),G?turnBack(M,G.star):[1,0,0]);gl.uniform3fv(p.u('uAim'),G?turnBack(M,G.aim):[1,0,0]);
  gl.uniform1f(p.u('uWon'),G?G.won:0);gl.uniform1f(p.u('uRing'),on&&F.goal?1:0);
+ const next=on&&help&&F.goal&&!F.done?F.todo[0]:null;gl.uniform3fv(p.u('uNext'),next?turnBack(F.M,next):[0,0,0]);gl.uniform1f(p.u('uArc'),next&&F.todo.length===1?1:0);
  gl.uniform2i(p.u('uLine'),Math.max(1,n-(lite?160:400)),n);if(!on)return;
  const L=[],I=[];for(let k=0;k<4;k++){const l=F.sheet.links[k];L.push(...(l?[...turnBack(F.M,V3.sub(l.o,F.o)),l.to.id]:[0,0,0,-1]));I.push(l?l.face:-1)}
  gl.uniform1f(p.u('uSheet'),F.sheet.id);gl.uniform4fv(p.u('uLink[0]'),L);gl.uniform1iv(p.u('uLinkF[0]'),I)}
 // ── Ausstieg: erst geht die Unendlichkeit aus, dann steht man draußen ──
-function letGo(){if(flight.goal&&aligned(flight)){level=clampLevel(level+1);try{localStorage.setItem(STORE+'-stufe',level)}catch(e){}}
+function letGo(){if(flight.done&&!help){level=clampLevel(level+1);try{localStorage.setItem(STORE+'-stufe',level)}catch(e){}}
  Moon.fix();Moon.tip=null;Moon.upload();flight.leaving=0;flight.from=Math.min(S.bounce,Math.round(cap),lite?14:24);flight.speed=0;flight.spin=0;stopSwing();dirty=true}
 function moonFrame(dt){
  if(flight&&flight.leaving!=null){const F=flight;F.leaving+=dt;const k=Math.min(1,F.leaving/2.6);depthNow=1+(F.from-1)*Math.pow(1-k,2.2);if(k>=1)stepOut()}
