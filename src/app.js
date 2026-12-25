@@ -57,7 +57,7 @@ function tex(unit,w,h,internal,format,data){const t=gl.createTexture();gl.active
  const at=(x,y)=>r[(y&255)*N+(x&255)];for(let y=0;y<N;y++)for(let x=0;x<N;x++)d.set([at(x,y),at(x+1,y),at(x,y+1),at(x+1,y+1)],(y*N+x)*4);
  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}
-let textures=[],gapTex=null;const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
+let textures=[];const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
 
 // ── 4b: Körper laden und auf die Grafikkarte bringen ───────────────
 // Ein Tunnel entsteht, wo sich zwei parallele Flächen gegenüber liegen. Stärke nach Seitenzahl.
@@ -85,10 +85,7 @@ function buildSolid(){
  const G=64,gd=new Float32Array(G*6*G);
  for(let s=0;s<6;s++){let last=0;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=(x+.5)/G*2-1,w=(y+.5)/G*2-1,sg=s%2?-1:1;
    const d=s<2?[sg,u,w]:s<4?[u,sg,w]:[u,w,sg];last=findFace(solid,d,last);gd[y*G*6+s*G+x]=last}}
- textures.forEach(t=>gl.deleteTexture(t));gl.deleteTexture(gapTex);
- // zweite Fassung der Kanten für innen: offene Kanten rücken so weit weg, dass sie nie die nächste sind
- const gd2=ed.slice();{let k=0;solid.f.forEach((f,i)=>f.forEach((_,j)=>{if(isGap(i,solid.nb[i][j]))gd2[k*20+7]-=4;k++}))}
- gapTex=tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,gd2);outside=null;Moon.stop();
+ textures.forEach(t=>gl.deleteTexture(t));outside=null;Moon.stop();
  textures=[tex(0,1024,rows(F*2),gl.RGBA32F,gl.RGBA,fd),tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,ed),tex(2,G*6,G,gl.R32F,gl.RED,gd)];
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tri),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);

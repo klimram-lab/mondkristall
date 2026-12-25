@@ -82,7 +82,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div></header>
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
-<div id="hud" hidden>Ziehen: umsehen · rechte Maustaste: Rotation · zwei Finger auf/zu: Tempo, drehen: Drall, auflegen: Drehung anhalten · Tippen: Faden ziehen, dann anhalten und weiter · am Rand: Menü</div>
+<div id="hud" hidden>Ziehen: umsehen · rechte Maustaste: Rotation · zwei Finger auf/zu: Tempo, drehen: Drall, auflegen: Drehung anhalten · Tippen: Faden ziehen, dann anhalten und weiter · umdrehen: Faden sehen · am Rand: Menü</div>
 <canvas id="fade"></canvas>
 <button id="reset" aria-label="Neustart">↻ Neustart</button>
 <button id="fs">⛶ Vollbild</button>
@@ -170,15 +170,17 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 <dialog id="about" aria-labelledby="aboutT">
  <h2 id="aboutT">Mondkristall</h2>
  <p>Du tauchst in einen Kristall ein. In der Ferne ziehen kleine, kiesige Monde. Du folgst ihnen, und weil man sich hier leicht verirrt, ziehst du einen leuchtenden Faden hinter dir her.</p>
- <p>Dann schau, was die Monde tun.</p>
+ <p>Halte irgendwann an. Dann schau, was die Monde tun.</p>
  <h3>So geht es</h3>
  <ul><li><b>Tippe auf den Kristall</b>, dann in den Kreis: Du tauchst ein.</li>
- <li>Im Kristall: <b>Ziehen</b> lenkt. Das <b>erste Tippen</b> zieht den Faden. Danach <b>hält Tippen an</b>, noch ein Tippen fliegt weiter.</li>
+ <li>Im Kristall: <b>Ziehen</b> dreht den Blick, der Kurs folgt gemächlich nach. <b>Drehst du dich um</b>, fliegst du weiter und siehst deinen Faden entstehen. Das <b>erste Tippen</b> zieht den Faden. Danach <b>hält Tippen an</b>, noch ein Tippen fliegt weiter.</li>
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo, <b>zwei Finger drehen</b> dreht das Bild.</li>
  <li>Halte an und warte, bis alles ruhig ist. Wenn ein naher Mond zu atmen beginnt, <b>berühre ihn</b>.</li>
  <li><b>Tippe ganz oben oder ganz unten</b>, dann kommen Menü und Knöpfe zurück. „Aufwachen“ oder die Escape-Taste bringt dich jederzeit hinaus.</li></ul>
+ <h3>Der Nordstern</h3>
+ <p>Durch die <b>Quadrate</b> geht das Gitter endlos und gerade weiter, und der Stern bleibt immer am selben Platz. Fliegst du durch ein <b>Dreieck</b>, liegt das ganze Gitter um 70,5° gekippt, und der Stern steht woanders. Zurück führt nur dasselbe Dreieck. An den Mondphasen erkennst du, wo der Stern steht: Vollmond heißt, er ist hinter dir.</p>
  <h3>Was daran stimmt</h3>
- <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Erfunden ist nur, dass das Licht hier langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
+ <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Dein Faden ist so gezeichnet, als wären die Spiegel offene Türen. Beide Sichtweisen beschreiben denselben Weg. Frei gewählt ist, dass der Stern durch das Glas scheint, dass die Krater der Monde nicht spiegelverkehrt sind und dass das Licht langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
  <p>Mondkristall ist aus <a href="https://klimram-lab.github.io/lichtkoerper/">Lichtkörper</a> entstanden.</p>
  <h3>Frei zum Weiterdenken</h3>
  <p>Mondkristall ist Open Source. Nimm die Ideen, verändere sie, bau etwas Eigenes daraus und gib es weiter. Und vor allem: Hab viel Spaß damit!</p>
@@ -1102,26 +1104,35 @@ vec4 craters(vec3 b,float f){vec3 p=b*f+17.,i=floor(p);vec4 s=vec4(0);
   s+=vec4(o/r*(d<1.?.85:-1.1*(1.5-d)),d<1.?-.10:.16*(1.5-d));}
  return s;}
 // kiesiger Vollmond; b = Richtung im eigenen Körper des Mondes, dadurch kehren sich die Krater beim Spiegeln um
+// Der Nordstern steht in Richtung der langen Achse des Kristalls (+x), unendlich fern, und scheint durch das Glas
+const vec3 STAR=vec3(1,0,0);
+uniform sampler2D uWorld; uniform int uGrid; uniform mat3 uTurn; uniform vec3 uShiftW; uniform float uAwake,uSoft,uFlash,uSheet; uniform vec4 uLink[4]; uniform ivec2 uLine;
+const float DIM=.09;
+// Beim Anhalten erwachen die Spiegel, die nächsten zuerst
+float awake(float L){return 1.-smoothstep(uAwake-1.5,uAwake,L);}
+vec3 star(vec3 v){float c=dot(v,STAR),a=acos(clamp(c,-1.,1.));
+ return vec3(1.,.93,.78)*(5.*smoothstep(.030,.022,a)+.55*exp(-a/.05)+.10*exp(-a/.28));}
 vec3 moonSkin(vec3 b,vec3 n,vec3 v,mat3 B,float glow,float px){
  float sea=0.;sea+=smoothstep(.55,.32,length(b-normalize(vec3(-.55,.45,.6))));sea+=smoothstep(.42,.25,length(b-normalize(vec3(-.1,.62,.7))));
  sea+=smoothstep(.36,.2,length(b-normalize(vec3(.42,.25,.85))));sea+=smoothstep(.6,.3,length(b-normalize(vec3(.3,.5,-.8))));sea+=smoothstep(.4,.2,length(b-normalize(vec3(-.8,-.3,-.4))));
  float ray=smoothstep(.16,.03,length(b-normalize(vec3(.35,-.72,.55))));float alb=.86-.42*min(sea,1.)+.35*ray;vec3 g=vec3(0);
  if(px<.25){vec4 a=craters(b,3.2),c=craters(b,8.5);g=a.xyz*.55+c.xyz*.35*smoothstep(.25,.08,px);alb+=a.w+c.w;}
- vec3 m=normalize(n+B*g),l=normalize(-v+vec3(.35,.55,.2));float lit=pow(max(dot(m,l),0.),.75),rim=pow(1.-max(dot(n,-v),0.),2.5);
- vec3 warm=vec3(1.,.90,.74)*alb*lit*mix(.035,1.05,glow);return warm+vec3(.55,.70,1.)*rim*.35*(1.-glow);}
+ vec3 m=normalize(n+B*g),l=STAR;float lit=pow(max(dot(m,l),0.),.75)*smoothstep(-.08,.12,dot(n,l))+.035,rim=pow(1.-max(dot(n,-v),0.),2.5);
+ vec3 warm=vec3(1.,.90,.74)*alb*lit*mix(.6,1.25,glow);return warm+vec3(.55,.70,1.)*rim*.10;}
 vec4 poseAt(float t){float k=min(t*30.,float(uLast)+.999);int i=int(floor(k));return mix(texelFetch(uPose,ivec2(i&1023,0),0),texelFetch(uPose,ivec2((i+1)&1023,0),0),fract(k));}
-void moonHit(vec3 p,vec3 v,float t,float len,bool first,inout vec3 col,inout vec3 thr){
+void moonHit(mat3 Q,vec3 p,vec3 v,float t,float len,bool first,inout vec3 col,inout vec3 thr){
  float s=t*.5,tm;vec4 O;
  for(int k=0;k<3;k++){tm=uNow-(len+s)*uEcho;if(tm<0.||tm*30.<float(uLast-1020))return;O=poseAt(tm);s=dot(O.xyz-p,v);}
  float L=len+s;if(s<-ORB||s>t+ORB)return;
  float near=first?smoothstep(.08,.24,L):smoothstep(.14,.32,L)*smoothstep(uVeil-.5,uVeil+.6,L);if(near<=0.)return;
  if(!first&&L<1.7)O.w=mix(O.w,1.7,uCall);
  vec3 q=p+v*s-O.xyz;float d=length(q),fp=max(L,.01)*uPix/.7,R=max(ORB,fp*.7),part=ORB/R;part*=part;
- if(s>0.&&s<t)col+=thr*vec3(1.,.86,.62)*O.w*near*.10*exp(-max(d-ORB,0.)/(ORB*.55))*part;
+ if(s>0.&&s<t)col+=thr*vec3(1.,.86,.62)*O.w*near*.10*(.1+.45*(1.-dot(v,STAR)))*exp(-max(d-ORB,0.)/(ORB*.55))*part;
  float a=clamp((R-d)/fp+.5,0.,1.)*part*near;if(a<=0.)return;
  float h=sqrt(max(ORB*ORB-d*d,0.));if(s-h>t||s-h<0.)return;
  vec3 n=normalize(q-v*h);int i=int(floor(tm*30.))&1023;vec3 r=texelFetch(uPose,ivec2(i,1),0).xyz;vec4 u=texelFetch(uPose,ivec2(i,2),0);
  mat3 B=mat3(r,u.xyz,cross(r,u.xyz)*u.w);
+ mat3 W=uTurn*Q;B=transpose(W)*B; // Krater liegen in der aufgefalteten Welt fest
  col+=thr*a*moonSkin(n*B,n,v,B,O.w,fp/ORB)*1.5;thr*=1.-a;}
 // Faden: heller Kopf, der zu roter Glut abkühlt und nie ganz erlischt
 vec3 thread(vec3 p,vec3 v,float t,float len){
@@ -1137,8 +1148,23 @@ vec3 thread(vec3 p,vec3 v,float t,float len){
   x*=(uKeepLit+(1.-uKeepLit)*exp(-g/9.)+1.4*exp(-g/.35))*smoothstep(0.,.05,g);
   if(x>best){best=x;age=g;}}
  vec3 hot=vec3(1.,.80,.50),ember=vec3(1.,.13,.045);return mix(ember,hot,exp(-age/5.))*best*2.2;}
+// Der eigene Faden, aufgefaltet: Der Strahl bleibt dort gerade, deshalb genügt ein einziger Vergleich ohne Spiegelbilder.
+// Bis zum ersten Dreieck (L1) gilt das eigene Blatt, danach bis L2 das Blatt hinter diesem Dreieck, falls der Faden hindurchführt.
+vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
+ float best=0.,age=0.;vec4 A=texelFetch(uWorld,ivec2((uLine.x-1)&1023,(uLine.x-1)>>10),0);
+ for(int i=uLine.x;i<uLine.y;i++){vec4 Z=texelFetch(uWorld,ivec2(i&1023,i>>10),0),A0=A;A=Z;
+  float lo=0.,hi=L1;if(Z.w!=uSheet){if(link<0.||Z.w!=link)continue;lo=L1;hi=L2;}
+  vec3 D=Z.xyz-A0.xyz,r=p-A0.xyz,n=cross(v,D);float m=dot(n,r);if(m*m>.09*dot(n,n))continue;
+  float e=max(dot(D,D),1e-12),f=dot(D,r),c=dot(v,r),b=dot(v,D),q=e-b*b;
+  float s=q>1e-9?clamp((b*f-c*e)/q,lo,hi):lo,u=clamp((b*s+f)/e,0.,1.);s=clamp(b*u-c,lo,hi);
+  float d=length(r+v*s-D*u),w=max(.0034,s*uPix*1.1),g=.012+s*.006;if(d>g*5.)continue;
+  float x=(clamp(1.5-d/w,0.,1.)*max(.0034/w,.35)*smoothstep(.12,.6,s)+.11*(exp(-d/g)-.0067)*smoothstep(.2,.9,s))*exp(-s*.05);
+  if(x>best){best=x;age=uNow+1.-abs(texelFetch(uKnot,ivec2(i&1023,i>>10),0).w);}}
+ return mix(vec3(1.,.20,.06),vec3(1.,.80,.50),exp(-age/9.))*best*2.4;}
 vec3 traceInner(vec3 p,vec3 v,float len){
- vec3 col=vec3(0),thr=vec3(1);int cell=uCell;bool gated=false;
+ vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0);mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
+ if(uGrid>0){lead=mix(DIM,1.,uSoft);thr*=lead;}
+ int cell=uCell;bool gated=false;
  for(int b=0;b<uBounce;b++){
   float pv=dot(p,v);float t=-pv+sqrt(max(pv*pv-dot(p,p)+1.0001,0.));
   vec3 q=p+v*t;int f=walk(q,guess(q));vec4 pl;
@@ -1150,7 +1176,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
    if(d0>1e-7){float t2=max((M0.w-dot(M0.xyz,p))/d0,0.);if(t2<=t+1e-5){t=t2;f=uEnd.x;pl=M0;mir=true;}}
    if(d1>1e-7){float t2=max((M1.w-dot(M1.xyz,p))/d1,0.);if(t2<=t+1e-5){t=t2;f=uEnd.y;pl=M1;mir=true;}}
    q=p+v*t;}
-  if(uMoon>0){if(uThread.y>uThread.x&&max(thr.r,max(thr.g,thr.b))>uCut*4.)col+=thr*thread(p,v,t,len);if(b>0||uEcho==0.)moonHit(p,v,t,len,uEcho==0.,col,thr);}
+  if(uMoon>0){float aw=awake(len);if(aw>0.&&uThread.y>uThread.x&&max(thr.r,max(thr.g,thr.b))>uCut*4.)col+=thr*aw*thread(p,v,t,len);if(b>0||uEcho==0.)moonHit(Q,p,v,t,len,uEcho==0.,col,thr);}
   len+=t;
   int edge;float e=edgeDist(q,f,edge);e=mir?abs(e):max(e,0.); // der gekippte Spiegel ragt über die Fläche hinaus
   float fp=len*uPix/max(abs(dot(v,pl.xyz)),.25);
@@ -1160,6 +1186,14 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   float mk=uMark>0?tx(uFace,f*2+1).z:0.;
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
+  if(uGrid>0){
+   if(fresh){col+=thr*star(v)*(1.-cov*part);fresh=false;}
+   if(tx(uFace,f*2+1).y<3.5){tris++;fresh=true; // Dreieck: ab hier das gekippte Gitter, stark gedämpft
+    if(tris==1){L1=len;bool last=false;for(int k=0;k<4;k++)if(int(uLink[k].z)==f&&abs(gc.y-uLink[k].x)<.5&&abs(gc.z-uLink[k].y)<.5){link=uLink[k].w;last=k==0;}
+     float dim=mix(DIM,1.,awake(len));thr*=last?mix(1.,dim,uSoft)/lead:dim;}
+    else if(tris==2)L2=len;}
+   else gc+=Q*pl.xyz;}
+  Q=Q*(mat3(1.)-2.*outerProduct(pl.xyz,pl.xyz));
   int odd=cell&1;
   if(uWall>0&&!mir){float a0=max(M0.w-dot(M0.xyz,q),0.),a1=max(M1.w-dot(M1.xyz,q),0.),x=a0/max(a0+a1,1e-6);
    col+=sqrt(thr)*wallCol(float(cell)+(odd==0?x:1.-x),v,pl.xyz,tx(uFace,f*2+1).z)*(1.-cov*part);break;}
@@ -1171,6 +1205,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
   if(max(thr.r,max(thr.g,thr.b))<uCut)break;
   v=bounceDir(v,pl.xyz);p=q;}
+ if(uGrid>0){if(uLine.y>uLine.x)col+=lead*lone(uTurn*p0+uShiftW,uTurn*v0,L1,link,L2);col+=vec3(.5,.7,1.)*.008*uFlash;}
  return col;}
 `;
 
@@ -1488,7 +1523,7 @@ function tex(unit,w,h,internal,format,data){const t=gl.createTexture();gl.active
  const at=(x,y)=>r[(y&255)*N+(x&255)];for(let y=0;y<N;y++)for(let x=0;x<N;x++)d.set([at(x,y),at(x+1,y),at(x,y+1),at(x+1,y+1)],(y*N+x)*4);
  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}
-let textures=[],gapTex=null;const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
+let textures=[];const vao=gl.createVertexArray(),vbo=gl.createBuffer(),empty=gl.createVertexArray();
 
 // ── 4b: Körper laden und auf die Grafikkarte bringen ───────────────
 // Ein Tunnel entsteht, wo sich zwei parallele Flächen gegenüber liegen. Stärke nach Seitenzahl.
@@ -1516,10 +1551,7 @@ function buildSolid(){
  const G=64,gd=new Float32Array(G*6*G);
  for(let s=0;s<6;s++){let last=0;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=(x+.5)/G*2-1,w=(y+.5)/G*2-1,sg=s%2?-1:1;
    const d=s<2?[sg,u,w]:s<4?[u,sg,w]:[u,w,sg];last=findFace(solid,d,last);gd[y*G*6+s*G+x]=last}}
- textures.forEach(t=>gl.deleteTexture(t));gl.deleteTexture(gapTex);
- // zweite Fassung der Kanten für innen: offene Kanten rücken so weit weg, dass sie nie die nächste sind
- const gd2=ed.slice();{let k=0;solid.f.forEach((f,i)=>f.forEach((_,j)=>{if(isGap(i,solid.nb[i][j]))gd2[k*20+7]-=4;k++}))}
- gapTex=tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,gd2);outside=null;Moon.stop();
+ textures.forEach(t=>gl.deleteTexture(t));outside=null;Moon.stop();
  textures=[tex(0,1024,rows(F*2),gl.RGBA32F,gl.RGBA,fd),tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,ed),tex(2,G*6,G,gl.R32F,gl.RED,gd)];
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tri),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
@@ -1772,7 +1804,7 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
  entryCam=c;anim={type:'dive',t:0,from:c,to:{...c,pos:V3.add(fc,V3.mul(n,.0015))}};
  $('ring').hidden=true;document.body.classList.add('diving');calm()}
 function enter(){const c=anim.to,P=solid.P[c.face];
- flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false};
+ flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null};unfold(flight);flight.sheet=newSheet();
  flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
  anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(5)}}
 function hud(sec){const h=$('hud');h.hidden=false;clearTimeout(h.t);h.t=setTimeout(()=>h.hidden=true,sec*1000)}
@@ -1795,7 +1827,7 @@ function fly(dt,F=flight){
  for(let k=0;k<40&&rest>1e-9;k++){
   // Spiegel dieses Abteils: beim Ring fest, auf der Strecke je Fuge, abseits davon die Flächen selbst
   const odd=F.cell&1,M=!W||F.lost?null:Y?[jointAt(Y,F.cell+odd),jointAt(Y,F.cell+1-odd)]:W.planes,
-   faces=M?solid.P.map((P,i)=>i===T[0]?M[0]:i===T[1]?M[1]:P):solid.P;const v=V3.mul(F.f,sg);let t=1e9,h=null;
+   faces=M?solid.P.map((P,i)=>i===T[0]?M[0]:i===T[1]?M[1]:P):solid.P;const v=V3.mul(F.h,sg);let t=1e9,h=null;
   for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-.0004/rad-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
   F.p=V3.add(F.p,V3.mul(v,t));rest-=t;if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
@@ -1805,13 +1837,17 @@ function fly(dt,F=flight){
   if(Y){if(M&&mir<0)F.lost=true; // Wand berührt: Strecke verlassen
    // zurück: möglichst gerade durch das orange Tor
    else if(F.lost&&h===solid.P[T[(F.cell+1)&1]]&&Math.abs(V3.dot(v,h.n))>.9){F.lost=false;F.cell++}}if(V3.dot(v,h.n)-2*V3.dot(v,N)*V3.dot(N,h.n)>=-1e-4)N=h.n;
-  const m=x=>V3.sub(x,V3.mul(N,2*V3.dot(x,N)));F.r=m(F.r);F.u=m(F.u);F.f=m(F.f);if(mir>=0)F.cell+=(mir?1:-1)*(F.cell&1?-1:1)}
+  const m=x=>V3.sub(x,V3.mul(N,2*V3.dot(x,N)));F.r=m(F.r);F.u=m(F.u);F.f=m(F.f);F.h=V3.norm(m(F.h));foldAt(F,N,V3.dot(N,F.p));if(F===flight&&!M)cross(F,solid.P.indexOf(h));if(mir>=0)F.cell+=(mir?1:-1)*(F.cell&1?-1:1)}
  F.f=V3.norm(F.f);F.r=V3.norm(V3.sub(F.r,V3.mul(F.f,V3.dot(F.r,F.f))));F.u=V3.norm(V3.sub(V3.sub(F.u,V3.mul(F.f,V3.dot(F.u,F.f))),V3.mul(F.r,V3.dot(F.u,F.r))))}
 // Weich anhalten und wieder losfliegen. Im offenen Spalt dreht der Flug anfangs sanft in den goldenen Winkel:
 // So schließt sich der Weg nie und webt immer neue Bahnen. Wer selbst lenkt, wird in Ruhe gelassen.
 function pilot(dt){const F=flight;F.age+=dt;F.still=F.halt?F.still+dt:0;F.run+=((F.halt?0:1)-F.run)*Math.min(1,dt*3.5);if(F.halt&&F.run<.004)F.run=0;
  if(!F.steered&&!F.halt&&F.age>1&&F.age<5&&S.fam==='johnson'&&S.idx===14&&Math.abs(F.f[0])<.02){
-  const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
+  const w=.5536*dt/4*(V3.dot(F.f,V3.cross(F.r,F.u))<0?1:-1),c=Math.cos(w),s=Math.sin(w),R=a=>[a[0],a[1]*c-a[2]*s,a[1]*s+a[2]*c];F.f=R(F.f);F.h=R(F.h);F.r=R(F.r);F.u=R(F.u);F.p=V3.add(F.p,[.03*dt,0,0])} // leicht neben die Mitte: links und rechts sind nicht mehr gleich
+ // Der Kurs folgt dem Blick, aber gemächlich. Wer sich umdreht, fliegt weiter und sieht seinen Faden entstehen.
+ const g=V3.dot(F.h,F.f);if(!gridOn())F.h=F.f;else if(g>-.25&&g<1-1e-9)F.h=slerp(F.h,F.f,1-Math.exp(-dt*1.6));
+ F.awake=F.halt?F.awake+(F.run<.5?dt*2.6:0):Math.max(0,Math.min(F.awake,14)-dt*12);
+ F.soft=Math.min(1,F.soft+dt/.9);F.flash*=Math.exp(-dt*4);
  Moon.clear(F,dt)}
 function frameState(dt){
  if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
@@ -1866,27 +1902,29 @@ const LIGHT=1.1,FASTEST=.6*LIGHT,ORB=.06,HANG=.028;
 const RATE=30,POSES=1024,KNOTS=8192,PAST=24,VEIL=3.2;
 let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
 let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
-const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],
+const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
  veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
  start(F){Object.assign(this,{on:true,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
  // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
  history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
-  for(let i=n;i>=0;i--){q[i]={p:G.p,r:G.r,u:G.u,s:V3.dot(G.f,V3.cross(G.r,G.u))<0?-1:1,g:this.shade(G.p)};fly(1/RATE,G)}
+  for(let i=n;i>=0;i--){q[i]={p:G.p,...this.body(G),g:this.shade(G.p)};fly(1/RATE,G)}
   q.forEach((x,i)=>this.write(i,x));this.t=PAST;this.step=n;this.prev=q[n];this.write(n+1,q[n])},
  stop(){this.on=false;this.knots=[];this.tip=null;this.gone=null},
  // Leuchtkraft als Gegenstück zur Umgebung: hell in der dunklen Mitte, dunkel dicht am Licht
  shade(p){let m=9;for(const[a,b]of lightEdges()){const d=V3.sub(b,a),k=Math.max(0,Math.min(1,V3.dot(V3.sub(p,a),d)/V3.dot(d,d)));m=Math.min(m,V3.len(V3.sub(p,V3.add(a,V3.mul(d,k)))))}
   const x=Math.max(0,Math.min(1,(m-.07)/.2));return x*x*(3-2*x)},
- pose(F,dt){this.glow+=(this.shade(F.p)-this.glow)*Math.min(1,dt*3);this.prev={p:F.p,r:F.r,u:F.u,s:V3.dot(F.f,V3.cross(F.r,F.u))<0?-1:1,g:this.glow}},
+ pose(F,dt){this.glow+=(this.shade(F.p)-this.glow)*Math.min(1,dt*3);this.prev={p:F.p,...this.body(F),g:this.glow}},
+ // Lage des Mondkörpers in der aufgefalteten Welt: Dort stülpt sich nichts um
+ body(F){const r=mulM(F.M,F.r),u=mulM(F.M,F.u);return{r,u,s:V3.dot(mulM(F.M,F.f),V3.cross(r,u))<0?-1:1}},
  write(i,q){const c=i%POSES,D=this.data;D.set([...q.p,q.g],c*4);D.set([...q.r,0],(POSES+c)*4);D.set([...q.u,q.s],(2*POSES+c)*4)},
  // Aufhängepunkt des Fadens: knapp unter dem Mond, an den Wänden mitgespiegelt
- hook(p,u){let q=V3.sub(p,V3.mul(u,HANG));for(let k=0;k<2;k++)for(const P of solid.P){const o=V3.dot(P.n,q)-P.d;if(o>0)q=V3.sub(q,V3.mul(P.n,2*o))}return q},
+ hook(p,u){let q=V3.sub(p,V3.mul(u,.05));for(let k=0;k<2;k++)for(const P of solid.P){const o=V3.dot(P.n,q)-P.d;if(o>0)q=V3.sub(q,V3.mul(P.n,2*o))}return q},
  // neuer Punkt des Weges; gerade und gleich schnell geflogene Stücke bleiben ein einziges Fadenstück
- note(p,u,t,corner){if(!this.pulling)return;const q=this.hook(p,u),K=this.knots;
-  if(!this.tip){K.push({q,t,cut:true});this.tip={q,t};this.mids=[];return}
+ note(p,u,t,corner){if(!this.pulling)return;const F=flight,q=this.hook(p,u),K=this.knots,w=V3.add(F.o,mulM(F.M,V3.sub(p,V3.mul(u,.05)))),b=F.sheet.id;
+  if(!this.tip){K.push({q,t,w,b,cut:true});this.tip={q,t,w,b};this.mids=[];return}
   const a=K[K.length-1],span=t-a.t;
   if(span>1e-6&&this.mids.some(m=>V3.len(V3.sub(m.q,V3.add(a.q,V3.mul(V3.sub(q,a.q),(m.t-a.t)/span))))>.005))this.fix();
-  this.tip={q,t};this.mids.push(this.tip);if(corner||this.mids.length>240)this.fix()},
+  this.tip={q,t,w,b};this.mids.push(this.tip);if(corner||this.mids.length>240)this.fix()},
  fix(){if(this.tip&&this.tip.t>this.knots[this.knots.length-1].t+1e-6){this.knots.push(this.tip);if(this.knots.length>KNOTS-2){this.knots.splice(0,1024);this.knots[0].cut=true;this.dirtyFrom=0}}this.mids=[]},
  pull(){this.pulling=this.lit=true;this.tip=null;dirty=true},
  // Vor dem Faden sind nur ferne Monde zu sehen; danach lichtet sich der Schleier bis zum nächsten Spiegel
@@ -1897,12 +1935,13 @@ const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:
   const last=Math.floor(this.t*RATE);for(let i=this.step+1;i<=last;i++){const k=dt?(i/RATE-t0)/dt:1;this.write(i,{...this.prev,p:lerp3(a.p,this.prev.p,k),g:a.g+(this.prev.g-a.g)*k})}
   this.write(last+1,this.prev);this.step=last;this.upload()},
  upload(){const mk=(u,w,h)=>{const t=tex(u,w,h,gl.RGBA32F,gl.RGBA,null);return t};
-  if(!this.ptex){this.ptex=mk(10,POSES,3);this.ktex=mk(11,1024,KNOTS/1024)}
+  if(!this.ptex){this.ptex=mk(10,POSES,3);this.ktex=mk(11,1024,KNOTS/1024);this.wtex=mk(12,1024,KNOTS/1024)}
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,this.ptex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,POSES,3,gl.RGBA,gl.FLOAT,this.data);
   const K=this.list(),n=K.length;if(!n)return;const D=this.kdata,from=Math.min(this.dirtyFrom,n-1);
-  for(let i=from;i<n;i++)D.set([...K[i].q,K[i].cut?-K[i].t-1:K[i].t+1],i*4);this.dirtyFrom=Math.max(0,this.knots.length-1);
+  for(let i=from;i<n;i++){D.set([...K[i].q,K[i].cut?-K[i].t-1:K[i].t+1],i*4);this.wdata.set([...K[i].w,K[i].b],i*4)}this.dirtyFrom=Math.max(0,this.knots.length-1);
   const r0=from>>10,r1=(n-1)>>10;gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,this.ktex);
-  gl.texSubImage2D(gl.TEXTURE_2D,0,0,r0,1024,r1-r0+1,gl.RGBA,gl.FLOAT,D.subarray(r0*4096,(r1+1)*4096))},
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,r0,1024,r1-r0+1,gl.RGBA,gl.FLOAT,D.subarray(r0*4096,(r1+1)*4096));
+  gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,this.wtex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,r0,1024,r1-r0+1,gl.RGBA,gl.FLOAT,this.wdata.subarray(r0*4096,(r1+1)*4096))},
  list(){return this.gone||(this.tip?[...this.knots,this.tip]:this.knots)},
  // für draußen: der ganze Weg, bei sehr langen Flügen behutsam vereinfacht
  whole(max){let K=this.list().slice(),eps=.008;while(K.length>max){const o=[K[0]];let i=0;
@@ -1917,18 +1956,39 @@ const Moon={on:false,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:
    if(b){let s=t/2,O;for(let k=0;k<3;k++){O=this.at(this.t-(len+s)/LIGHT);if(!O)break;s=V3.dot(V3.sub(O,p),v)}
     if(O&&s>0&&s<=t+ORB&&len+s>.14&&V3.len(V3.sub(V3.add(p,V3.mul(v,s)),O))<ORB+slack*(len+s))return true}
    p=V3.add(p,V3.mul(v,t));len+=t;v=V3.sub(v,V3.mul(n,2*V3.dot(v,n)))}return false}};
-// Offener Spalt: Stehen zwei Tunnelflächen genau senkrecht aufeinander, setzen sich ihre Spiegelbilder nahtlos fort.
-// Dort braucht es keine Lichtkante. Nur bei Körpern, die auch andere Flächen haben (sonst bliebe nichts übrig).
-function isGap(i,j){if(!solid.mixed)solid.mixed=solid.f.some((f,k)=>!tunnelStrength(k))?1:-1;
- return solid.mixed>0&&tunnelStrength(i)>0&&tunnelStrength(j)>0&&Math.abs(V3.dot(solid.P[i].n,solid.P[j].n))<1e-6}
-function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEach((v,j)=>{if(solid.nb[i][j]>i&&!isGap(i,solid.nb[i][j]))solid.lit.push([solid.v[v],solid.v[f[(j+1)%f.length]]])}))}return solid.lit}
+function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEach((v,j)=>{if(solid.nb[i][j]>i)solid.lit.push([solid.v[v],solid.v[f[(j+1)%f.length]]])}))}return solid.lit}
+// ── Das unendliche Gitter ──
+// Die vier Quadrate des J15 stehen genau senkrecht aufeinander. Faltet man ihre Spiegelungen auf, entsteht ein lückenloses
+// Gitter ohne Ende. Ein Dreieck spiegelt dieses ganze Gitter: Danach liegt es um arccos(1/3)=70,53° gekippt. Jede solche
+// Lage ist ein „Blatt“. Zurück ins vorige Blatt führt nur dasselbe Dreieck desselben Abteils.
+const gridOn=()=>S.fam==='johnson'&&S.idx===14&&!S.wall&&!S.kx&&!S.ky&&!S.kz;
+const isTri=i=>solid.f[i].length===3;
+// Aufgefaltete Lage: Welt = M·Zelle + o. Beim Spiegeln ändert sich die Zelle, der Weg in der Welt bleibt gerade.
+const mulM=(M,x)=>[0,1,2].map(k=>M[0][k]*x[0]+M[1][k]*x[1]+M[2][k]*x[2]);
+const unfold=F=>{F.M=[[1,0,0],[0,1,0],[0,0,1]];F.o=[0,0,0]};
+function foldAt(F,n,d){const Mn=mulM(F.M,n);F.o=V3.add(F.o,V3.mul(Mn,2*d));F.M=F.M.map((c,j)=>V3.sub(c,V3.mul(Mn,2*n[j])))}
+let sheets=0;const newSheet=()=>({id:sheets++,grid:[0,0,0],links:[]});
+const parity=g=>g.map(x=>x&1?-1:1);
+// Wand Nr. i berührt: im Gitter ein Abteil weiter oder in ein anderes Blatt
+function cross(F,i){const A=F.sheet;
+ if(!isTri(i)){const q=parity(A.grid),n=solid.P[i].n;A.grid=A.grid.map((g,k)=>g+Math.round(q[k]*n[k]));F.flash=Math.max(F.flash,.25);return}
+ let L=A.links.find(l=>l.face===i&&l.grid.every((g,k)=>g===A.grid[k]));
+ if(L)L.to.grid=L.at.slice();
+ else{const B=newSheet();L={face:i,grid:A.grid.slice(),to:B,at:[0,0,0]};A.links.push(L);B.links.push({face:i,grid:[0,0,0],to:A,at:A.grid.slice()})}
+ F.sheet=L.to;const l=F.sheet.links,k=l.findIndex(x=>x.face===i&&x.grid.every((g,j)=>g===F.sheet.grid[j]));l.unshift(...l.splice(k,1)); // zuletzt benutztes Tor zuerst
+ F.soft=0;F.flash=1;F.flips++}
 // Werte für den Shader; außerhalb des Fluges ohne Mond, nach dem Ausstieg ohne Verzögerung und mit ganzem Weg
 function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
  gl.uniform1i(p.u('uPose'),10);gl.uniform1i(p.u('uKnot'),11);gl.uniform1f(p.u('uDepth'),depthNow);
  gl.uniform1i(p.u('uMoon'),on?1:0);gl.uniform1f(p.u('uNow'),M.t);gl.uniform1i(p.u('uLast'),M.step);gl.uniform1f(p.u('uVeil'),outside?-1:M.veil);gl.uniform1f(p.u('uCall'),M.call());
  gl.uniform1f(p.u('uEcho'),outside?0:1/LIGHT);gl.uniform1f(p.u('uKeepLit'),outside?.55:.17);
- gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n);
- gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,(flight||anim&&anim.type==='dive'||outside)?gapTex:textures[1])}
+ gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n); gridUniforms(p,n)}
+function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWorld'),12);gl.uniform1i(p.u('uGrid'),on?1:0);
+ const M=F?F.M:Moon.turned||[[1,0,0],[0,1,0],[0,0,1]];gl.uniformMatrix3fv(p.u('uTurn'),false,M.flat());gl.uniform3fv(p.u('uShiftW'),F?F.o:[0,0,0]);
+ gl.uniform1f(p.u('uAwake'),on?F.awake:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
+ gl.uniform2i(p.u('uLine'),Math.max(1,n-(lite?160:400)),n);if(!on)return;
+ const q=parity(F.sheet.grid),L=[];for(let k=0;k<4;k++){const l=F.sheet.links[k];L.push(...(l?[q[1]*(l.grid[1]-F.sheet.grid[1]),q[2]*(l.grid[2]-F.sheet.grid[2]),l.face,l.to.id]:[0,0,-1,-1]))}
+ gl.uniform1f(p.u('uSheet'),F.sheet.id);gl.uniform4fv(p.u('uLink[0]'),L)}
 // ── Ausstieg: erst geht die Unendlichkeit aus, dann steht man draußen ──
 function letGo(){Moon.fix();Moon.tip=null;Moon.upload();flight.leaving=0;flight.from=Math.min(S.bounce,Math.round(cap),lite?14:24);flight.speed=0;flight.spin=0;stopSwing();dirty=true}
 function moonFrame(dt){
@@ -1939,7 +1999,7 @@ function moonFrame(dt){
 function stepOut(){const F=flight,back=V3.mul(F.f,-1);let r=F.r;
  if(V3.dot(F.f,V3.cross(F.r,F.u))>0){fadeCut();r=V3.mul(r,-1)} // innen gerade gespiegelt: weich zurückstülpen
  const from={pos:V3.add(center,V3.mul(F.p,rad)),r,u:F.u,f:F.f};
- const K=Moon.whole(lite?500:1500);wakeQuiet();Moon.gone=K;Moon.dirtyFrom=0;outside={t:0};Moon.upload();
+ const K=Moon.whole(lite?500:1500);Moon.turned=F.M;wakeQuiet();Moon.gone=K;Moon.dirtyFrom=0;outside={t:0};Moon.upload();
  if(Math.hypot(back[0],back[2])>.2)S.az=Math.atan2(back[0],back[2])+.8; // schräg davor, so entfaltet sich der Weg vom Strich zum Gewebe
  S.dist=Math.min(half()-.2,rad*(tans()[0]<.4?3.6:2.2));S.eye=Math.min(ceil()-.15,center[1]+rad*.35);S.pitch=0;$('eye').value=S.eye;label('eye');depthNow=1;
  anim={type:'out',t:0,from,to:orbitCamera()};dirty=true}

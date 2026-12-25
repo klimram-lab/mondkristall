@@ -7,8 +7,12 @@ Erster Versuch, Übungsfeld ist der Johnson-Körper J15 mit offenem Spalt.
 ## So geht es
 
 1. Auf den Kristall tippen, dann in den Kreis: eintauchen.
-2. Ziehen lenkt. Das erste Tippen zieht den Faden, danach hält Tippen an oder lässt weiterfliegen.
+2. Ziehen dreht den Blick, der Kurs folgt nach. Das erste Tippen zieht den Faden, danach hält Tippen an oder lässt weiterfliegen.
 3. Anhalten, warten, bis alles ruhig ist, und einen nahen Mond berühren.
+
+## Die Mathematik
+
+Die vier Quadrate des J15 stehen senkrecht aufeinander. Ihre Spiegelungen lassen sich zu einem unendlichen Gitter auffalten, darin ist der Faden eine einzige ungespiegelte Linie. Ein Dreieck spiegelt das ganze Gitter, es liegt danach um arccos(1/3) = 70,53° gekippt. Der Nordstern steht in Richtung der langen Achse: Quadrate lassen ihn stehen, Dreiecke versetzen ihn um denselben Winkel.
 
 ## Aufbau
 
