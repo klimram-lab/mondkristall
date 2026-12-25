@@ -1544,6 +1544,8 @@ const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,oper:14,oamp:100,ohold:35,mark:0,wall
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
+// „Spiel 1“: von Günter eingestellt, Rennstrecke im Tetraederstumpf
+const GAME1={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":2,"oper":9,"oamp":120,"ohold":5,"mark":1,"wall":3,"span":49,"fam":"archimedisch","idx":0,"m":1,"n":4,"size":5,"frame":15,"led":0.05,"bright":2.5675,"glow":12,"refl":88,"az":-1.4519,"dist":5.7761,"eye":2.3678,"pitch":0,"col":3,"hue":0.56,"dash":1.48,"rule":0,"reach":0,"spiral":36,"speed":0.2,"dir":1,"trail":52,"pal":4,"fmode":9,"fstr":40,"fshift":15,"kick":45,"drift":20,"bpm":22,"brake":100,"room":14,"amb":"daemmerung","scene":2,"ped":8,"birds":false,"people":true,"bounce":36,"wave":1,"tint":5},"vol":{"birds":0,"stream":0.1,"waves":0.15,"rain":0.15},"hall":1.35};
 const S={...FACTORY.S};
 const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 // Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund
@@ -2355,7 +2357,7 @@ let before=null; // Zustand vor dem letzten Einfügen
 function presetUI(){const box=$('presets');box.textContent='';
  const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p);toast(name+' geladen')};w.appendChild(b);
   if(del){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label',name+' löschen');x.onclick=del;w.appendChild(x)}box.appendChild(w)};
- chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);chip('Werk 5',FACTORY5);
+ chip('Spiel 1',GAME1);chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);chip('Werk 5',FACTORY5);
  if(before)chip('↶ Vorheriges',before);
  presets.forEach(p=>chip('Preset '+p.nr,p.data,()=>askDelete(p)))}
 // Löschen erst nach Rückfrage, das ✕ sitzt dicht neben dem Namen
