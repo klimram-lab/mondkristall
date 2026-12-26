@@ -77,15 +77,17 @@ function twoEnd(t){if(two&&two.mode==='turn'&&flight){const last=two.trace[two.t
   let v=0;if(part.length&&t-last[0]<100)v=part.reduce((s,q)=>s+q[1],0)/Math.max(.08,(t-part[0][0]+16)/1000);
   flight.spin=Math.abs(v)<.25?0:clamp(v,-5,5);dirty=true}
  two=null}
+let holdT=0,pushed=false;
 cv.addEventListener('pointerdown',e=>{if(outside)outside.held=true;if(e.pointerType==='mouse'&&e.button!==0)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
  // ein Klick fängt den Schwung nur ab, ohne gleich aufzuwachen
- caught=Math.hypot(...glide)>12;stopSwing();
+ caught=Math.hypot(...glide)>12;stopSwing();clearTimeout(holdT);pushed=false;
+ if(Pick.on&&ptr.size===1)holdT=setTimeout(()=>{if(ptr.size===1&&moved<=8){pushed=true;Pick.push(true)}},260);
  if(ptr.size===1){moved=0;multi=false;two=null;start=[e.clientX,e.clientY];downAt=e.timeStamp}if(ptr.size===2)twoStart()});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];
  ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
  // Nach zwei Fingern schaut der übrig gebliebene nicht um, sonst kippt am Ende die Richtung
  if(Chain.flying){if(ptr.size===1&&!multi&&moved>8)Chain.drag(dx,dy);return}
- if(Pick.on){if(ptr.size===1&&!multi&&moved>8){Pick.drag(dx,dy)}dirty=true;return}
+ if(Pick.on){if(ptr.size===1&&!multi&&moved>8){if(!pushed)clearTimeout(holdT);Pick.drag(dx,dy)}dirty=true;return}
  if(ptr.size===1&&!multi&&moved>8){
   if(flight&&e.pointerType!=='mouse'&&!trace.length&&!coasting()&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<TOL.look)return;
   if(!flight&&(view>=0||anim))leaveViews();
@@ -95,6 +97,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   else{const q=pair();if(view>=0||anim)leaveViews();zoom(pinch/(q.d||1));S.pitch=clamp(S.pitch+(q.m-midY)*.003,-1,1);pinch=q.d;midY=q.m}}
  dirty=true});
 const up=e=>{if(!ptr.has(e.pointerId))return;
+ clearTimeout(holdT);if(pushed){pushed=false;Pick.push(false);ptr.delete(e.pointerId);return}
  if(ptr.size===2){const p=pair(),tap2=two&&!two.mode&&e.type==='pointerup'&&performance.now()-two.t<350&&Math.abs(p.d-two.d0)<TOL.zoom&&Math.abs(p.m-two.m0)<TOL.zoom;if(tap2&&flight)flight.spin=two.spin;twoEnd(e.timeStamp);if(tap2)menu()}
  if(ptr.size===1&&e.type==='pointerup'&&!multi){if(moved<=8){if(!caught&&e.timeStamp-downAt<(flight?HOLD:600))tap(e.clientX,e.clientY)}else release(e.timeStamp)}
  ptr.delete(e.pointerId)};

@@ -65,11 +65,9 @@ function marks(){Chain.marks(bodies.map(B=>B.faces.map(f=>f.plane<0?0:P.open.has
 // Verbund: je Kristall ein Knopf in seiner Farbe, mit dem man hinfliegt
 const HUE=['#4f9dff','#ffa838','#ff5c8c','#59eb8c'];
 function crystals(){const box=$('pickBodies');box.hidden=!P.compound;if(!P.compound)return;
- box.replaceChildren(...bodies.map((B,i)=>{const e=document.createElement('button'),walls=B.faces.filter(f=>f.plane>=0),got=walls.filter(f=>P.seen.has(f.plane)).length;
-  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=B.name;e.style.borderColor=HUE[i];e.setAttribute('aria-pressed',i===P.here());e.onclick=()=>P.go(i);return e}))}
-function buttons(){const F=P.flight;$('pickFly').hidden=false;$('pickFly').textContent=F?'Landen':'Fliegen';
- $('pickHalt').hidden=!F||!!F.round;$('pickHalt').textContent=F&&!F.speed?'Weiter':'Halt';
- $('pickHelp').textContent='Fläche antippen: Spiegel auf oder zu · Ziehen: '+(F&&F.speed&&!F.round?'lenken':'umsehen');
+ box.replaceChildren(...bodies.map((B,i)=>{const e=document.createElement('span'),walls=B.faces.filter(f=>f.plane>=0),got=walls.filter(f=>P.seen.has(f.plane)).length;
+  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=B.name;e.style.borderColor=HUE[i];e.className=i===P.here()?'now':'';return e}))}
+function buttons(){$('pickHelp').textContent=P.flight&&P.flight.round?'Ziehen: umsehen':'Halten: fliegen · Ziehen: umsehen · Tippen: Spiegel auf oder zu';
  $('pickMoon').setAttribute('aria-pressed',moonOn);$('pickTrail').setAttribute('aria-pressed',trailOn);crystals()}
 function sayWalls(){const n=planes.length,k=P.seen.size;
  $('pickName').textContent=title;$('pickCount').textContent=k===n?'Alle '+n+' Flächen gefunden!':'Flächen gefunden: '+k+' von '+n;
@@ -81,7 +79,7 @@ function say(){if(P.compound)return sayWalls();$('pickList').hidden=false;const 
  if(P.goals.includes(k)&&!P.found.has(k)){P.found.add(k);store[title]=[...P.found];keep();line+=' · neu!'}
  $('pickName').textContent=title+' · '+P.found.size+' von '+P.goals.length;$('pickCount').textContent=line;
  $('pickList').replaceChildren(...P.goals.map(g=>{const e=document.createElement('span');e.textContent=label(g);e.className=(P.found.has(g)?'got':'')+(g===k?' now':'');return e}));
- $('pickRound').hidden=!(typeof r==='number'&&r>1)||!!P.flight;buttons()}
+ $('pickRound').hidden=!(typeof r==='number'&&r>1);$('pickRound').textContent=P.flight&&P.flight.round?'Rundflug beenden':'Rundflug';buttons()}
 P.reset=()=>{P.open=new Set();P.seen=new Set();P.flight=null;P.travel=null;collect();P.goals=P.compound?[]:sizes(planes.filter(q=>!q.cut));P.found=new Set((store[title]||[]).filter(k=>P.goals.includes(k)));marks();
  for(const id of['pickCube','pickTri','pickHex','pickPrev','pickNext'])$(id).hidden=P.compound;for(const id of['pickShuffle','pickBuild'])$(id).hidden=!P.compound;say();dirty=true};
 P.start=compound=>{if(Chain.on&&!compound)Chain.stop();leaveViews();showPanel('');outside=null;P.compound=!!compound;
@@ -125,9 +123,13 @@ function note(F){const last=trail[trail.length-1];if(last){last.b=F.p.slice();if
 const mirror=(v,n)=>V3.sub(v,V3.mul(n,2*dot(v,n))),turn=(a,b,w)=>V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w)));
 function rot(G,a,b,w){const x=turn(G[a],G[b],w),y=turn(G[b],V3.mul(G[a],-1),w);G[a]=x;G[b]=y}
 P.halt=()=>{const F=P.flight;if(F&&!F.round){F.speed=F.speed?0:.55;say();dirty=true}};
-P.fly=()=>{if(P.flight)return P.land();const b=P.here();P.travel=null;const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));
+P.fly=()=>{const b=P.here();P.travel=null;const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));
  P.flight={b,p:bodies[b].c.slice(),f,r,u:V3.cross(r,f),speed:.55};trail=[];note(P.flight);say();dirty=true};
 // Landen: man bleibt in dem Kristall, in dem man gerade ist
+P.push=on=>{if(P.travel)return;let F=P.flight;
+ if(F&&F.round){if(on){F.round=null;F.speed=0}else return}
+ if(on){if(!F){const b=P.here(),f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));F=P.flight={b,p:spot(b,f),f,r,u:V3.cross(r,f),speed:0};trail=[]}F.speed=.55;note(F)}else if(F)F.speed=0;
+ say();dirty=true};
 P.land=()=>{const F=P.flight;if(F){P.at=F.b;const g=F.f;P.pit=Math.asin(Math.max(-1,Math.min(1,g[1])));P.yaw=Math.atan2(g[0],g[2])}P.flight=null;say();dirty=true};
 // Rundflug: ein Kreis um die Stelle, an der sich zwei Spiegel schneiden (bei einem Spiegel: um einen Punkt darauf),
 // in die eine Zelle zurückgefaltet. Der Halbmesser wird so klein, dass er überall im Körper bleibt.

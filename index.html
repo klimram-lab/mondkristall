@@ -79,7 +79,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #chain b{font-size:15px}#chainEdit[hidden]{display:none}#chainPick{max-width:200px}
 #pick,#chain{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:13px}.chips label[hidden]{display:none}.chips input{accent-color:var(--acc)}.chips label:has(:checked){border-color:var(--acc);background:rgba(232,167,101,.16)}
-#pickBodies button{border-width:2px}#pickBodies[hidden]{display:none}#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
+#pickBodies span{border:2px solid;border-radius:10px;padding:4px 10px;background:var(--pane)}#pickBodies span.now{background:var(--acc);color:#20130a}#pickBodies[hidden]{display:none}#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
 #pick[hidden],#chain[hidden]{display:none}#pick b{font-size:20px}#pick small{opacity:.7}#pick div,#chain div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto}
 .pick header,.pick nav,.pick #corner,.pick #toast,.pick #hud{display:none}.pick.menu #pick,.pick.menu #chain{display:none}
 </style></head><body>
@@ -91,7 +91,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <div id="pickList"></div>
  <div id="pickBodies" hidden></div>
  <small><span id="pickName"></span> · <span id="pickHelp"></span></small>
- <div><button id="pickRound" hidden>Rundflug</button><button id="pickHalt" hidden>Halt</button><button id="pickFly">Fliegen</button><button id="pickMoon" aria-pressed="true">Mond</button><button id="pickTrail" aria-pressed="true">Rote Spur</button></div>
+ <div><button id="pickRound" hidden>Rundflug</button><button id="pickHalt" hidden>Halt</button><button id="pickFly" hidden>Fliegen</button><button id="pickMoon" aria-pressed="true">Mond</button><button id="pickTrail" aria-pressed="true">Rote Spur</button></div>
  <div><button id="pickCube">Würfel</button><button id="pickTri">3er-Prisma</button><button id="pickHex">6er-Prisma</button><button id="pickPrev" aria-label="voriger Körper">‹</button><button id="pickNext" aria-label="nächster Körper">›</button><button id="pickShuffle" hidden>Shuffle</button><button id="pickBuild" hidden>Umbauen</button><button id="pickClose">Alle zu</button><button id="pickEnd">Fertig</button></div>
 </div>
 <div id="chain" class="bar" hidden>
@@ -2312,11 +2312,9 @@ function marks(){Chain.marks(bodies.map(B=>B.faces.map(f=>f.plane<0?0:P.open.has
 // Verbund: je Kristall ein Knopf in seiner Farbe, mit dem man hinfliegt
 const HUE=['#4f9dff','#ffa838','#ff5c8c','#59eb8c'];
 function crystals(){const box=$('pickBodies');box.hidden=!P.compound;if(!P.compound)return;
- box.replaceChildren(...bodies.map((B,i)=>{const e=document.createElement('button'),walls=B.faces.filter(f=>f.plane>=0),got=walls.filter(f=>P.seen.has(f.plane)).length;
-  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=B.name;e.style.borderColor=HUE[i];e.setAttribute('aria-pressed',i===P.here());e.onclick=()=>P.go(i);return e}))}
-function buttons(){const F=P.flight;$('pickFly').hidden=false;$('pickFly').textContent=F?'Landen':'Fliegen';
- $('pickHalt').hidden=!F||!!F.round;$('pickHalt').textContent=F&&!F.speed?'Weiter':'Halt';
- $('pickHelp').textContent='Fläche antippen: Spiegel auf oder zu · Ziehen: '+(F&&F.speed&&!F.round?'lenken':'umsehen');
+ box.replaceChildren(...bodies.map((B,i)=>{const e=document.createElement('span'),walls=B.faces.filter(f=>f.plane>=0),got=walls.filter(f=>P.seen.has(f.plane)).length;
+  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=B.name;e.style.borderColor=HUE[i];e.className=i===P.here()?'now':'';return e}))}
+function buttons(){$('pickHelp').textContent=P.flight&&P.flight.round?'Ziehen: umsehen':'Halten: fliegen · Ziehen: umsehen · Tippen: Spiegel auf oder zu';
  $('pickMoon').setAttribute('aria-pressed',moonOn);$('pickTrail').setAttribute('aria-pressed',trailOn);crystals()}
 function sayWalls(){const n=planes.length,k=P.seen.size;
  $('pickName').textContent=title;$('pickCount').textContent=k===n?'Alle '+n+' Flächen gefunden!':'Flächen gefunden: '+k+' von '+n;
@@ -2328,7 +2326,7 @@ function say(){if(P.compound)return sayWalls();$('pickList').hidden=false;const 
  if(P.goals.includes(k)&&!P.found.has(k)){P.found.add(k);store[title]=[...P.found];keep();line+=' · neu!'}
  $('pickName').textContent=title+' · '+P.found.size+' von '+P.goals.length;$('pickCount').textContent=line;
  $('pickList').replaceChildren(...P.goals.map(g=>{const e=document.createElement('span');e.textContent=label(g);e.className=(P.found.has(g)?'got':'')+(g===k?' now':'');return e}));
- $('pickRound').hidden=!(typeof r==='number'&&r>1)||!!P.flight;buttons()}
+ $('pickRound').hidden=!(typeof r==='number'&&r>1);$('pickRound').textContent=P.flight&&P.flight.round?'Rundflug beenden':'Rundflug';buttons()}
 P.reset=()=>{P.open=new Set();P.seen=new Set();P.flight=null;P.travel=null;collect();P.goals=P.compound?[]:sizes(planes.filter(q=>!q.cut));P.found=new Set((store[title]||[]).filter(k=>P.goals.includes(k)));marks();
  for(const id of['pickCube','pickTri','pickHex','pickPrev','pickNext'])$(id).hidden=P.compound;for(const id of['pickShuffle','pickBuild'])$(id).hidden=!P.compound;say();dirty=true};
 P.start=compound=>{if(Chain.on&&!compound)Chain.stop();leaveViews();showPanel('');outside=null;P.compound=!!compound;
@@ -2372,9 +2370,13 @@ function note(F){const last=trail[trail.length-1];if(last){last.b=F.p.slice();if
 const mirror=(v,n)=>V3.sub(v,V3.mul(n,2*dot(v,n))),turn=(a,b,w)=>V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w)));
 function rot(G,a,b,w){const x=turn(G[a],G[b],w),y=turn(G[b],V3.mul(G[a],-1),w);G[a]=x;G[b]=y}
 P.halt=()=>{const F=P.flight;if(F&&!F.round){F.speed=F.speed?0:.55;say();dirty=true}};
-P.fly=()=>{if(P.flight)return P.land();const b=P.here();P.travel=null;const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));
+P.fly=()=>{const b=P.here();P.travel=null;const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));
  P.flight={b,p:bodies[b].c.slice(),f,r,u:V3.cross(r,f),speed:.55};trail=[];note(P.flight);say();dirty=true};
 // Landen: man bleibt in dem Kristall, in dem man gerade ist
+P.push=on=>{if(P.travel)return;let F=P.flight;
+ if(F&&F.round){if(on){F.round=null;F.speed=0}else return}
+ if(on){if(!F){const b=P.here(),f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));F=P.flight={b,p:spot(b,f),f,r,u:V3.cross(r,f),speed:0};trail=[]}F.speed=.55;note(F)}else if(F)F.speed=0;
+ say();dirty=true};
 P.land=()=>{const F=P.flight;if(F){P.at=F.b;const g=F.f;P.pit=Math.asin(Math.max(-1,Math.min(1,g[1])));P.yaw=Math.atan2(g[0],g[2])}P.flight=null;say();dirty=true};
 // Rundflug: ein Kreis um die Stelle, an der sich zwei Spiegel schneiden (bei einem Spiegel: um einen Punkt darauf),
 // in die eine Zelle zurückgefaltet. Der Halbmesser wird so klein, dass er überall im Körper bleibt.
@@ -2683,15 +2685,17 @@ function twoEnd(t){if(two&&two.mode==='turn'&&flight){const last=two.trace[two.t
   let v=0;if(part.length&&t-last[0]<100)v=part.reduce((s,q)=>s+q[1],0)/Math.max(.08,(t-part[0][0]+16)/1000);
   flight.spin=Math.abs(v)<.25?0:clamp(v,-5,5);dirty=true}
  two=null}
+let holdT=0,pushed=false;
 cv.addEventListener('pointerdown',e=>{if(outside)outside.held=true;if(e.pointerType==='mouse'&&e.button!==0)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
  // ein Klick fängt den Schwung nur ab, ohne gleich aufzuwachen
- caught=Math.hypot(...glide)>12;stopSwing();
+ caught=Math.hypot(...glide)>12;stopSwing();clearTimeout(holdT);pushed=false;
+ if(Pick.on&&ptr.size===1)holdT=setTimeout(()=>{if(ptr.size===1&&moved<=8){pushed=true;Pick.push(true)}},260);
  if(ptr.size===1){moved=0;multi=false;two=null;start=[e.clientX,e.clientY];downAt=e.timeStamp}if(ptr.size===2)twoStart()});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];
  ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
  // Nach zwei Fingern schaut der übrig gebliebene nicht um, sonst kippt am Ende die Richtung
  if(Chain.flying){if(ptr.size===1&&!multi&&moved>8)Chain.drag(dx,dy);return}
- if(Pick.on){if(ptr.size===1&&!multi&&moved>8){Pick.drag(dx,dy)}dirty=true;return}
+ if(Pick.on){if(ptr.size===1&&!multi&&moved>8){if(!pushed)clearTimeout(holdT);Pick.drag(dx,dy)}dirty=true;return}
  if(ptr.size===1&&!multi&&moved>8){
   if(flight&&e.pointerType!=='mouse'&&!trace.length&&!coasting()&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<TOL.look)return;
   if(!flight&&(view>=0||anim))leaveViews();
@@ -2701,6 +2705,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   else{const q=pair();if(view>=0||anim)leaveViews();zoom(pinch/(q.d||1));S.pitch=clamp(S.pitch+(q.m-midY)*.003,-1,1);pinch=q.d;midY=q.m}}
  dirty=true});
 const up=e=>{if(!ptr.has(e.pointerId))return;
+ clearTimeout(holdT);if(pushed){pushed=false;Pick.push(false);ptr.delete(e.pointerId);return}
  if(ptr.size===2){const p=pair(),tap2=two&&!two.mode&&e.type==='pointerup'&&performance.now()-two.t<350&&Math.abs(p.d-two.d0)<TOL.zoom&&Math.abs(p.m-two.m0)<TOL.zoom;if(tap2&&flight)flight.spin=two.spin;twoEnd(e.timeStamp);if(tap2)menu()}
  if(ptr.size===1&&e.type==='pointerup'&&!multi){if(moved<=8){if(!caught&&e.timeStamp-downAt<(flight?HOLD:600))tap(e.clientX,e.clientY)}else release(e.timeStamp)}
  ptr.delete(e.pointerId)};
