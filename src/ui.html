@@ -72,7 +72,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #brief{align-self:center;font-size:12px;text-align:center;flex:1}
 #all{margin:8px 0}#all summary{cursor:pointer;color:var(--acc);padding:6px 0}#allRows{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px 8px}
 #allRows button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:6px 4px;font-size:13px}#allRows button[aria-pressed=true]{background:var(--acc);color:#20130a}#allRows button[aria-pressed=true] small{color:#20130a}
-#chain b{font-size:15px}#chainEdit[hidden]{display:none}#chainPick{max-width:200px}
+#chain b{font-size:15px}#chainEdit[hidden]{display:none}#chainPick{width:min(230px,52vw)}
 #pick,#chain{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:13px}.chips label[hidden]{display:none}.chips input{accent-color:var(--acc)}.chips label:has(:checked){border-color:var(--acc);background:rgba(232,167,101,.16)}
 #pickBodies span{border:2px solid;border-radius:10px;padding:4px 10px;background:var(--pane)}#pickBodies span.now{background:var(--acc);color:#20130a}#pickBodies[hidden]{display:none}#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
@@ -107,10 +107,9 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </div>
 <div id="chain" class="bar" hidden>
  <b id="chainName"></b><span id="chainNote"></span>
- <div id="chainFlip" class="flip" hidden><button id="flipPrev" aria-label="voriger Kristall">‹</button><span id="flipName"></span><button id="flipNext" aria-label="nächster Kristall">›</button></div>
- <div id="chainColor" class="flip"><button id="colPrev" aria-label="vorige Farbe">‹</button><span id="colName"></span><button id="colNext" aria-label="nächste Farbe">›</button><button id="colKeep">Behalten</button></div>
- <div id="chainEdit"><select id="chainPick" hidden></select><button id="chainAdd">Anhängen</button><button id="chainTurn">Drehen</button><button id="chainUndo">Zurück</button><button id="chainShuffle">Shuffle</button></div>
- <div><button id="chainPuzzle">Rätsel</button><button id="chainFly">Durchfliegen</button><button id="chainEnd">Fertig</button></div>
+ <div id="chainEdit"><div id="chainFlip" class="flip" hidden><button id="flipPrev" aria-label="voriger Kristall">‹</button><select id="chainPick" aria-label="Kristall"></select><button id="flipNext" aria-label="nächster Kristall">›</button></div>
+  <div><button id="chainTurn">Drehen</button><button id="chainDel">Entfernen</button><button id="chainShuffle">Shuffle</button></div></div>
+ <div><button id="chainEnd">Fertig</button></div>
 </div>
 <div id="shutBar" hidden>
  <div id="shutList" hidden></div>
@@ -137,7 +136,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </section>
 
 <section class="panel" id="pGame" hidden>
- <div class="duo"><button id="pickGo">Spiegel öffnen</button><button id="chainGo">Kristalle andocken</button></div>
+ <div class="duo"><button id="pickGo">Alle Facetten</button><button id="chainGo">Kristalle andocken</button></div>
  <div class="step" id="dockRow1" hidden><button id="dockOff1">Anbauten abnehmen</button></div>
  <h4>Der Stein</h4>
  <div class="chips"><label><input type="checkbox" id="shutMode"> Flächen antippen</label><label><input type="checkbox" id="shutInfo"> Räume ablesen</label></div>
@@ -239,7 +238,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li><b>Tippen</b> gibt Schub, jedes Mal ein Stück mehr. <b>Festhalten</b> ohne zu ziehen bremst bis zum Stillstand, Tippen fliegt weiter.</li>
  <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
- <li>„Spiegel öffnen“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
+ <li>„Alle Facetten“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
  <li>„Kristalle andocken“ (Reiter Spiel): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund mit in die normale Ansicht, mit allen Lichtern, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper und Spiel.</li>
  <li>„Flächen antippen“ (Reiter Spiel): Eine angetippte Fläche wird zugedeckt oder wieder zum Spiegel, draußen wie im Flug. Die rote Nabelschnur führt zum Ausgangspunkt zurück.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>

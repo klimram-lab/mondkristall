@@ -87,7 +87,7 @@ P.start=compound=>{if(!compound&&solid.parts){Chain.start();compound=true}if(Cha
  if(compound)$('chain').hidden=true;P.on=true;document.body.classList.add('pick');$('pick').hidden=false;if(!compound)place();P.reset()};
 // zurück zum Zusammenbauen
 P.build=()=>{P.on=false;P.flight=null;P.travel=null;P.compound=false;$('pick').hidden=true;$('chain').hidden=false;Chain.marks(null);dirty=true};
-P.stop=()=>{if(P.compound){P.build();return}P.on=false;P.flight=null;P.travel=null;document.body.classList.remove('pick');$('pick').hidden=true;dirty=true};
+P.stop=()=>{if(P.compound){P.build();Chain.stop();return}P.on=false;P.flight=null;P.travel=null;document.body.classList.remove('pick');$('pick').hidden=true;dirty=true};
 P.fwd=()=>[Math.sin(P.yaw)*Math.cos(P.pit),Math.sin(P.pit),Math.cos(P.yaw)*Math.cos(P.pit)];
 const spot=(i,f)=>V3.add(bodies[i].c,V3.mul(f,-.8*bodies[i].r)); // nahe an der Wand im Rücken
 P.eye=()=>P.travel?P.travel.p:spot(P.at,P.fwd());

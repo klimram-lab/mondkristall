@@ -45,5 +45,5 @@ Neuer Ort „Felsentempel“. Unter „Raum“ lassen sich Libellen, Kirschblüt
 
 ## Zusätzliche Spiele (Menü „Spiel“)
 
-- **Spiegel öffnen:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; die Liste zeigt alle Raumzahlen des Körpers zum Abhaken. Mit Rundflug und Fliegen geht es durch die Räume.
+- **Alle Facetten:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; die Liste zeigt alle Raumzahlen des Körpers zum Abhaken. Mit Rundflug und Fliegen geht es durch die Räume.
 - **Kristalle andocken:** Bis zu vier Körper mit gleich großen regelmäßigen Flächen hängen aneinander; die Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund in die normale Ansicht mit (Speichern, Senden); „Anbauten abnehmen“ macht ihn rückgängig.
