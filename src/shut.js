@@ -39,7 +39,7 @@ T.uniforms=p=>{const bits=new Uint32Array(8);for(const f of T.set)bits[f>>5]|=1<
  const a=new Float32Array(192);T.pts.forEach((q,i)=>a.set(q,i*3));gl.uniform3fv(p.u('uCord[0]'),a);gl.uniformMatrix3fv(p.u('uCordM'),false,F.M.flat());gl.uniform3fv(p.u('uCordO'),V3.add(F.o,mulM(F.M,V3.mul(F.u,.055))))};
 // ── Leise Anzeige, nur wenn man sie will: was dieser Stein an Räumen hergibt ──
 const key=r=>typeof r==='number'?String(r):r.dim?'e'+r.dim:'',label=k=>k[0]==='e'?'∞ '+['Gang','Ebene','Raum'][k[1]-1]:k;
-function say(){const bar=$('shutBar');bar.hidden=!(T.mode||T.info&&!solid.parts);$('shutTools').hidden=!T.mode;const box=$('shutList');box.hidden=!T.info||!!solid.parts||solid.f.length>62;
+function say(){const bar=$('shutBar');bar.hidden=!(T.mode||T.info&&!solid.parts);$('shutTools').hidden=!T.mode;$('wallcol').closest('label').hidden=!(T.mode||T.set.size);const box=$('shutList');box.hidden=!T.info||!!solid.parts||solid.f.length>62;
  if(box.hidden)return;
  if(!sizes){sizes={of:solid,list:Pick.sizes(solid.P)}}
  const open=new Set(solid.P.map((p,i)=>i).filter(i=>!T.set.has(i))),r=open.size?Pick.count(solid.P,open):1,now=key(r);

@@ -1,7 +1,7 @@
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=Namen(solid.name);for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
+ $('name').textContent=Namen(solid.name);$('dockOff2').hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
  if(I){$('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I)}
  else{$('world').textContent=solid.parts.length+' Kristalle, an den Berührflächen ein Tor statt eines Spiegels.';$('sunny').textContent='Sonne, Monde und Tunnelwände ruhen im Verbund.';$('lanes').textContent='';$('brief').textContent='Verbund'}
  document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx));
@@ -170,6 +170,15 @@ function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.
 $('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
  if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
   if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
+// „Der Sonne hinterher“: stellt alles ein, was das Spiel braucht, und taucht ein. Vorher gemerkt unter „↶ Vorheriges“.
+$('sunGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
+ if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;
+ if(solid.parts){S.dock='';buildSolid()}if(Shut.any())Shut.all(false);
+ if(!solid.info?.mirrors){Object.assign(S,{fam:'johnson',idx:14});famUI();buildSolid();toast('Dieser Körper hat kein Sonnenrätsel, darum J15.')}
+ $('straight').click();S.wall=0;$('wall').value=0;
+ help=true;$('help').checked=true;try{localStorage.setItem(STORE+'-hilfe','1')}catch(e){}
+ if(!play){$('play').checked=true;$('play').onchange({target:$('play')})}
+ showPanel('');plunge()};
 const ambUI=()=>{$('ambl').disabled=!!S.ambosc;$('ambosc').checked=!!S.ambosc};
 $('ambosc').onchange=e=>{S.ambosc=e.target.checked?1:0;ambUI();dirty=true};ambUI();
 $('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};

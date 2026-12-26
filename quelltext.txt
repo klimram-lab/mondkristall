@@ -141,7 +141,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <div id="toast"></div><div id="err" hidden></div>
 
 <section class="panel" id="pBody" hidden>
- <div class="step" id="dockRow2" hidden><button id="dockOff2">Anbauten abnehmen</button></div>
+ <div class="step"><button id="chainGo">Kristalle andocken</button><button id="dockOff2" hidden>Anbauten abnehmen</button></div>
  <label class="row">Kristallfarbe<select id="paint"></select><output></output></label>
  <div id="paintWho" hidden><label class="row">für<select id="paintPart"></select><output></output></label></div>
  <div class="step"><button id="paintPrev">‹ Farbe</button><button id="paintNext">Farbe ›</button></div>
@@ -156,11 +156,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </section>
 
 <section class="panel" id="pGame" hidden>
- <div class="duo"><button id="pickGo">Alle Facetten</button><button id="chainGo">Kristalle andocken</button></div>
- <div class="step" id="dockRow1" hidden><button id="dockOff1">Anbauten abnehmen</button></div>
+ <div class="duo"><button id="pickGo">Alle Facetten</button><button id="sunGo">Der Sonne hinterher</button></div>
  <h4>Der Stein</h4>
  <div class="chips"><label><input type="checkbox" id="shutMode"> Flächen antippen</label><label><input type="checkbox" id="shutInfo"> Räume ablesen</label></div>
- <label class="row">Zugedeckt<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
+ <label class="row">Zugedeckte Flächen<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
  <h4>Zuschalten</h4>
  <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Nabelschnur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
  <h4>Tunnel und Kurven</h4>
@@ -263,7 +262,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Alle Facetten“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
- <li>„Kristalle andocken“ (Reiter Spiel): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund mit in die normale Ansicht, mit allen Lichtern, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper und Spiel.</li>
+ <li>„Kristalle andocken“ (Reiter Körper): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund mit in die normale Ansicht, mit allen Lichtern, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper und Spiel.</li>
  <li>„Flächen antippen“ (Reiter Spiel): Eine angetippte Fläche wird zugedeckt oder wieder zum Spiegel, draußen wie im Flug. Die rote Nabelschnur führt zum Ausgangspunkt zurück.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
@@ -3143,7 +3142,7 @@ C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.
  if(M){gl.uniform3fv(U('uMoonP'),M.p);gl.uniform1f(U('uMoonR'),M.r);gl.uniformMatrix3fv(U('uMoonM'),false,M.m)}
  gl.uniform1f(U('uPix'),2*tans()[1]/cv.height*.8);gl.uniform1f(U('uB'),.0045);gl.uniform1f(U('uBright'),.6);
  gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
-$('chainGo').onclick=()=>C.start();$('dockOff1').onclick=$('dockOff2').onclick=()=>C.clear();$('chainEnd').onclick=()=>C.stop();
+$('chainGo').onclick=()=>C.start();$('dockOff2').onclick=()=>C.clear();$('chainEnd').onclick=()=>C.stop();
 $('chainPick').onchange=e=>{const p=supply().find(x=>x.name===e.target.value);if(p)C.put(p)};
 $('flipPrev').onclick=()=>C.step1(-1);$('flipNext').onclick=()=>C.step1(1);$('chainTurn').onclick=()=>variant();$('chainDel').onclick=()=>C.undo();$('chainShuffle').onclick=()=>C.shuffle();
 addEventListener('keydown',e=>{if(!C.on||C.flying||Pick.on||e.target.closest('input,select,textarea'))return;
@@ -3193,7 +3192,7 @@ T.uniforms=p=>{const bits=new Uint32Array(8);for(const f of T.set)bits[f>>5]|=1<
  const a=new Float32Array(192);T.pts.forEach((q,i)=>a.set(q,i*3));gl.uniform3fv(p.u('uCord[0]'),a);gl.uniformMatrix3fv(p.u('uCordM'),false,F.M.flat());gl.uniform3fv(p.u('uCordO'),V3.add(F.o,mulM(F.M,V3.mul(F.u,.055))))};
 // ── Leise Anzeige, nur wenn man sie will: was dieser Stein an Räumen hergibt ──
 const key=r=>typeof r==='number'?String(r):r.dim?'e'+r.dim:'',label=k=>k[0]==='e'?'∞ '+['Gang','Ebene','Raum'][k[1]-1]:k;
-function say(){const bar=$('shutBar');bar.hidden=!(T.mode||T.info&&!solid.parts);$('shutTools').hidden=!T.mode;const box=$('shutList');box.hidden=!T.info||!!solid.parts||solid.f.length>62;
+function say(){const bar=$('shutBar');bar.hidden=!(T.mode||T.info&&!solid.parts);$('shutTools').hidden=!T.mode;$('wallcol').closest('label').hidden=!(T.mode||T.set.size);const box=$('shutList');box.hidden=!T.info||!!solid.parts||solid.f.length>62;
  if(box.hidden)return;
  if(!sizes){sizes={of:solid,list:Pick.sizes(solid.P)}}
  const open=new Set(solid.P.map((p,i)=>i).filter(i=>!T.set.has(i))),r=open.size?Pick.count(solid.P,open):1,now=key(r);
@@ -3407,7 +3406,7 @@ return api})();
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=Namen(solid.name);for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
+ $('name').textContent=Namen(solid.name);$('dockOff2').hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
  if(I){$('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I)}
  else{$('world').textContent=solid.parts.length+' Kristalle, an den Berührflächen ein Tor statt eines Spiegels.';$('sunny').textContent='Sonne, Monde und Tunnelwände ruhen im Verbund.';$('lanes').textContent='';$('brief').textContent='Verbund'}
  document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx));
@@ -3576,6 +3575,15 @@ function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.
 $('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
  if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
   if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
+// „Der Sonne hinterher“: stellt alles ein, was das Spiel braucht, und taucht ein. Vorher gemerkt unter „↶ Vorheriges“.
+$('sunGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
+ if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;
+ if(solid.parts){S.dock='';buildSolid()}if(Shut.any())Shut.all(false);
+ if(!solid.info?.mirrors){Object.assign(S,{fam:'johnson',idx:14});famUI();buildSolid();toast('Dieser Körper hat kein Sonnenrätsel, darum J15.')}
+ $('straight').click();S.wall=0;$('wall').value=0;
+ help=true;$('help').checked=true;try{localStorage.setItem(STORE+'-hilfe','1')}catch(e){}
+ if(!play){$('play').checked=true;$('play').onchange({target:$('play')})}
+ showPanel('');plunge()};
 const ambUI=()=>{$('ambl').disabled=!!S.ambosc;$('ambosc').checked=!!S.ambosc};
 $('ambosc').onchange=e=>{S.ambosc=e.target.checked?1:0;ambUI();dirty=true};ambUI();
 $('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};

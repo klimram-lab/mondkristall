@@ -124,7 +124,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <div id="toast"></div><div id="err" hidden></div>
 
 <section class="panel" id="pBody" hidden>
- <div class="step" id="dockRow2" hidden><button id="dockOff2">Anbauten abnehmen</button></div>
+ <div class="step"><button id="chainGo">Kristalle andocken</button><button id="dockOff2" hidden>Anbauten abnehmen</button></div>
  <label class="row">Kristallfarbe<select id="paint"></select><output></output></label>
  <div id="paintWho" hidden><label class="row">für<select id="paintPart"></select><output></output></label></div>
  <div class="step"><button id="paintPrev">‹ Farbe</button><button id="paintNext">Farbe ›</button></div>
@@ -139,11 +139,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </section>
 
 <section class="panel" id="pGame" hidden>
- <div class="duo"><button id="pickGo">Alle Facetten</button><button id="chainGo">Kristalle andocken</button></div>
- <div class="step" id="dockRow1" hidden><button id="dockOff1">Anbauten abnehmen</button></div>
+ <div class="duo"><button id="pickGo">Alle Facetten</button><button id="sunGo">Der Sonne hinterher</button></div>
  <h4>Der Stein</h4>
  <div class="chips"><label><input type="checkbox" id="shutMode"> Flächen antippen</label><label><input type="checkbox" id="shutInfo"> Räume ablesen</label></div>
- <label class="row">Zugedeckt<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
+ <label class="row">Zugedeckte Flächen<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
  <h4>Zuschalten</h4>
  <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Nabelschnur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
  <h4>Tunnel und Kurven</h4>
@@ -246,7 +245,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Alle Facetten“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
- <li>„Kristalle andocken“ (Reiter Spiel): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund mit in die normale Ansicht, mit allen Lichtern, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper und Spiel.</li>
+ <li>„Kristalle andocken“ (Reiter Körper): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund mit in die normale Ansicht, mit allen Lichtern, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper und Spiel.</li>
  <li>„Flächen antippen“ (Reiter Spiel): Eine angetippte Fläche wird zugedeckt oder wieder zum Spiegel, draußen wie im Flug. Die rote Nabelschnur führt zum Ausgangspunkt zurück.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
