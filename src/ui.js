@@ -38,7 +38,7 @@ const GLIDE={min:40,stop:4,tau:6,smooth:.09,smoothOut:.04};
 let dragRest=[0,0],glide=[0,0],glideIn=false,trace=[],caught=false;
 function turn(dx,dy){
  if(flight){if(flight.leaving!=null)return;flight.steered=true;look(-dx*.005,dy*.005)}
- else{S.az-=dx*.006;S.eye=clamp(S.eye+dy*.008,.12,ceil()-.15);$('eye').value=S.eye;label('eye')}
+ else{S.az-=dx*.006;S.eye=clamp(S.eye+dy*.008,.12,camTop());$('eye').value=S.eye;label('eye')}
  dirty=true}
 const stopSwing=()=>{dragRest=[0,0];glide=[0,0];trace=[]};
 const coasting=()=>!!(dragRest[0]||dragRest[1]||glide[0]||glide[1]);
@@ -109,7 +109,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(Pick.on||Chain.flying)retu
  if(flight){e.shiftKey?throttle(0,s*.001):throttle(-s*.0009,0)}else{if(view>=0)leaveViews();zoom(Math.exp(d*.001))}},{passive:false});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Zoomen: Abstand zur Körperoberfläche skalieren, so kommt man sehr nah heran
-function zoom(k){const min=rad*.75;S.dist=clamp(min+(Math.max(S.dist-min,.02))*k,min,half()-.2);dirty=true}
+function zoom(k){const min=rad*.75;S.dist=clamp(min+(Math.max(S.dist-min,.02))*k,min,camHalf()-.2);dirty=true}
 
 // ── 5b: Regler ─────────────────────────────────────────────────────
 const de=(v,n)=>(+v).toFixed(n).replace('.',',');
@@ -120,18 +120,18 @@ const fromPos=(id,p)=>LOG[id][0]*Math.pow(LOG[id][1]/LOG[id][0],p/1000);
 const FRAMES=[...Array(51).keys()].concat([55,60,65,70,75,80,85,90,95,100],[110,120,130,140,150,160,170,180,190,200]);
 const PALS=['Spektrum','OKLCH','Turbo','Viridis','Inferno','Glühen','Druck','Pastell'];
 const frameIdx=v=>FRAMES.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(FRAMES[b]-v)?i:b,0);
-const FMT={ambl:v=>+v?(v>0?'heller ':'dunkler ')+Math.abs(v):'normal',see:v=>+v?v+' %':'aus',sky:v=>+v?v+' %':'aus',reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kanten':' Kante'),spiral:v=>+v?v+(v>1?' Arme':' Arm'):'aus',size:v=>de(v,2)+' m',eye:v=>de(v,2)+' m',frame:v=>v+' mm',led:v=>v<1?de(v,2)+' mm':v<100?de(v,1)+' mm':v<995?de(v/10,0)+' cm':de(v/1000,2)+' m',tint:v=>+v?(v>0?'warm ':'kalt ')+Math.abs(v):'neutral',bright:v=>de(v,1)+'×',glow:v=>v+' %',refl:v=>v+' %',
+const FMT={fhue:v=>+v?v+' %':'aus',ambl:v=>+v?(v>0?'heller ':'dunkler ')+Math.abs(v):'normal',see:v=>+v?v+' %':'aus',sky:v=>+v?v+' %':'aus',reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kanten':' Kante'),spiral:v=>+v?v+(v>1?' Arme':' Arm'):'aus',size:v=>de(v,2)+' m',eye:v=>de(v,2)+' m',frame:v=>v+' mm',led:v=>v<1?de(v,2)+' mm':v<100?de(v,1)+' mm':v<995?de(v/10,0)+' cm':de(v/1000,2)+' m',tint:v=>+v?(v>0?'warm ':'kalt ')+Math.abs(v):'neutral',bright:v=>de(v,1)+'×',glow:v=>v+' %',refl:v=>v+' %',
  bounce:v=>v,hue:v=>'',dash:v=>de(v,v<2?2:v<10?1:0)+' cm',pal:v=>PALS[v],fstr:v=>v+' %',fshift:v=>v,kick:v=>v+' %',drift:v=>+v?v:'aus',bpm:v=>+v?v+' /min':'ruhig',brake:v=>+v?v+' %':'aus',speed:v=>+v?de(v,2):'steht',trail:v=>+v?v+' %':'aus',room:v=>de(v,v<10?1:0)+' m',m:v=>v,n:v=>v,idx:v=>(+v+1)+' / '+FAM[S.fam].count,kx:v=>bendText(v),ky:v=>bendText(v),kz:v=>bendText(v),span:v=>v+' Zellen',oper:v=>v+' s',oamp:v=>v+' %',ohold:v=>+v?v+' %':'nur kurz'};
 function bendText(v){return +v?(v>0?'+':'−')+de(Math.abs(v)*BEND*180/Math.PI,1)+'°':'gerade'}
 function label(id){$(id+'V').textContent=FMT[id](S[id])}
 let rebuildTimer=0;const rebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(switchBody,90)};
 for(const id of Object.keys(FMT)){const el=$(id);if(id==='frame'){el.min=0;el.max=FRAMES.length-1}el.value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id];el.addEventListener('input',()=>{S[id]=id==='frame'?FRAMES[+el.value]:LOG[id]?fromPos(id,+el.value):+el.value;
- if(id==='m'||id==='n'){limitMN(id);rebuild()}else if(id==='idx'||id==='reach')rebuild();else if(id==='size'){if(!flight)leaveViews();rescale();S.dist=Math.min(Math.max(S.dist,rad*2.8),half()-.2);$('roomV2').textContent=roomInfo()}
+ if(id==='m'||id==='n'){limitMN(id);rebuild()}else if(id==='idx'||id==='reach')rebuild();else if(id==='size'){if(!flight)leaveViews();rescale();S.dist=Math.min(Math.max(S.dist,rad*2.8),camHalf()-.2);$('roomV2').textContent=roomInfo()}
  else if(id==='room')roomChanged();
  label(id);dirty=true})}
-function roomChanged(){if(!flight)leaveViews();Sound.roomW=S.room;Sound.sea=!!S.scene;Sound.apply();S.dist=Math.min(S.dist,half()-.2);
- const H=ceil()-.15;$('eye').max=H;S.eye=Math.min(S.eye,H);label('eye');if(solid)rescale();$('roomV2').textContent=roomInfo();$('rowRoom').hidden=!!S.scene;$('seaRows').hidden=!S.scene}
-const roomInfo=()=>{if(S.scene)return 'Im Freien: fast ohne Hall';const r=Sound.room();return `Höhe ${de(ceil(),1)} m · Nachhall ${de(r.rt,1)} s`+(typeof rad==='number'&&S.size/2>rad+.01?` · Körper auf ${de(rad*2,2)} m verkleinert`:'')};
+function roomChanged(){if(!flight)leaveViews();Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene<5;Sound.apply();if(solid)rescale();S.dist=Math.min(S.dist,camHalf()-.2);
+ const H=camTop();$('eye').max=H;S.eye=Math.min(S.eye,H);label('eye');$('roomV2').textContent=roomInfo();$('rowRoom').hidden=!!S.scene;}
+const roomInfo=()=>{if(S.scene&&S.scene<5)return 'Im Freien: fast ohne Hall';if(S.scene===5)return 'Weiter Tempel mit offener Decke';const r=Sound.room();return `Höhe ${de(ceil(),1)} m · Nachhall ${de(r.rt,1)} s`+(typeof rad==='number'&&S.size/2>rad+.01?` · Körper auf ${de(rad*2,2)} m verkleinert`:'')};
 function limitMN(changed){const max=FAM[S.fam].mn;
  while(Tnum(S.m,S.n)>max){if(changed==='n'&&S.m>1)S.m--;else if(S.n>0)S.n--;else S.m--}
  $('m').value=S.m;$('n').value=S.n;label('m');label('n')}
@@ -187,7 +187,7 @@ $('mark').onchange=e=>{S.mark=+e.target.value;dirty=true};
 const oscUI=()=>$('oscRows').hidden=!S.osc;
 $('osc').value=S.osc;oscUI();$('osc').onchange=e=>{S.osc=+e.target.value;oscU=0;oscUI();dirty=true};
 $('wall').onchange=e=>{S.wall=+e.target.value;dirty=true};
-$('col').onchange=e=>{S.col=+e.target.value;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;dirty=true};
+$('col').onchange=e=>{S.col=+e.target.value;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;dirty=true};
 $('rule').onchange=e=>{S.rule=+e.target.value;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;buildSolid();dirty=true};
 const waveUI=()=>{$('rowWave').hidden=$('rowWaveCv').hidden=!!S.dir;if(!S.dir)drawWave()};
 $('dir').onchange=e=>{S.dir=+e.target.value;waveUI();dirty=true};
@@ -237,10 +237,10 @@ const storePresets=()=>{try{localStorage.setItem(PKEY,JSON.stringify(presets))}c
 function syncUI(){
  for(const id of Object.keys(FMT)){$(id).value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id]}
  for(const id of['col','rule','dir','wave','amb','scene','ped','fmode','mark','wall','osc'])$(id).value=S[id];
- $('people').checked=S.people;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
- $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
+ Fx.sync();$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
+ $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
- oscUI();waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
+ oscUI();waveUI();famUI();for(const id of Object.keys(FMT))label(id);Mod.load()}
 function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */restore(JSON.parse(JSON.stringify(p)));syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 function presetUI(){const box=$('presets');box.textContent='';
@@ -268,7 +268,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -289,7 +289,8 @@ function cleanPreset(d){
  if(known<3)return null;
  o.S.dock=typeof d.S.dock==='string'&&d.S.dock.length<200&&/^[a-z]+:\d+:\d+:\d+(\|\d+(,\d+){5}(;\d+(,\d+){5}){0,2})$/.test(d.S.dock)?d.S.dock:'';
  o.S.shut=typeof d.S.shut==='string'&&d.S.shut.length<1400&&/^[^|<>]{1,200}\|\d{1,3}(,\d{1,3}){0,255}$/.test(d.S.shut)?d.S.shut:'';o.S.wallcol=d.S.wallcol===0?0:1;
- for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ o.S.mod=typeof d.S.mod==='string'&&d.S.mod.length<500&&/^([a-z]+,\d{1,3},\d{1,4},\d{1,4}(;|$)){0,24}$/.test(d.S.mod)?d.S.mod:'';
+ for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,63],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
@@ -326,8 +327,8 @@ $('aboutBtn').onclick=()=>{about.showModal();about.scrollTop=0;if(!source)fetch(
 $('aboutClose').onclick=()=>about.close();about.addEventListener('close',()=>showControls());about.onclick=e=>{if(e.target===about)about.close()};
 $('copySource').onclick=()=>navigator.clipboard?.writeText(source).then(()=>{$('copySource').textContent='Quelltext kopiert'},()=>{$('copySource').textContent='Kopieren ist hier gesperrt'});
 // ── 5e: Start ──────────────────────────────────────────────────────
-People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=S.col!==2&&S.col!==4;$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;$('ped').value=S.ped;$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
-$('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);
+People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;$('ped').value=S.ped;$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
+$('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);Mod.load();
 buildSolid();roomChanged();requestAnimationFrame(loop);showControls();
 // Preset aus dem Link übernehmen (nur unter eigener Adresse)
 function fromLink(){if(!HOSTED||!location.hash.includes('LK1.'))return;const r=decodePreset(decodeURIComponent(location.hash.slice(1)));history.replaceState(null,'',location.pathname);

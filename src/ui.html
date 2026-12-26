@@ -82,6 +82,16 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #shutBar[hidden],#shutList[hidden],#shutTools[hidden]{display:none}#shutList,#shutTools{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}#shutTools{pointer-events:auto}#shutTools button{font-size:12px;padding:6px 10px;opacity:.85}
 #shutList span{min-width:2em;text-align:center;padding:2px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.2);opacity:.6}#shutList span.now{opacity:1;background:#b4452f;border-color:#ffb08a;font-weight:700}
 .calm #shutList{opacity:.55}.menu #shutBar,.pick #shutBar{display:none}
+.word{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:var(--line);touch-action:none;-webkit-user-select:none;user-select:none;min-height:30px;display:flex;align-items:center}.word:focus-visible{outline:2px solid var(--acc)}
+.swing .word{color:var(--acc);text-decoration-color:var(--acc)}.dual{display:none;position:relative;height:28px}.swing>input[type=range]{display:none}.swing .dual{display:block}
+.dual input{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.dual input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:18px;height:18px;border-radius:50%;background:var(--acc);border:2px solid #1a100b}
+.dual input::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border-radius:50%;background:var(--acc);border:2px solid #1a100b}
+.dual:before{content:"";position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
+.dual u{position:absolute;top:12px;height:4px;background:rgba(232,167,101,.55)}.dual s{position:absolute;top:10px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;pointer-events:none}
+#vpop{position:fixed;z-index:30;width:80px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:rgba(22,14,10,.96);font-size:12px;text-align:center}#vpop[hidden]{display:none}
+#vpop .vt{position:relative;width:30px;height:128px;border-radius:15px;background:rgba(255,255,255,.12);overflow:hidden;touch-action:none;cursor:ns-resize}#vpop .vt i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}
+.chips.world label{padding:6px 9px}
 </style></head><body>
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
@@ -148,7 +158,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <section class="panel" id="pLight" hidden>
  <label class="row">Lichtstab<input type="range" id="led" min="0" max="1000" step="1"><output id="ledV"></output></label>
  <label class="row">Lichtfahnen<input type="range" id="trail" min="0" max="110" step="1"><output id="trailV"></output></label>
- <small>Lichtfahnen wirken im Tunnelflug.</small>
+ <small>Lichtfahnen wirken im Tunnelflug. Wort antippen und nach oben ziehen: Der Regler schwingt.</small>
+ <label class="row">Fahnenglut<input type="range" id="fhue" min="0" max="100" step="1"><output id="fhueV"></output></label>
  <label class="row">Helligkeit<input type="range" id="bright" min="0" max="1000" step="1"><output id="brightV"></output></label>
  <label class="row">Glühen<input type="range" id="glow" min="0" max="300" step="1"><output id="glowV"></output></label>
  <label class="row">Spiegelgüte<input type="range" id="refl" min="30" max="99" step="1"><output id="reflV"></output></label>
@@ -156,7 +167,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Welt im Glas<input type="range" id="sky" min="0" max="100" step="5"><output id="skyV"></output></label>
  <label class="row">Spiegelton<input type="range" id="tint" min="-100" max="100" step="5"><output id="tintV"></output></label>
  <label class="row">Spiegelungen<input type="range" id="bounce" min="4" max="48" step="1"><output id="bounceV"></output></label>
- <label class="row">Muster<select id="col"><option value="0">Weiß</option><option value="1">Eine Farbe</option><option value="2">Regenbogen</option><option value="3">Strichliert schwarz-weiß</option><option value="4">Strichliert schwarz-Regenbogen</option><option value="6">Strichliert weiß-Regenbogen</option><option value="7">Regenbogen-Regenbogen, gegenläufig</option><option value="5">Strichliert, ratternd</option></select><output></output></label>
+ <label class="row">Muster<select id="col"><option value="0">Weiß</option><option value="1">Eine Farbe</option><option value="2">Regenbogen</option><option value="3">Strichliert schwarz-weiß</option><option value="4">Strichliert schwarz-Regenbogen</option><option value="6">Strichliert weiß-Regenbogen</option><option value="7">Regenbogen-Regenbogen, gegenläufig</option><option value="5">Strichliert, ratternd</option><option value="8">Fibonacci-Folge, Farben im Goldenen Winkel</option></select><output></output></label>
  <label class="row" id="rowPal" hidden>Farbcharakter<input type="range" id="pal" min="0" max="7" step="1"><output id="palV"></output></label>
  <label class="row" id="rowHue" hidden>Farbton<input type="range" id="hue" min="0" max="1" step="0.01"><output id="hueV"></output></label>
  <div id="dashRows" hidden>
@@ -180,18 +191,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </section>
 
 <section class="panel" id="pRoom" hidden>
- <h4>Presets</h4>
- <div id="presets"></div>
- <div class="acts"><button id="save">Speichern</button><button id="sharePreset">Preset teilen</button><button id="pastePreset" aria-expanded="false" aria-controls="pasteBox">Preset einfügen</button></div>
- <div id="pasteBox" hidden><textarea id="pasteText" rows="3" aria-label="Preset-Text" aria-describedby="pasteInfo" placeholder="Hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></textarea>
-  <small id="pasteInfo" aria-live="polite"></small><button id="pasteGo" disabled>Laden</button></div>
- <textarea id="code" rows="3" readonly hidden aria-label="Text zum Kopieren"></textarea>
- <div class="acts"><button id="shareApp">App teilen</button><button id="aboutBtn">Über diese App</button><button id="reset">↻ Neustart</button></div>
  <h4>Welt</h4>
- <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option></select><output></output></label>
- <label class="row">Menschen<span><input type="checkbox" id="people" checked></span><output></output></label>
- <label class="row">Insekten<span><input type="checkbox" id="bugs"> Bienen, Hummeln, Wespen</span><output></output></label>
- <div id="seaRows" hidden><label class="row">Vögel/Fische<span><input type="checkbox" id="birds" checked></span><output></output></label></div>
+ <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
+ <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option></select><output></output></label>
+ <div class="chips world"><label><input type="checkbox" id="people" checked> Menschen</label><label><input type="checkbox" id="bugs"> Insekten</label><label><input type="checkbox" id="birds"> Vögel, Fische</label><label><input type="checkbox" data-fx="dragon"> Libellen</label><label><input type="checkbox" data-fx="petals"> Kirschblüten</label><label><input type="checkbox" data-fx="sparks"> Funken</label><label><input type="checkbox" data-fx="rain"> Regen</label><label><input type="checkbox" data-fx="bolt"> Blitze</label><label><input type="checkbox" data-fx="aurora"> Nordlicht</label></div>
  <label class="row">Sockel<select id="ped"><option value="-1">Passend zum Ort</option><option value="0">Klassisch, dunkel</option><option value="1">Nussholz</option><option value="2">Basaltsäulen</option><option value="3">Felsblock</option><option value="4">Steinstapel</option><option value="5">Sandhügel</option><option value="6">Lichtscheibe</option><option value="7">Ohne: liegt direkt auf</option><option value="8">Ohne: schwebt</option></select><output></output></label>
  <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="smaragd">Smaragdhimmel (hell, grün)</option><option value="gold">Goldener Mittag (hell, gelb)</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
  <label class="row">Helligkeit<input type="range" id="ambl" min="-100" max="100" step="5"><output id="amblV"></output></label>
@@ -205,7 +208,13 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Bach<input type="range" id="v_stream" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Brandung<input type="range" id="v_waves" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Regen<input type="range" id="v_rain" min="0" max="1.5" step="0.05"><output></output></label>
- <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
+ <h4>Presets</h4>
+ <div id="presets"></div>
+ <div class="acts"><button id="save">Speichern</button><button id="sharePreset">Preset teilen</button><button id="pastePreset" aria-expanded="false" aria-controls="pasteBox">Preset einfügen</button></div>
+ <div id="pasteBox" hidden><textarea id="pasteText" rows="3" aria-label="Preset-Text" aria-describedby="pasteInfo" placeholder="Hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></textarea>
+  <small id="pasteInfo" aria-live="polite"></small><button id="pasteGo" disabled>Laden</button></div>
+ <textarea id="code" rows="3" readonly hidden aria-label="Text zum Kopieren"></textarea>
+ <div class="acts"><button id="shareApp">App teilen</button><button id="aboutBtn">Über diese App</button><button id="reset">↻ Neustart</button></div>
 </section>
 
 

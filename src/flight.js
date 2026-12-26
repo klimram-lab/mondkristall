@@ -147,8 +147,11 @@ function clearTrail(){if(trail)for(const x of[trail.cur,trail.a,trail.b]){gl.del
 function trailTargets(){const w=cv.width,h=cv.height;if(!trail||trail.w!==w||trail.h!==h){const old=trail;trail={w,h,cur:target(w,h),a:target(w,h),b:target(w,h)};
   if(old){ // Größe geändert: Lichtfahnen mitnehmen
    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,old.b.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,trail.b.fb);gl.blitFramebuffer(0,0,old.w,old.h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.LINEAR);const now=trail;trail=old;clearTrail();trail=now}}return trail}
-function blendTrail(t){gl.bindFramebuffer(gl.FRAMEBUFFER,t.a.fb);gl.useProgram(PT);
+function blendTrail(t,c){gl.bindFramebuffer(gl.FRAMEBUFFER,t.a.fb);gl.useProgram(PT);
+ // Drehung seit dem letzten Bild: heutige Blickrichtung, ausgedrückt in der Kamera von vorhin
+ {const now=[c.r,c.u,c.f],was=t.was||now;t.was=now.map(v=>[...v]);const m=[];for(const a of now)for(const b of was)m.push(V3.dot(a,b));
+  gl.uniformMatrix3fv(PT.u('uRot'),false,m);gl.uniform2fv(PT.u('uTan'),tans())}
  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,t.cur.t);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,t.b.t);
- gl.uniform1i(PT.u('uCur'),3);gl.uniform1i(PT.u('uPrev'),4);gl.uniform1f(PT.u('uKeep'),S.trail<=97?Math.pow(S.trail/100,.45):.9864+(S.trail-97)/13*.0106);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.uniform1i(PT.u('uCur'),3);gl.uniform1i(PT.u('uPrev'),4);gl.uniform1f(PT.u('uTone'),S.fhue/100);gl.uniform1f(PT.u('uKeep'),S.trail<=97?Math.pow(S.trail/100,.45):.9864+(S.trail-97)/13*.0106);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,t.a.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,t.w,t.h,0,0,t.w,t.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
  [t.a,t.b]=[t.b,t.a];gl.bindFramebuffer(gl.FRAMEBUFFER,null)}

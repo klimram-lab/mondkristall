@@ -73,6 +73,11 @@ float edgeDist(vec3 q,int f,out int edge){vec4 h=tx(uFace,f*2+1);int e0=int(h.x)
 // Strichlierung. uRule 0: je halbe Kante ganze Perioden. Sonst: Bogenlänge entlang geschlossener
 // Wege über die Knoten. Die Spirale verschiebt die Phase um ganze Umläufe um die Hochachse.
 float dashOne(float ph,float w,vec3 seed){
+ if(uColMode==8){float x=ph*2.,n=floor(x),f=x-n,a=.38196601;
+   // Fibonacci-Wort: lange und kurze Striche, die sich nie wiederholen
+   float shortOne=floor((n+2.)*a)-floor((n+1.)*a),len=shortOne>.5?.26:.78;
+   float on=clamp(min(f-.08,.08+len-f)/max(w*2.,1e-5)+.5,0.,1.);
+   return mix(on,.55,clamp(w*2.5-.6,0.,1.));}
  if(uColMode==5){float cell=floor(ph*2.),step_=floor(uRattle+fract(cell*.37));
    float r=fract(sin(cell*12.9898+step_*78.233+dot(seed,vec3(3.1,5.7,9.2))*.13)*43758.5453);
    return mix(r*r*1.8,.6,clamp(w*2.-.5,0.,1.));}
@@ -86,6 +91,7 @@ vec3 strip(float ph,float w,vec3 seed,vec3 col,float hue){
   return mix(b*B,a,A);}
  float on=dashOne(ph-uFlow,w,seed);
  if(uColMode==6)return mix(col,vec3(1),on);
+ if(uColMode==8)return pal(fract(floor((ph-uFlow)*2.)*.61803399))*on;
  return col*on;}
 vec3 dashes(vec3 q,int edge,float fp){
  if(uColMode<3)return ledBase(q);
@@ -357,9 +363,20 @@ void main(){vec3 d=rayDir();gPart=uStartPart;vec3 c=tone(traceInner((uCam-uC)/uR
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
 const FS_TRAIL=`#version 300 es
-precision highp float; uniform sampler2D uCur,uPrev; uniform float uKeep; out vec4 o;
-void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec3 c=texelFetch(uCur,p,0).rgb,q=texelFetch(uPrev,p,0).rgb;
- float l=max(q.r,max(q.g,q.b));o=vec4(max(c,q*uKeep*smoothstep(.25,.7,l)-.0022),1);}`;
+precision highp float; uniform sampler2D uCur,uPrev; uniform float uKeep,uTone; uniform mat3 uRot; uniform vec2 uTan; out vec4 o;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy),e=textureSize(uPrev,0)-1;vec3 c=texelFetch(uCur,p,0).rgb,q=texelFetch(uPrev,p,0).rgb;
+ // weich nachziehen: die alte Spur mischt sich mit ihren Nachbarn, so entstehen keine Treppen
+ vec3 n=texelFetch(uPrev,min(p+ivec2(1,0),e),0).rgb+texelFetch(uPrev,max(p-ivec2(1,0),ivec2(0)),0).rgb+texelFetch(uPrev,min(p+ivec2(0,1),e),0).rgb+texelFetch(uPrev,max(p-ivec2(0,1),ivec2(0)),0).rgb;
+ q=mix(q,n*.25,.34);
+ // Schwenk zwischen zwei Bildern: die Lücke wird mit dem neuen Bild entlang des Weges gefüllt
+ {vec2 size=vec2(e+1),s=gl_FragCoord.xy/size*2.-1.;vec3 was=uRot*vec3(s*uTan,1.);
+  if(was.z>.1){vec2 m=(s-was.xy/(was.z*uTan))*.5*size;float len=length(m);
+   if(len>1.5&&len<160.){int N=int(min(len/1.5,12.));for(int k=1;k<=N;k++){float f=float(k)/float(N+1);vec2 at=gl_FragCoord.xy+m*f;
+     if(all(greaterThan(at,vec2(0)))&&all(lessThan(at,size))){vec3 h=texelFetch(uCur,ivec2(at),0).rgb;if(max(h.r,max(h.g,h.b))>.3)c=max(c,h*mix(1.,uKeep,f));}}}}}
+ float l=max(q.r,max(q.g,q.b));
+ // Fahnenglut: je älter, desto mehr von Gold nach Rot
+ vec3 k=mix(vec3(1),vec3(1.,.94,.86),uTone);
+ o=vec4(max(c,q*uKeep*k*smoothstep(.20,.62,l)-.0022),1);}`;
 
 // ── 2f: Masterfilter mit Rückkopplung (Prinzip klassischer Musik-Visualizer) ──
 // 1 Lichttunnel, 2 Spiralnebel, 3 Interferenz, 4 Ölfilm, 5 Neonzeichnung, 6 Kaleidoskop, 7 Glutwind,

@@ -7,7 +7,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',shut:'',wallcol:1,ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',mod:'',fx:0,fhue:0,shut:'',wallcol:1,ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -19,9 +19,14 @@ const GAME3={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":6,"see":100,"sky":100,"bugs":
 const GAME1={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":0,"see":25,"sky":0,"bugs":1,"oper":38,"oamp":250,"ohold":35,"mark":0,"wall":0,"span":49,"fam":"prisma","idx":2,"m":1,"n":4,"size":10,"frame":0,"led":10.825,"bright":120,"glow":0,"refl":82,"az":10.584,"dist":19.491,"eye":0.12,"pitch":-0.0315,"col":3,"hue":0.43,"dash":41.667,"rule":2,"reach":1,"spiral":0,"speed":0,"dir":1,"trail":50,"pal":1,"fmode":11,"fstr":24,"fshift":24,"kick":31,"drift":34,"bpm":60,"brake":51,"room":44.169,"amb":"abend","scene":1,"ped":7,"birds":true,"people":true,"bounce":27,"wave":5,"tint":0},"vol":{"birds":0.35,"stream":0,"waves":0.4,"rain":0.25},"hall":1.05};
 const S={...FACTORY.S};
 const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
-// Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund
-const half=()=>S.scene?[0,30,14,14,16][S.scene]:S.room/2;
-const ceil=()=>S.scene?14:roomHeight(S.room);
+// Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund, 5 Felsentempel
+// roomNeed: ein angedocktes Gebilde macht die Galerie so weit und hoch, wie es sie braucht
+let roomNeed=[0,0];
+const half=()=>S.scene?[0,30,14,14,16,27][S.scene]:Math.max(S.room/2,roomNeed[0]);
+const ceil=()=>S.scene?(S.scene===5?23:14):Math.max(roomHeight(S.room),roomNeed[1]);
+// so weit darf man selbst hinaus und hinauf
+const camHalf=()=>S.scene?[0,90,20,14,40,17.6][S.scene]:half();
+const camTop=()=>S.scene?[0,45,30,13.7,13.8,21][S.scene]:ceil()-.15;
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
 const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
@@ -34,7 +39,7 @@ setInterval(()=>{try{localStorage.setItem(STORE,JSON.stringify(snapshot()))}catc
 Object.assign(Sound.vol,FACTORY.vol);Sound.hall=FACTORY.hall;
 try{restore(JSON.parse(localStorage.getItem(STORE)))}catch(e){}
 restore(window.claude?.hot?.data);
-Sound.roomW=S.room;Sound.sea=!!S.scene;
+Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene<5;
 let solid,rad,center,meshCount,dirty=true,osc=0,flow=0,rattle=0;
 const cv=$('cv');
 const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
@@ -104,13 +109,14 @@ function buildSolid(){
  leaveViews();place();updateInfo();Shut.build();if(Pick.on)Pick.reset();if(Chain.on)Chain.reset();dirty=true}
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
-const pedType=()=>S.ped<0||S.ped>8?[1,4,3,2,5][S.scene]:S.ped;
+const pedType=()=>S.ped<0||S.ped>8?[1,4,3,2,5,3][S.scene]:S.ped;
 function place(){
  // in kleinen Räumen wird der Körper automatisch verkleinert
- rad=Math.min(S.size/2,S.scene?9:S.room/2*.55,(ceil()-.45)/2);
- if(solid.parts)rad*=Math.min(1,1.45/Math.max(...solid.v.map(V3.len)));
+ roomNeed=[0,0];rad=Math.min(S.size/2,S.scene?9:S.room/2*.55,(ceil()-.45)/2);
  const low=Math.min(...solid.v.map(p=>p[1])),high=Math.max(...solid.v.map(p=>p[1]));
- solid.low=low;solid.high=high;center=[0,PEDH[pedType()]-low*rad,0];dirty=true}
+ solid.low=low;solid.high=high;
+ if(solid.parts){rad=Math.min(rad,13/(high-low));const ext=Math.max(...solid.v.map(V3.len));if(!S.scene)roomNeed=[ext*rad*2.6+2,PEDH[pedType()]+(high-low)*rad+1]}
+ center=[0,PEDH[pedType()]-low*rad,0];dirty=true}
 
 // ── 4c: Kamera (frei gehen; Ansichten und Flug: flight.js) ─────────
 function orbitCamera(){
@@ -118,7 +124,8 @@ function orbitCamera(){
  // nicht in den Körper hineingehen
  for(let k=0;k<200;k++){const q=V3.mul(V3.sub(pos,center),1/rad);const m=Math.min(...partsOf().map(L=>Math.max(...L.map(p=>V3.dot(p.n,q)-p.d))));
   if(m*rad>.07)break;const l=Math.hypot(pos[0],pos[2])||1;pos=[pos[0]*(1+.05/l),pos[1],pos[2]*(1+.05/l)]}
- const w=half()-.15;pos[1]=Math.min(pos[1],ceil()-.12);pos=[Math.max(-w,Math.min(w,pos[0])),pos[1],Math.max(-w,Math.min(w,pos[2]))];
+ const w=camHalf()-.15;pos[1]=Math.min(pos[1],camTop()+.03);
+ if(S.scene===5){const l=Math.hypot(pos[0],pos[2]);if(l>w)pos=[pos[0]*w/l,pos[1],pos[2]*w/l]}pos=[Math.max(-w,Math.min(w,pos[0])),pos[1],Math.max(-w,Math.min(w,pos[2]))];
  const to=V3.sub(center,pos),yaw=Math.atan2(to[0],to[2]),
   pit=Math.max(-1.45,Math.min(1.45,Math.atan2(to[1],Math.hypot(to[0],to[2]))+S.pitch));
  const fw=[Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)];
@@ -277,17 +284,17 @@ function swarm(c){if(!PS)PS=prog(VS_SWARM,FS_SWARM);gl.enable(gl.BLEND);gl.blend
 // an den anderen Orten läuft man sanft auf den Rand des begehbaren Platzes zu.
 function eyeOutside(c){const F=flight;if(!F)return c.pos;const w=V3.mul(V3.add(mulM(F.M,F.p),F.o),rad),
   L=S.scene===1||S.scene===4?4000:S.scene===2?15:S.scene===3?6:Math.max(1,half()-.6),soft=(x,l)=>l*Math.tanh(x/l);
- return[center[0]+soft(w[0],L),Math.max(.4,center[1]+soft(w[1],S.scene===0?Math.max(.5,ceil()-center[1]-.4):3)),center[2]+soft(w[2],L)]}
+ return[center[0]+soft(w[0],L),Math.max(.4,center[1]+soft(w[1],S.scene===0||S.scene===5?Math.max(.5,ceil()-center[1]-.4):3)),center[2]+soft(w[2],L)]}
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
  if((Chain.on||Pick.on)&&inside){gl.disable(gl.DEPTH_TEST);Chain.draw(c,true);return}
  if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
   common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),Pick.on?0:S.see/100*.85); /* nur von innen */gl.uniform3fv(PD.u('uEye'),eyeOutside(c));gl.uniform1f(PD.u('uPedR'),0);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
-  if(t)blendTrail(t);return}
+  if(t)blendTrail(t,c);return}
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.depthFunc(gl.ALWAYS);
  if(lite)roomLite(c);else{common(PR,c);inner(PR,c);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)}
- if(S.scene<3&&mood[4]<.99&&!open&&!Chain.on){ // Spiegelbild am Boden
+ if((S.scene<3||S.scene===5)&&mood[4]<.99&&!open&&!Chain.on){ // Spiegelbild am Boden
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_ALPHA,gl.ONE,gl.ZERO,gl.ONE);common(PX,c);inner(PX,c);gl.uniform1i(PX.u('uBounce'),Math.min(S.bounce,lite?2:5));gl.uniform1i(PX.u('uScn'),S.scene);gl.uniform1f(PX.u('uMir'),1);
   gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.drawArrays(gl.TRIANGLES,0,meshCount);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}
  gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
@@ -295,7 +302,8 @@ function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,n
  if(peopleOn()){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PP,c);
   const a=new Float32Array(24);People.list.forEach((p,i)=>a.set([p.x,p.z,p.ph,0],i*4));
   gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),People.list.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
- if(bugsOn()&&!open)swarm(c)}
+ if(bugsOn()&&!open)swarm(c);
+ if(!open)Fx.draw(c)}
 
 const peopleOn=()=>S.people&&half()>rad+1.3;
 const bugsOn=()=>S.bugs&&S.scene!==4&&mood[4]<.5;
@@ -345,7 +353,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);moonFrame(dt);const moving=Chain.flying||Pick.moving()||S.ambosc||Math.abs(glow-Math.pow(2,S.ambl/100))>.01||bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);Mod.step(dt);const moving=Mod.active()||Fx.on()&&!flight||Chain.flying||Pick.moving()||S.ambosc||Math.abs(glow-Math.pow(2,S.ambl/100))>.01||bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));

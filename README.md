@@ -39,6 +39,10 @@ Nicht unter MIT:
 
 Unter „Spiel“: „Flächen antippen“ deckt Flächen der gewohnten Ansicht zu oder wieder auf (farbig oder dunkel), „Räume ablesen“ zeigt leise, wie viele Spiegelräume der Körper hergibt, die rote Nabelschnur führt im Flug zum Ausgangspunkt. Zugedecktes wird mit Presets gespeichert.
 
+## Orte, Luft und schwingende Regler
+
+Neuer Ort „Felsentempel“. Unter „Raum“ lassen sich Libellen, Kirschblüten, Funken, Regen, Blitze und Nordlicht zuschalten. Unter „Licht“ ein Wort antippen und nach oben ziehen: Der Regler schwingt mit weichem Zufall, die zwei Griffe stellen den Rahmen.
+
 ## Zusätzliche Spiele (Menü „Spiel“)
 
 - **Spiegel öffnen:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; die Liste zeigt alle Raumzahlen des Körpers zum Abhaken. Mit Rundflug und Fliegen geht es durch die Räume.
