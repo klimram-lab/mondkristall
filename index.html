@@ -446,6 +446,112 @@ function bodyInfo(s,grid){const P=s.P,rank=L=>{const e=[];for(const i of L){let 
  const lanes=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(V3.dot(P[i].n,P[j].n)>-.999999)continue;const a=s.f[i].length,b=s.f[j].length;if(Math.max(a,b)<4)continue;const open=shared(i,j);if(open>.02)lanes.push({sides:Math.max(a,b),other:Math.min(a,b),open})}
  return{doors:grid.size,mirrors:P.length-grid.size,reach,lanes}}
 if(typeof module!=='undefined')module.exports={bodyInfo,gridFaces,trails,V3,families,finalize,findFace,facePlane,Tnum};
+// ── Deutsche Fachnamen. Intern bleiben die englischen Namen, sie stecken in gespeicherten Presets. ──
+const Namen=(()=>{
+const EN=k=>DATA[k].map(s=>s.n);
+const PLAT=['Tetraeder','Würfel (Hexaeder)','Oktaeder','Dodekaeder','Ikosaeder'];
+const ARCH=['Tetraederstumpf','Hexaederstumpf','Oktaederstumpf','Dodekaederstumpf','Ikosaederstumpf','Kuboktaeder','Kuboktaederstumpf','Rhombenkuboktaeder','Abgeschrägtes Hexaeder','Ikosidodekaeder','Ikosidodekaederstumpf','Rhombenikosidodekaeder','Abgeschrägtes Dodekaeder'];
+// duale Körper in derselben Reihenfolge wie die archimedischen
+const CAT=['Triakistetraeder','Triakisoktaeder','Tetrakishexaeder','Triakisikosaeder','Pentakisdodekaeder','Rhombendodekaeder','Disdyakisdodekaeder','Deltoidalikositetraeder','Pentagonikositetraeder','Rhombentriakontaeder','Disdyakistriakontaeder','Deltoidalhexekontaeder','Pentagonhexekontaeder'];
+const JOHNSON=`Quadratpyramide
+Fünfeckpyramide
+Dreieckskuppel
+Viereckskuppel
+Fünfeckskuppel
+Fünfecksrotunde
+Verlängerte Dreieckspyramide
+Verlängerte Quadratpyramide
+Verlängerte Fünfeckpyramide
+Verdreht verlängerte Quadratpyramide
+Verdreht verlängerte Fünfeckpyramide
+Dreiecksdoppelpyramide
+Fünfecksdoppelpyramide
+Verlängerte Dreiecksdoppelpyramide
+Verlängerte Quadratdoppelpyramide
+Verlängerte Fünfecksdoppelpyramide
+Verdreht verlängerte Quadratdoppelpyramide
+Verlängerte Dreieckskuppel
+Verlängerte Viereckskuppel
+Verlängerte Fünfeckskuppel
+Verlängerte Fünfecksrotunde
+Verdreht verlängerte Dreieckskuppel
+Verdreht verlängerte Viereckskuppel
+Verdreht verlängerte Fünfeckskuppel
+Verdreht verlängerte Fünfecksrotunde
+Verdrehtes Doppelkeildach (Gyrobifastigium)
+Dreiecks-Orthodoppelkuppel
+Quadrat-Orthodoppelkuppel
+Quadrat-Gyrodoppelkuppel
+Fünfecks-Orthodoppelkuppel
+Fünfecks-Gyrodoppelkuppel
+Fünfecks-Orthokuppelrotunde
+Fünfecks-Gyrokuppelrotunde
+Fünfecks-Orthodoppelrotunde
+Verlängerte Dreiecks-Orthodoppelkuppel
+Verlängerte Dreiecks-Gyrodoppelkuppel
+Verlängerte Quadrat-Gyrodoppelkuppel (Pseudorhombenkuboktaeder)
+Verlängerte Fünfecks-Orthodoppelkuppel
+Verlängerte Fünfecks-Gyrodoppelkuppel
+Verlängerte Fünfecks-Orthokuppelrotunde
+Verlängerte Fünfecks-Gyrokuppelrotunde
+Verlängerte Fünfecks-Orthodoppelrotunde
+Verlängerte Fünfecks-Gyrodoppelrotunde
+Verdreht verlängerte Dreiecksdoppelkuppel
+Verdreht verlängerte Quadratdoppelkuppel
+Verdreht verlängerte Fünfecksdoppelkuppel
+Verdreht verlängerte Fünfeckskuppelrotunde
+Verdreht verlängerte Fünfecksdoppelrotunde
+Erweitertes Dreiecksprisma
+Zweifach erweitertes Dreiecksprisma
+Dreifach erweitertes Dreiecksprisma
+Erweitertes Fünfecksprisma
+Zweifach erweitertes Fünfecksprisma
+Erweitertes Sechsecksprisma
+Para-zweifach erweitertes Sechsecksprisma
+Meta-zweifach erweitertes Sechsecksprisma
+Dreifach erweitertes Sechsecksprisma
+Erweitertes Dodekaeder
+Para-zweifach erweitertes Dodekaeder
+Meta-zweifach erweitertes Dodekaeder
+Dreifach erweitertes Dodekaeder
+Meta-zweifach beschnittenes Ikosaeder
+Dreifach beschnittenes Ikosaeder
+Erweitertes dreifach beschnittenes Ikosaeder
+Erweiterter Tetraederstumpf
+Erweiterter Hexaederstumpf
+Zweifach erweiterter Hexaederstumpf
+Erweiterter Dodekaederstumpf
+Para-zweifach erweiterter Dodekaederstumpf
+Meta-zweifach erweiterter Dodekaederstumpf
+Dreifach erweiterter Dodekaederstumpf
+Verdrehtes Rhombenikosidodekaeder
+Para-zweifach verdrehtes Rhombenikosidodekaeder
+Meta-zweifach verdrehtes Rhombenikosidodekaeder
+Dreifach verdrehtes Rhombenikosidodekaeder
+Beschnittenes Rhombenikosidodekaeder
+Para-verdrehtes beschnittenes Rhombenikosidodekaeder
+Meta-verdrehtes beschnittenes Rhombenikosidodekaeder
+Zweifach verdrehtes beschnittenes Rhombenikosidodekaeder
+Para-zweifach beschnittenes Rhombenikosidodekaeder
+Meta-zweifach beschnittenes Rhombenikosidodekaeder
+Verdrehtes zweifach beschnittenes Rhombenikosidodekaeder
+Dreifach beschnittenes Rhombenikosidodekaeder
+Trigondodekaeder (abgeschrägtes Disphenoid)
+Abgeschrägtes Quadratantiprisma
+Sphenocorona
+Erweiterte Sphenocorona
+Sphenomegacorona
+Hebesphenomegacorona
+Disphenocingulum
+Bilunabirotunde
+Dreieckige Hebesphenorotunde`.split('\n');
+const map=new Map();
+EN('platonisch').forEach((n,i)=>map.set(n,PLAT[i]));
+EN('archimedisch').forEach((n,i)=>{map.set(n,ARCH[i]);map.set('Dual: '+n,CAT[i])});
+EN('johnson').forEach((n,i)=>map.set(n,`${JOHNSON[i]} (J${i+1})`));
+const one=n=>map.get(n)||n.replace(/^(\d+)-seitiges (Anti)?[Pp]risma$/,(m,k,a)=>`${k}-seitiges ${a?'Antiprisma':'Prisma'}`);
+// auch angedockte Gebilde „A + B“
+return n=>String(n).split(' + ').map(one).join(' + ')})();
 // ═══ BEREICH 2a: WELTEN (Orte, Licht, Luft) ════════════════════════
 // Je Ort wird ein eigenes, schlankes Programm übersetzt (uScene ist darin eine Konstante).
 // Rauschen kommt aus einer Textur: ein Texel enthält gleich alle vier Gitterecken.
@@ -2488,7 +2594,7 @@ function collect(){bodies=[];planes=[];
    if(k<0&&f.door<0){k=planes.length;planes.push({n:f.n,d:f.d,c:f.c,cut:all.some(v=>dot(f.n,v)>f.d+1e-3)})}
    return{n:f.n,d:f.d,c:f.c,ids:f.ids,door:f.door,plane:f.door<0?k:-1,src:f}})});
   bodies.forEach((B,i)=>{B.c=list[i].c;B.r=Math.min(...B.faces.map(f=>f.d-dot(f.n,B.c)));B.name=list[i].name});
- c0=list[0].c;title=list.map(B=>B.name).join(' + ');P.r0=bodies[0].r;P.at=0;P.travel=null;trail=[]}
+ c0=list[0].c;title=list.map(B=>Namen(B.name)).join(' + ');P.r0=bodies[0].r;P.at=0;P.travel=null;trail=[]}
 // Ein Spiegel, der mitten durch den Verbund schneidet, lässt die Spiegelbilder überlappen
 const rooms=set=>[...set].some(k=>planes[k].cut)?{cut:true}:count(planes,set);
 // .3 = schon gefunden, wieder zu
@@ -2497,7 +2603,7 @@ function marks(){Chain.marks(bodies.map(B=>B.faces.map(f=>f.plane<0?0:P.open.has
 const HUE=['#4f9dff','#ffa838','#ff5c8c','#59eb8c'];
 function crystals(){const box=$('pickBodies');box.hidden=!P.compound;if(!P.compound)return;
  box.replaceChildren(...bodies.map((B,i)=>{const e=document.createElement('span'),walls=B.faces.filter(f=>f.plane>=0),got=walls.filter(f=>P.seen.has(f.plane)).length;
-  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=B.name;e.style.borderColor=HUE[i];e.className=i===P.here()?'now':'';return e}))}
+  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=Namen(B.name);e.style.borderColor=HUE[i];e.className=i===P.here()?'now':'';return e}))}
 function buttons(){$('pickHelp').textContent=P.flight&&P.flight.round?'Ziehen: umsehen':'Halten: fliegen · Ziehen: umsehen · Tippen: Spiegel auf oder zu';
  $('pickMoon').setAttribute('aria-pressed',moonOn);$('pickTrail').setAttribute('aria-pressed',trailOn);crystals()}
 function sayWalls(){const n=planes.length,k=P.seen.size;
@@ -2684,12 +2790,12 @@ function variant(){const i=C.pick??C.list.length-1;if(i<1)return;const B=C.list[
 C.pick=null;
 const sides=()=>{if(C.pick){const[b,f]=C.list[C.pick].at;return C.list[b].faces[f].reg}return C.sel?C.list[C.sel[0]].faces[C.sel[1]].reg:0};
 // an die markierte Fläche anbauen oder die Art des gewählten Kristalls wechseln
-C.put=spec=>{if(C.pick){if(!replace(C.pick,spec,null)){msg(`${spec.name} passt hier nicht, ohne sich zu durchdringen.`);return false}upload();msg('');return true}
+C.put=spec=>{if(C.pick){if(!replace(C.pick,spec,null)){msg(`${Namen(spec.name)} passt hier nicht, ohne sich zu durchdringen.`);return false}upload();msg('');return true}
  if(!C.sel)return false;if(C.list.length>=4){msg('Mehr als vier werden es nicht.');return false}
  const[b,f]=C.sel,n=sides(),faces=body(spec.name,spec.v,spec.f).faces;
  for(let t=0;t<n;t++)for(let k=0;k<faces.length;k++){if(faces[k].reg!==n)continue;const B=dock(spec,b,f,k,t);if(!B)continue;
   C.list.push(B);link();C.pick=C.list.length-1;C.sel=null;upload();msg('');return true}
- msg(`${spec.name} passt hier nicht, ohne sich zu durchdringen.`);return false};
+ msg(`${Namen(spec.name)} passt hier nicht, ohne sich zu durchdringen.`);return false};
 C.step1=dir=>{const n=sides();if(!n)return;const cand=fits(n),len_=cand.length;
  let at=C.pick?cand.findIndex(p=>p.name===C.list[C.pick].name):dir>0?-1:0;
  for(let t=1;t<=len_;t++){const spec=cand[((at+dir*t)%len_+len_)%len_];if(C.put(spec))return}
@@ -2735,11 +2841,11 @@ function data(open){const fd=new Float32Array(512*2*4),ed=new Float32Array(1024*
 C.marks=open=>{data(open);dirty=true};
 let base=null;
 function msg(t){C.note=t;say()}
-function say(){const names=C.list.map(B=>B.name);$('chainName').textContent=names.join(' + ');
+function say(){const names=C.list.map(B=>Namen(B.name));$('chainName').textContent=names.join(' + ');
  const n=C.flying?0:sides();
  $('chainNote').textContent=C.note||(C.pick?`Kristall ${C.pick+1} gewählt: Pfeile wechseln die Art. Zum Anbauen eine freie Fläche an ihm antippen.`:C.sel?`Fläche gewählt (${n}-Eck): Pfeile oder Liste hängen einen Kristall an.`:'Fläche oder Kristall antippen. Ziehen: drehen');
  const pick=$('chainPick');$('chainFlip').hidden=!n;
- if(n){if(pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(p.name,p.name)))}
+ if(n){if(pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(Namen(p.name),p.name)))}
   pick.value=C.pick?C.list[C.pick].name:''}
  $('chainEdit').hidden=C.flying;$('chainDel').disabled=C.list.length<2}
 C.start=()=>{if(Pick.on){Pick.compound=false;Pick.stop()}leaveViews();showPanel('');outside=null;
@@ -2919,7 +3025,7 @@ P.sync=()=>{const n=solid?.parts?solid.parts.length:1;P.act=Math.min(P.act,n-1);
  if(n>1&&$('paintPart').options.length!==n)$('paintPart').replaceChildren(...Array.from({length:n},(_,i)=>new Option('Kristall '+(i+1),i)));
  if(n>1){[...$('paintPart').options].forEach((o,i)=>o.textContent=`${i+1}: ${C_name(i)}`);$('paintPart').value=P.act}
  $('paint').value=P.get(P.act)};
-const C_name=i=>solid.name.split(' + ')[i]||'';
+const C_name=i=>Namen(solid.name.split(' + ')[i]||'');
 $('paint').replaceChildren(...NAMES.map((n,i)=>new Option(n,i)));
 $('paint').onchange=e=>P.set(P.act,+e.target.value);
 $('paintPart').onchange=e=>{P.act=+e.target.value;P.sync()};
@@ -3060,7 +3166,7 @@ return api})();
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=solid.name;for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
+ $('name').textContent=Namen(solid.name);for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
  if(I){$('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I)}
  else{$('world').textContent=solid.parts.length+' Kristalle, an den Berührflächen ein Tor statt eines Spiegels.';$('sunny').textContent='Sonne, Monde und Tunnelwände ruhen im Verbund.';$('lanes').textContent='';$('brief').textContent='Verbund'}
  document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx));
@@ -3076,7 +3182,7 @@ function laneText(I){const n=I.lanes.length;if(!n)return'Rennbahn: keine, also a
 const brief=I=>`${REACHES[I.reach]} · ${I.mirrors?'☀ ja':'☀ nein'} · ${I.lanes.length||'keine'} ${I.lanes.length===1?'Bahn':'Bahnen'}`;
 // Vergleichsliste, erst beim Aufklappen gerechnet
 function fillAll(){const box=$('allRows');if(box.firstChild)return;for(const k in FAM){const f=FAM[k];if(f.mn)continue;const h=document.createElement('h4');h.textContent=f.label;box.append(h);
-  for(let i=0;i<f.count;i++){const s=finalize(f.make(i)),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('small');t.textContent=s.name;d.textContent=brief(bodyInfo(s,gridFaces(s)));b.append(t,d);b.dataset.at=k+i;
+  for(let i=0;i<f.count;i++){const s=finalize(f.make(i)),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('small');t.textContent=Namen(s.name);d.textContent=brief(bodyInfo(s,gridFaces(s)));b.append(t,d);b.dataset.at=k+i;
    b.onclick=()=>{S.fam=k;S.idx=i;famUI();switchBody()};box.append(b)}}updateInfo()}
 
 // ── 5a: Gesten ─────────────────────────────────────────────────────
@@ -3264,7 +3370,7 @@ $('people').onchange=e=>{S.people=e.target.checked;dirty=true};
 $('sound').onchange=e=>e.target.checked?Sound.start():Sound.stop();
 
 $('reset').onclick=()=>restart('');
-try{const g=localStorage.getItem(STORE+'-grund');if(g){localStorage.removeItem(STORE+'-grund');setTimeout(()=>toast('Neu gestartet. Überlast bei: '+g),600)}}catch(e){}
+try{const g=localStorage.getItem(STORE+'-grund');if(g){localStorage.removeItem(STORE+'-grund');setTimeout(()=>toast('Neu gestartet. Überlast bei: '+Namen(g)),600)}}catch(e){}
 // Kreis und Mauszeiger verschwinden bei Ruhe
 let idleT=0;const active=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),2800)};
 ['pointermove','pointerdown','keydown','wheel'].forEach(k=>addEventListener(k,active,{passive:true,capture:true}));active();
@@ -3368,7 +3474,7 @@ function decodePreset(text){
  }catch(e){}
  return{error:'Darin steckt kein Mondkristall-Preset.'}}
 const optionText=(id,v)=>([...$(id).options].find(o=>o.value===String(v))?.textContent||'').replace(/ \(.*/,'');
-function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:f.make(d.S.idx).name,optionText('scene',d.S.scene),optionText('amb',d.S.amb),...d.S.dock?['mit Anbau']:[]].join(' · ')}
+function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:Namen(f.make(d.S.idx).name),optionText('scene',d.S.scene),optionText('amb',d.S.amb),...d.S.dock?['mit Anbau']:[]].join(' · ')}
 // Kopieren mit Ausweichfeld, falls der Browser die Zwischenablage sperrt
 function copyText(t,ok){const fallback=()=>{const a=$('code');a.hidden=false;a.value=t;a.focus();a.select();let done=false;try{done=document.execCommand('copy')}catch(e){}
   if(done){a.hidden=true;toast(ok)}else{a.scrollIntoView({block:'nearest'});toast('Bitte den markierten Text kopieren.')}};

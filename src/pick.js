@@ -57,7 +57,7 @@ function collect(){bodies=[];planes=[];
    if(k<0&&f.door<0){k=planes.length;planes.push({n:f.n,d:f.d,c:f.c,cut:all.some(v=>dot(f.n,v)>f.d+1e-3)})}
    return{n:f.n,d:f.d,c:f.c,ids:f.ids,door:f.door,plane:f.door<0?k:-1,src:f}})});
   bodies.forEach((B,i)=>{B.c=list[i].c;B.r=Math.min(...B.faces.map(f=>f.d-dot(f.n,B.c)));B.name=list[i].name});
- c0=list[0].c;title=list.map(B=>B.name).join(' + ');P.r0=bodies[0].r;P.at=0;P.travel=null;trail=[]}
+ c0=list[0].c;title=list.map(B=>Namen(B.name)).join(' + ');P.r0=bodies[0].r;P.at=0;P.travel=null;trail=[]}
 // Ein Spiegel, der mitten durch den Verbund schneidet, lässt die Spiegelbilder überlappen
 const rooms=set=>[...set].some(k=>planes[k].cut)?{cut:true}:count(planes,set);
 // .3 = schon gefunden, wieder zu
@@ -66,7 +66,7 @@ function marks(){Chain.marks(bodies.map(B=>B.faces.map(f=>f.plane<0?0:P.open.has
 const HUE=['#4f9dff','#ffa838','#ff5c8c','#59eb8c'];
 function crystals(){const box=$('pickBodies');box.hidden=!P.compound;if(!P.compound)return;
  box.replaceChildren(...bodies.map((B,i)=>{const e=document.createElement('span'),walls=B.faces.filter(f=>f.plane>=0),got=walls.filter(f=>P.seen.has(f.plane)).length;
-  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=B.name;e.style.borderColor=HUE[i];e.className=i===P.here()?'now':'';return e}))}
+  e.textContent=(i+1)+' · '+got+'/'+walls.length;e.title=Namen(B.name);e.style.borderColor=HUE[i];e.className=i===P.here()?'now':'';return e}))}
 function buttons(){$('pickHelp').textContent=P.flight&&P.flight.round?'Ziehen: umsehen':'Halten: fliegen · Ziehen: umsehen · Tippen: Spiegel auf oder zu';
  $('pickMoon').setAttribute('aria-pressed',moonOn);$('pickTrail').setAttribute('aria-pressed',trailOn);crystals()}
 function sayWalls(){const n=planes.length,k=P.seen.size;

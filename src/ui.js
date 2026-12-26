@@ -1,7 +1,7 @@
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=solid.name;for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
+ $('name').textContent=Namen(solid.name);for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
  if(I){$('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I)}
  else{$('world').textContent=solid.parts.length+' Kristalle, an den Berührflächen ein Tor statt eines Spiegels.';$('sunny').textContent='Sonne, Monde und Tunnelwände ruhen im Verbund.';$('lanes').textContent='';$('brief').textContent='Verbund'}
  document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx));
@@ -17,7 +17,7 @@ function laneText(I){const n=I.lanes.length;if(!n)return'Rennbahn: keine, also a
 const brief=I=>`${REACHES[I.reach]} · ${I.mirrors?'☀ ja':'☀ nein'} · ${I.lanes.length||'keine'} ${I.lanes.length===1?'Bahn':'Bahnen'}`;
 // Vergleichsliste, erst beim Aufklappen gerechnet
 function fillAll(){const box=$('allRows');if(box.firstChild)return;for(const k in FAM){const f=FAM[k];if(f.mn)continue;const h=document.createElement('h4');h.textContent=f.label;box.append(h);
-  for(let i=0;i<f.count;i++){const s=finalize(f.make(i)),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('small');t.textContent=s.name;d.textContent=brief(bodyInfo(s,gridFaces(s)));b.append(t,d);b.dataset.at=k+i;
+  for(let i=0;i<f.count;i++){const s=finalize(f.make(i)),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('small');t.textContent=Namen(s.name);d.textContent=brief(bodyInfo(s,gridFaces(s)));b.append(t,d);b.dataset.at=k+i;
    b.onclick=()=>{S.fam=k;S.idx=i;famUI();switchBody()};box.append(b)}}updateInfo()}
 
 // ── 5a: Gesten ─────────────────────────────────────────────────────
@@ -205,7 +205,7 @@ $('people').onchange=e=>{S.people=e.target.checked;dirty=true};
 $('sound').onchange=e=>e.target.checked?Sound.start():Sound.stop();
 
 $('reset').onclick=()=>restart('');
-try{const g=localStorage.getItem(STORE+'-grund');if(g){localStorage.removeItem(STORE+'-grund');setTimeout(()=>toast('Neu gestartet. Überlast bei: '+g),600)}}catch(e){}
+try{const g=localStorage.getItem(STORE+'-grund');if(g){localStorage.removeItem(STORE+'-grund');setTimeout(()=>toast('Neu gestartet. Überlast bei: '+Namen(g)),600)}}catch(e){}
 // Kreis und Mauszeiger verschwinden bei Ruhe
 let idleT=0;const active=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),2800)};
 ['pointermove','pointerdown','keydown','wheel'].forEach(k=>addEventListener(k,active,{passive:true,capture:true}));active();
@@ -309,7 +309,7 @@ function decodePreset(text){
  }catch(e){}
  return{error:'Darin steckt kein Mondkristall-Preset.'}}
 const optionText=(id,v)=>([...$(id).options].find(o=>o.value===String(v))?.textContent||'').replace(/ \(.*/,'');
-function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:f.make(d.S.idx).name,optionText('scene',d.S.scene),optionText('amb',d.S.amb),...d.S.dock?['mit Anbau']:[]].join(' · ')}
+function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:Namen(f.make(d.S.idx).name),optionText('scene',d.S.scene),optionText('amb',d.S.amb),...d.S.dock?['mit Anbau']:[]].join(' · ')}
 // Kopieren mit Ausweichfeld, falls der Browser die Zwischenablage sperrt
 function copyText(t,ok){const fallback=()=>{const a=$('code');a.hidden=false;a.value=t;a.focus();a.select();let done=false;try{done=document.execCommand('copy')}catch(e){}
   if(done){a.hidden=true;toast(ok)}else{a.scrollIntoView({block:'nearest'});toast('Bitte den markierten Text kopieren.')}};

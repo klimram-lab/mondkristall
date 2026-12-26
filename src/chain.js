@@ -69,12 +69,12 @@ function variant(){const i=C.pick??C.list.length-1;if(i<1)return;const B=C.list[
 C.pick=null;
 const sides=()=>{if(C.pick){const[b,f]=C.list[C.pick].at;return C.list[b].faces[f].reg}return C.sel?C.list[C.sel[0]].faces[C.sel[1]].reg:0};
 // an die markierte Fläche anbauen oder die Art des gewählten Kristalls wechseln
-C.put=spec=>{if(C.pick){if(!replace(C.pick,spec,null)){msg(`${spec.name} passt hier nicht, ohne sich zu durchdringen.`);return false}upload();msg('');return true}
+C.put=spec=>{if(C.pick){if(!replace(C.pick,spec,null)){msg(`${Namen(spec.name)} passt hier nicht, ohne sich zu durchdringen.`);return false}upload();msg('');return true}
  if(!C.sel)return false;if(C.list.length>=4){msg('Mehr als vier werden es nicht.');return false}
  const[b,f]=C.sel,n=sides(),faces=body(spec.name,spec.v,spec.f).faces;
  for(let t=0;t<n;t++)for(let k=0;k<faces.length;k++){if(faces[k].reg!==n)continue;const B=dock(spec,b,f,k,t);if(!B)continue;
   C.list.push(B);link();C.pick=C.list.length-1;C.sel=null;upload();msg('');return true}
- msg(`${spec.name} passt hier nicht, ohne sich zu durchdringen.`);return false};
+ msg(`${Namen(spec.name)} passt hier nicht, ohne sich zu durchdringen.`);return false};
 C.step1=dir=>{const n=sides();if(!n)return;const cand=fits(n),len_=cand.length;
  let at=C.pick?cand.findIndex(p=>p.name===C.list[C.pick].name):dir>0?-1:0;
  for(let t=1;t<=len_;t++){const spec=cand[((at+dir*t)%len_+len_)%len_];if(C.put(spec))return}
@@ -120,11 +120,11 @@ function data(open){const fd=new Float32Array(512*2*4),ed=new Float32Array(1024*
 C.marks=open=>{data(open);dirty=true};
 let base=null;
 function msg(t){C.note=t;say()}
-function say(){const names=C.list.map(B=>B.name);$('chainName').textContent=names.join(' + ');
+function say(){const names=C.list.map(B=>Namen(B.name));$('chainName').textContent=names.join(' + ');
  const n=C.flying?0:sides();
  $('chainNote').textContent=C.note||(C.pick?`Kristall ${C.pick+1} gewählt: Pfeile wechseln die Art. Zum Anbauen eine freie Fläche an ihm antippen.`:C.sel?`Fläche gewählt (${n}-Eck): Pfeile oder Liste hängen einen Kristall an.`:'Fläche oder Kristall antippen. Ziehen: drehen');
  const pick=$('chainPick');$('chainFlip').hidden=!n;
- if(n){if(pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(p.name,p.name)))}
+ if(n){if(pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(Namen(p.name),p.name)))}
   pick.value=C.pick?C.list[C.pick].name:''}
  $('chainEdit').hidden=C.flying;$('chainDel').disabled=C.list.length<2}
 C.start=()=>{if(Pick.on){Pick.compound=false;Pick.stop()}leaveViews();showPanel('');outside=null;

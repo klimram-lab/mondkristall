@@ -12,7 +12,7 @@ P.sync=()=>{const n=solid?.parts?solid.parts.length:1;P.act=Math.min(P.act,n-1);
  if(n>1&&$('paintPart').options.length!==n)$('paintPart').replaceChildren(...Array.from({length:n},(_,i)=>new Option('Kristall '+(i+1),i)));
  if(n>1){[...$('paintPart').options].forEach((o,i)=>o.textContent=`${i+1}: ${C_name(i)}`);$('paintPart').value=P.act}
  $('paint').value=P.get(P.act)};
-const C_name=i=>solid.name.split(' + ')[i]||'';
+const C_name=i=>Namen(solid.name.split(' + ')[i]||'');
 $('paint').replaceChildren(...NAMES.map((n,i)=>new Option(n,i)));
 $('paint').onchange=e=>P.set(P.act,+e.target.value);
 $('paintPart').onchange=e=>{P.act=+e.target.value;P.sync()};
