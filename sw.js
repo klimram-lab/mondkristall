@@ -1,5 +1,5 @@
 // Macht die App installierbar und offline nutzbar. Tonaufnahmen werden erst beim Einschalten geladen und dann behalten.
-const PREFIX='mondkristall-',CACHE=PREFIX+'c46484823a',SOUND=PREFIX+'ton';
+const PREFIX='mondkristall-',CACHE=PREFIX+'c3ffc37f79',SOUND=PREFIX+'ton';
 const CORE=['./','reverb-worklet.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 // Nur eigene Speicher aufräumen: Andere Apps derselben Adresse bleiben unberührt
