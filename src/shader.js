@@ -469,8 +469,21 @@ vec3 droste(vec2 p,float V,float K,float h){
  c*=.62+.55*(ring/k);c+=vec3(.55,.70,.95)*seam*(.07+.16*h);
  return c*smoothstep(.0,.05,r);}
 vec3 softlight(vec3 a,vec3 b){return mix(2.*a*b+a*a*(1.-2.*b),sqrt(max(a,0.))*(2.*b-1.)+2.*a*(1.-b),step(.5,b));}
+// Figuren für den Spiralstich, als Abstand in Bildpunkten
+float kasten(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return abs(length(max(d,0.))+min(max(d.x,d.y),0.)-r);}
+float bogen(vec2 p,vec2 c,float r,float oben){vec2 d=p-c;return d.y*oben>=0.?abs(length(d)-r):min(length(d-vec2(r,0)),length(d+vec2(r,0)));}
+float figur(int k,vec2 p,float R){
+ if(k==0)return length(p);
+ if(k==1){float d=1e9;vec2 w=rot(length(p)/R*.7)*p;                                   // Triskele
+  for(int i=0;i<3;i++){vec2 q=rot(float(i)*2.0943951)*w;d=min(d,min(min(bogen(q,vec2(R*.50,0),R*.50,1.),bogen(q,vec2(R*.68,0),R*.32,-1.)),bogen(q,vec2(R*.56,0),R*.20,1.)));}
+  return d;}
+ if(k==2){vec2 q=rot(.7853982)*p;                                                        // endloser Knoten
+  return min(min(kasten(q,vec2(R,R*.33),R*.14),kasten(q,vec2(R*.33,R),R*.14)),kasten(q,vec2(R*.66),R*.14));}
+ if(k==3){float d=1e9;for(int i=0;i<3;i++){float a=float(i)*2.0943951+1.5707963;d=min(d,abs(length(p-R*.48*vec2(cos(a),sin(a)))-R*.72));}return d;}
+ if(k==4){vec2 c=vec2(R*.72,0);return abs(sqrt(length(p-c)*length(p+c))-R*.72);}
+ return length(p)*(1.+.30*cos(6.*atan(p.y,p.x)));}
 // „Sanft überblendet“: das Bild bleibt erkennbar, das Kaleidoskop liegt wie eine zweite Ebene darin
-vec3 layer(vec3 a,vec3 c){if(uBlend<.5)return c;
+vec3 layer(vec3 a,vec3 c){if(uBlend<.5||uBlend>1.5)return c;
  vec3 s=softlight(a,clamp(c*.9+.28,0.,1.));float l=mx(c);
  return scr(mix(a,s,.75),c*smoothstep(.12,.85,l)*.42);}
 vec3 look(int m,vec2 uv,vec3 a){
@@ -551,27 +564,38 @@ vec3 look(int m,vec2 uv,vec3 a){
   paper=mix(paper,paper*mix(vec3(1),spot,.75),K);
   float grain=vn(gl_FragCoord.xy*.55);ink+=.05*smoothstep(.62,.95,vn(gl_FragCoord.xy*.23)*grain*1.6);
   return mix(ink,paper*(.90+.16*grain),cut);}
- if(m==19){ // Punktstich: Punkte auf den Plätzen des Goldenen Winkels, ihre Größe ist das Licht
-  float cell=max(7.,uRes.y/(115.-65.*V));vec2 g=rot(uTime*.008)*(gl_FragCoord.xy-.5*uRes);
-  // Sonnenblumenordnung: Punkt n liegt bei Radius c*sqrt(n) und Winkel n*137,5 Grad.
-  // Die nächsten Nachbarn liegen um Fibonacci-Zahlen auseinander: so wird der nächste Punkt genau gefunden
-  float c=cell*.5642,rr=length(g),an=atan(g.y,g.x),tn=max(0.,rr*rr/(c*c)-.5),k=max(2.,floor(log(max(rr/c,1.)*3.6)/.4812+.5));
-  float F1=floor(pow(1.618034,k)/2.236068+.5),F2=floor(pow(1.618034,k+1.)/2.236068+.5);
-  float t1=6.2831853*(fract(F1*.3819660113+.5)-.5),t2=6.2831853*(fract(F2*.3819660113+.5)-.5),det=t1*F2-t2*F1;
-  float la=floor((an*F2-t2*tn)/det),lb=floor((t1*tn-an*F1)/det),bd=1e9;vec2 at=vec2(0);
-  for(int i=-1;i<=2;i++)for(int j=-1;j<=2;j++){float n=(la+float(i))*F1+(lb+float(j))*F2;if(n<0.)continue;
-   float turn=fract(floor(n/256.)*.78329889+mod(n,256.)*.3819660113)*6.2831853;
-   vec2 q=c*sqrt(n+.5)*vec2(cos(turn),sin(turn));float dd=dot(g-q,g-q);if(dd<bd){bd=dd;at=q;}}
-  vec2 suv=(rot(-uTime*.008)*at+.5*uRes)/uRes;vec3 s=textureLod(uImg,suv,max(0.,log2(cell)-1.)).rgb;
-  float l=dot(s,vec3(.3,.59,.11)),rad_=cell*.54*sqrt(clamp(l*1.35+.015,0.,1.))*(1.+.12*h);
+ if(m==19){ // Punktstich: Punkte auf den Plätzen des Goldenen Winkels, ihre Größe ist das Licht.
+  // Jeder Ring kreist in eigenem Tempo und Sinn, dazu verdreht sich das Ganze: die Spiralarme lösen sich und finden sich neu
+  float cell=max(7.,uRes.y/(115.-65.*V)),W=cell*4.5,c=cell*.5642;vec2 g=gl_FragCoord.xy-.5*uRes;float rg=length(g);
+  float j0=floor(rg/W),j1=fract(rg/W)<.5?j0-1.:j0+1.,bd=1e9,br=0.;vec2 at=vec2(0),rest=vec2(0);
+  for(int s_=0;s_<2;s_++){float ring=s_==0?j0:j1;if(ring<0.)continue;
+   float hr=hitAt((ring+.5)*W/uRes.y*1.6);
+   float phi=uTime*(.025+(.05+.75*K*K)*sin(ring*2.39996+.9))+K*.16*hr*(mod(ring,2.)*2.-1.);
+   float twist=(.15+1.6*K)*sin(uTime*(.09+.12*K))*(ring*.11);                       // Arme biegen sich
+   vec2 u=rot(-phi-twist)*g;float rr=rg,an=atan(u.y,u.x),tn=max(0.,rr*rr/(c*c)-.5),k=max(2.,floor(log(max(rr/c,1.)*3.6)/.4812+.5));
+   float F1=floor(pow(1.618034,k)/2.236068+.5),F2=floor(pow(1.618034,k+1.)/2.236068+.5);
+   float t1=6.2831853*(fract(F1*.3819660113+.5)-.5),t2=6.2831853*(fract(F2*.3819660113+.5)-.5),det=t1*F2-t2*F1;
+   float la=floor((an*F2-t2*tn)/det),lb=floor((t1*tn-an*F1)/det);
+   for(int i=-1;i<=2;i++)for(int j=-1;j<=2;j++){float n=(la+float(i))*F1+(lb+float(j))*F2;if(n<0.)continue;
+    float rn=c*sqrt(n+.5);if(floor(rn/W)!=ring)continue;
+    float turn=fract(floor(n/256.)*.78329889+mod(n,256.)*.3819660113)*6.2831853;
+    vec2 q=rot(phi+twist)*(rn*vec2(cos(turn),sin(turn)));float dd=dot(g-q,g-q);if(dd<bd){bd=dd;at=q;br=hr;}}}
+  vec2 suv=(at+.5*uRes)/uRes;vec3 s=textureLod(uImg,suv,max(0.,log2(cell)-1.)).rgb;
+  float l=dot(s,vec3(.3,.59,.11)),rad_=cell*.54*sqrt(clamp(l*1.35+.015,0.,1.))*(1.-.25*K+(.14+.75*K)*br);
   float dot_=smoothstep(rad_+.8,rad_-.8,sqrt(bd));
   vec3 ink=mix(vec3(.93,.86,.70),sat(s/max(mx(s),.05),1.1),.30+.65*K);
-  return mix(vec3(.020,.018,.028),ink*(.65+.45*l),dot_);}
- if(m==20){ // Spiralstich nach Claude Mellan: eine einzige Linie, deren Breite das Bild zeichnet
+  ink=hue(ink,K*br*.9*sin(floor(length(at)/W)*2.4));
+  return mix(vec3(.020,.018,.028),ink*(.65+.45*l+.35*K*br),dot_);}
+ if(m==20){ // Spiralstich nach Claude Mellan: eine Linie, deren Breite das Bild zeichnet.
+  // Die Spirale verwandelt sich: Dreischenkel (Triskele), endloser Knoten, drei verschlungene Ringe, Lemniskate, Rosette
   float pitch=max(6.,uRes.y/(95.-50.*V));vec2 g=gl_FragCoord.xy-.5*uRes;float rr=length(g),an=atan(g.y,g.x);
   float l=dot(textureLod(uImg,uv,1.).rgb,vec3(.3,.59,.11));
-  float w=rr/pitch-an/6.2831853-uTime*.05+(l-.5)*.22,d=abs(fract(w)-.5)*2.,aa=2./pitch;
-  float tone=clamp(pow(l,.9)*1.25+.02+.05*h,0.,.96),ln=smoothstep(tone+aa,tone-aa,d);
+  float ph=uTime*(.055+.13*K),x=smoothstep(.45,1.,fract(ph));int k0=int(mod(floor(ph),6.));
+  vec2 q=rot(uTime*(.03+.20*K*K))*g;float R=uRes.y*(.40+.06*K*h);
+  float F=mix(figur(k0,q,R),figur((k0+1)%6,q,R),x);
+  F+=K*pitch*1.6*sin(an*3.+rr/(pitch*5.)-uTime*1.3)*(.25+h);                         // Schmackes: die Linie schlägt Wellen
+  float w=F/pitch-an/6.2831853-uTime*(.05+.55*K)+(l-.5)*.22,d=abs(fract(w)-.5)*2.,aa=min(.6,fwidth(F/pitch)+1./pitch);
+  float tone=clamp(pow(l,.9)*1.25+.02+(.05+.22*K)*h,0.,.96),ln=smoothstep(tone+aa,tone-aa,d);
   vec3 ink=mix(vec3(.94,.87,.70),sat(a/max(mx(a),.05),1.),.20+.65*K);
   return mix(vec3(.024,.020,.030),ink*(.60+.45*tone),ln);}
  if(m==7){vec3 g=f*(.55+.5*K);vec3 c=min(a/max(1.-g*.78,.12),1.4);return scr(min(c,1.),g*g*.55);}
@@ -587,7 +611,10 @@ vec3 look(int m,vec2 uv,vec3 a){
  return a;}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec3 a=texture(uImg,uv).rgb,col=a;
  if(uMode>0){float x;int m=stage(x);vec3 f=look(m,uv,a);if(x>0.)f=mix(f,look(stage2(),uv,a),x);
-  col=mix(a,f,uStrength);}
+  col=mix(a,f,uStrength);
+  if(uBlend>1.5){ // Ebenenumkehr: die Linien des Kristalls, die den Effekt speisen, liegen vorne
+   vec3 um=textureLod(uImg,uv,3.).rgb;float vor=smoothstep(.07,.24,mx(a)-mx(um));
+   col=mix(col,min(a*1.15+.03,1.),vor);}}
  float mean=dot(textureLod(uImg,vec2(.5),uTop).rgb,vec3(.3,.59,.11));
  col*=1./(1.+uBrake*4.*max(0.,mean-.22));
  o=vec4(col,1);}`;
