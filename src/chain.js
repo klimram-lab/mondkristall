@@ -17,7 +17,7 @@ let pool=null;
 function supply(){if(pool)return pool;pool=[];
  for(const[fam,count]of[['platonisch',5],['archimedisch',13],['prisma',6],['antiprisma',6],['johnson',92]])
   for(let i=0;i<count;i++){const s=finalize(FAM[fam].make(i)),b=body(s.name,s.v,s.f),ns=new Set(b.faces.map(x=>x.reg).filter(Boolean));
-   if(ns.size&&s.f.length<=62)pool.push({name:s.name,v:s.v,f:s.f,ns,fam})}
+   if(ns.size&&s.f.length<=62)pool.push({name:s.name,v:s.v,f:s.f,ns,fam,i})}
  return pool}
 const fits=n=>supply().filter(p=>p.ns.has(n));
 // Überschneidung zweier konvexer Körper (trennende Achsen)
@@ -57,12 +57,28 @@ function variant(kind){const B=C.list[C.list.length-1];if(!B.at)return;const[b,f
  C.list.push(N||B);link();upload()}
 C.undo=()=>{if(C.list.length>1){C.list.pop();link();upload();msg('')}};
 C.shuffle=()=>{C.sel=null;const total=2+Math.floor(Math.random()*3);C.list.length=1;link();for(let i=0;i<30&&C.list.length<total;i++)attach(null);upload();msg('')};
+// Der Anbau als Text: Grundkörper | Familie,Nummer,an Körper,an Fläche,eigene Fläche,Drehung ; …
+const FAMS=['platonisch','archimedisch','prisma','antiprisma','johnson'],baseKey=()=>S.fam+':'+S.idx+':'+S.m+':'+S.n;
+const serialize=()=>C.list.length<2?'':baseKey()+'|'+C.list.slice(1).map(B=>[FAMS.indexOf(B.spec.fam),B.spec.i,...B.at,B.k,B.turn].join()).join(';');
+function assemble(base,code){C.list=[body(base.name,base.v,base.f)];const[key,rest]=(code||'').split('|');if(!rest||key!==baseKey())return false;
+ for(const e of rest.split(';').slice(0,3)){const[fn,i,b,f,k,turn]=e.split(',').map(Number),spec=supply().find(p=>p.fam===FAMS[fn]&&p.i===i);
+  if(!spec||!C.list[b]||!C.list[b].faces[f]?.reg||!body(spec.name,spec.v,spec.f).faces[k])break;const B=dock(spec,b,f,k,turn);if(!B)break;C.list.push(B);link()}
+ link();return C.list.length>1}
+// Für die normale Ansicht: alle Körper als ein Gebilde, Tore sind Flächen ohne Spiegel
+C.compound=(base,code)=>{if(!assemble(base,code))return null;recentre();
+ const s={name:C.list.map(B=>B.name).join(' + '),v:[],f:[],P:[],nb:[],part:[],parts:[],base};
+ C.list.forEach((B,bi)=>{const v0=s.v.length,f0=s.f.length;s.v.push(...B.v);const edges=new Map();
+  B.faces.forEach((face,i)=>face.ids.forEach((a,j)=>{const b=face.ids[(j+1)%face.ids.length];edges.set(a+','+b,f0+i)}));
+  B.faces.forEach(face=>{s.f.push(face.ids.map(i=>i+v0));s.P.push({n:face.n,d:face.d,c:face.c,door:face.door});s.part.push(bi);
+   s.nb.push(face.ids.map((a,j)=>edges.get(face.ids[(j+1)%face.ids.length]+','+a)??f0))});
+  s.parts.push({first:f0,count:B.faces.length})});
+ return s};
 // Daten für den Grafikchip: je Fläche Ebene und (Tor, erste Kante, Kantenzahl)
 let tf=null,te=null,ext=1,low=0;
 // die ganze Kette um die Mitte rücken
 function recentre(){const all=C.list.flatMap(B=>B.v),m=[0,1,2].map(i=>(Math.min(...all.map(v=>v[i]))+Math.max(...all.map(v=>v[i])))/2);
  for(const B of C.list){B.v=B.v.map(v=>sub(v,m));B.c=sub(B.c,m);for(const f of B.faces){f.c=sub(f.c,m);f.d-=dot(f.n,m)}}}
-function upload(){recentre();data();const all=C.list.flatMap(B=>B.v),span=Math.max(...all.map(len));ext=span;low=Math.min(...all.map(v=>v[1]));C.path=[];
+function upload(){recentre();data();S.dock=serialize();const all=C.list.flatMap(B=>B.v),span=Math.max(...all.map(len));ext=span;low=Math.min(...all.map(v=>v[1]));C.path=[];
  rad=base.rad*Math.min(1,1.9/span);center=[0,base.floor-low*rad,0];
  S.dist=Math.max(base.dist,Math.min(half()-.2,rad*(span*2.8+1)));C.flying=false;say();dirty=true}
 // open[b][i]: 1 = Spiegel (nur im Rätsel); ohne open spiegelt jede Wand
@@ -80,10 +96,12 @@ function say(){const names=C.list.map(B=>B.name);$('chainName').textContent=name
  if(n&&pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(p.name,p.name)))}
  $('chainEdit').hidden=C.flying;$('chainFly').textContent=C.flying?'Aufwachen':'Durchfliegen'}
 C.start=()=>{if(Pick.on){Pick.compound=false;Pick.stop()}leaveViews();showPanel('');outside=null;
- if(solid.f.length>62||!body(solid.name,solid.v,solid.f).faces.some(f=>f.reg)){S.fam='platonisch';S.idx=1;famUI();buildSolid()}
+ const bs=solid.base||solid;if(bs.f.length>62||!body(bs.name,bs.v,bs.f).faces.some(f=>f.reg)){S.fam='platonisch';S.idx=1;S.dock='';famUI();buildSolid()}
  C.on=true;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
-C.reset=()=>{place();base={rad,floor:center[1]+solid.low*rad,dist:base?base.dist:S.dist,az:base?base.az:S.az-.6};C.list=[body(solid.name,solid.v,solid.f)];C.sel=null;C.note='';link();upload()};
-C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}place();dirty=true};
+C.reset=()=>{if(solid.base)solid=solid.base;place();base={rad,floor:center[1]+solid.low*rad,dist:base?base.dist:S.dist,az:base?base.az:S.az-.6};assemble(solid,S.dock);C.sel=null;C.note='';link();upload()};
+C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}buildSolid();dirty=true};
+// Anbauten wieder abnehmen
+C.clear=()=>{S.dock='';if(C.on){C.list.length=1;C.sel=null;link();upload();msg('')}else{switchBody()}};
 // ── Flug: gerade aus; am Spiegel klappt Blick und Kurs um, am Tor geht es einfach weiter
 let F=null;
 function exit(b,p,d){const faces=C.list[b].faces;let t=1e9,face=null;
@@ -168,10 +186,10 @@ C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.
  if(M){gl.uniform3fv(U('uMoonP'),M.p);gl.uniform1f(U('uMoonR'),M.r);gl.uniformMatrix3fv(U('uMoonM'),false,M.m)}
  gl.uniform1f(U('uPix'),2*tans()[1]/cv.height*.8);gl.uniform1f(U('uB'),.0045);gl.uniform1f(U('uBright'),.6);
  gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
-$('chainGo').onclick=()=>C.start();$('chainEnd').onclick=()=>C.stop();$('chainAdd').onclick=()=>attach($('chainPick').hidden?null:$('chainPick').value||null);
+$('chainGo').onclick=()=>C.start();$('dockOff1').onclick=$('dockOff2').onclick=()=>C.clear();$('chainEnd').onclick=()=>C.stop();$('chainAdd').onclick=()=>attach($('chainPick').hidden?null:$('chainPick').value||null);
 $('chainPick').onchange=e=>{if(e.target.value)attach(e.target.value)};$('chainTurn').onclick=()=>variant('turn');$('chainUndo').onclick=()=>C.undo();
 $('chainPuzzle').onclick=()=>Pick.start(true);$('chainShuffle').onclick=()=>C.shuffle();$('chainFly').onclick=()=>C.fly();
 // Für das Rätsel mit einem einzelnen Körper: genau dieser, an seinem Platz
-C.single=()=>{C.list=[body(solid.name,solid.v,solid.f)];data()};
+C.single=()=>{const s=solid.base||solid;C.list=[body(s.name,s.v,s.f)];data()};
 C.attach=attach;C.variant=variant;C.supply=supply;C.state=()=>F;
 return C})();

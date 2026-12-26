@@ -9,7 +9,7 @@ let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
 let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
 const Moon={on:false,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
  veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
- start(F){Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
+ start(F){if(solid.parts){this.on=false;return}Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
  // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
  history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
   for(let i=n;i>=0;i--){q[i]={p:G.p,...this.body(G),g:this.shade(G.p)};fly(1/RATE,G)}
@@ -26,18 +26,18 @@ const Moon={on:false,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow
  // Aufhängepunkt des Fadens: knapp unter dem Mond, an den Wänden mitgespiegelt
  hook(p,u){let q=V3.sub(p,V3.mul(u,ORB*.8));for(let k=0;k<2;k++)for(const P of solid.P){const o=V3.dot(P.n,q)-P.d;if(o>0)q=V3.sub(q,V3.mul(P.n,2*o))}return q},
  // neuer Punkt des Weges; gerade und gleich schnell geflogene Stücke bleiben ein einziges Fadenstück
- note(p,u,t,corner){if(!this.pulling)return;const F=flight,q=this.hook(p,u),K=this.knots,w=V3.add(F.o,mulM(F.M,V3.sub(p,V3.mul(u,ORB*.8)))),b=F.sheet.id;
+ note(p,u,t,corner){if(!this.on||!this.pulling)return;const F=flight,q=this.hook(p,u),K=this.knots,w=V3.add(F.o,mulM(F.M,V3.sub(p,V3.mul(u,ORB*.8)))),b=F.sheet.id;
   if(!this.tip){K.push({q,t,w,b,cut:true});this.tip={q,t,w,b};this.mids=[];return}
   const a=K[K.length-1],span=t-a.t;
   if(span>1e-6&&this.mids.some(m=>V3.len(V3.sub(m.q,V3.add(a.q,V3.mul(V3.sub(q,a.q),(m.t-a.t)/span))))>.005))this.fix();
   this.tip={q,t,w,b};this.mids.push(this.tip);if(corner||this.mids.length>240)this.fix()},
  fix(){if(this.tip&&this.tip.t>this.knots[this.knots.length-1].t+1e-6){this.knots.push(this.tip);if(this.knots.length>KNOTS-2){this.knots.splice(0,1024);this.knots[0].cut=true;this.dirtyFrom=0}}this.mids=[]},
- pull(){this.pulling=this.lit=true;this.tip=null;dirty=true},
+ pull(){if(!this.on)return;this.pulling=this.lit=true;this.tip=null;dirty=true},
  // Vor dem Faden sind nur ferne Monde zu sehen; danach lichtet sich der Schleier bis zum nächsten Spiegel
- clear(F,dt){if(this.lit||F.age>30)this.veil=Math.max(-1,this.veil-dt*1.1)},
+ clear(F,dt){if(!this.on)return;if(this.lit||F.age>30)this.veil=Math.max(-1,this.veil-dt*1.1)},
  // Nach dem Sieg atmen die nächsten Monde
  call(){const F=flight;if(!F||!this.lit||!F.halt||F.leaving!=null)return 0;if(!F.done)return 0;const x=F.still-1.5;return x<0?0:Math.min(1,x/2)*(.5-.5*Math.cos(x*2.4))},
- after(F,dt){const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);
+ after(F,dt){if(!this.on)return;const a=this.prev,t0=this.t;this.t+=dt;this.pose(F,dt);
   // Wer schneller fliegt, bekommt schnelleres Licht, sonst überholte der Mond seine eigenen Spiegelbilder
   this.haste+=(Math.max(1,Math.abs(F.speed)*F.run/rad/CALM)-this.haste)*Math.min(1,dt*4);this.note(F.p,F.u,this.t,false);
   const last=Math.floor(this.t*RATE);for(let i=this.step+1;i<=last;i++){const k=dt?(i/RATE-t0)/dt:1;this.write(i,{...this.prev,p:lerp3(a.p,this.prev.p,k),g:a.g+(this.prev.g-a.g)*k})}
@@ -68,7 +68,7 @@ function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEa
 // ── Das unendliche Gitter ──
 // Die Gitterflächen (gridFaces in geo.js) lassen sich lückenlos auffalten, beim J15 sind es die vier Quadrate. Jede andere
 // Fläche kippt das ganze Gitter samt Stern. Jede solche Lage ist ein „Blatt“. Zurück ins vorige führt nur dieselbe Fläche.
-const gridOn=()=>!play?false:S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
+const gridOn=()=>!play||solid.parts?false:S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
 const isFlip=i=>!solid.grid.has(i);
 // Aufgefaltete Lage: Welt = M·Zelle + o. Beim Spiegeln ändert sich die Zelle, der Weg in der Welt bleibt gerade.
 const mulM=(M,x)=>[0,1,2].map(k=>M[0][k]*x[0]+M[1][k]*x[1]+M[2][k]*x[2]);
@@ -95,7 +95,8 @@ let help=true;try{help=localStorage.getItem(STORE+'-hilfe')!=='0'}catch(e){}
 let play=true;try{play=localStorage.getItem(STORE+'-spiel')!=='0'}catch(e){}
 let level=1;try{level=clampLevel(+localStorage.getItem(STORE+'-stufe'))}catch(e){}
 function clampLevel(x){return Math.max(1,Math.min(4,x|0))}
-function setGoal(F,c){let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
+function setGoal(F,c){if(solid.parts){F.goal=F.done=false;F.won=0;F.todo=[];F.aim=F.star=[1,0,0];return}
+ let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}
  if(span.length<3){a=V3.add(c.r,V3.add(V3.mul(c.u,.31),V3.mul(c.f,.17)));for(const e of span)a=V3.sub(a,V3.mul(e,V3.dot(a,e)))}
@@ -137,5 +138,5 @@ function stepOut(){const F=flight,back=V3.mul(F.f,-1);let r=F.r;
  S.dist=Math.min(half()-.2,rad*(tans()[0]<.4?3.6:2.2));S.eye=Math.min(ceil()-.15,center[1]+rad*.35);S.pitch=0;$('eye').value=S.eye;label('eye');depthNow=1;
  anim={type:'out',t:0,from,to:orbitCamera()};dirty=true}
 // Liegt ein Ort (in Metern) im Körper?
-const within=q=>{const p=V3.mul(V3.sub(q,center),1/rad);return solid.P.every(P=>V3.dot(P.n,p)<P.d-1e-4)};
+const within=q=>{const p=V3.mul(V3.sub(q,center),1/rad);return partsOf().some(L=>L.every(P=>V3.dot(P.n,p)<P.d-1e-4))};
 function comeBack(){outside=null;Moon.stop();dirty=true}

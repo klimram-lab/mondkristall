@@ -1,8 +1,9 @@
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
- $('name').textContent=solid.name;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
- $('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I);
+ $('name').textContent=solid.name;for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
+ if(I){$('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I)}
+ else{$('world').textContent=solid.parts.length+' Kristalle, an den Berührflächen ein Tor statt eines Spiegels.';$('sunny').textContent='Sonne, Monde und Tunnelwände ruhen im Verbund.';$('lanes').textContent='';$('brief').textContent='Verbund'}
  document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx))}
 // Aus den Zahlen von bodyInfo (geo.js) werden Sätze
 const SHAPE={3:'Dreieck',4:'Viereck',5:'Fünfeck',6:'Sechseck',7:'Siebeneck',8:'Achteck',10:'Zehneck',12:'Zwölfeck'},shape=n=>SHAPE[n]||n+'-Eck';
@@ -267,7 +268,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -286,7 +287,8 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ o.S.dock=typeof d.S.dock==='string'&&d.S.dock.length<200&&/^[a-z]+:\d+:\d+:\d+(\|\d+(,\d+){5}(;\d+(,\d+){5}){0,2})$/.test(d.S.dock)?d.S.dock:'';
+ for(const k of CODE_MORE){if(k==='dock')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
@@ -302,7 +304,7 @@ function decodePreset(text){
  }catch(e){}
  return{error:'Darin steckt kein Mondkristall-Preset.'}}
 const optionText=(id,v)=>([...$(id).options].find(o=>o.value===String(v))?.textContent||'').replace(/ \(.*/,'');
-function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:f.make(d.S.idx).name,optionText('scene',d.S.scene),optionText('amb',d.S.amb)].join(' · ')}
+function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d.S.n})`:f.make(d.S.idx).name,optionText('scene',d.S.scene),optionText('amb',d.S.amb),...d.S.dock?['mit Anbau']:[]].join(' · ')}
 // Kopieren mit Ausweichfeld, falls der Browser die Zwischenablage sperrt
 function copyText(t,ok){const fallback=()=>{const a=$('code');a.hidden=false;a.value=t;a.focus();a.select();let done=false;try{done=document.execCommand('copy')}catch(e){}
   if(done){a.hidden=true;toast(ok)}else{a.scrollIntoView({block:'nearest'});toast('Bitte den markierten Text kopieren.')}};

@@ -11,7 +11,7 @@ function viewCamera(i){const P=solid.P[i],n=P.n,fc=V3.add(center,V3.mul(P.c,rad)
  if(d<.06)return null;
  return{...basis(V3.add(fc,V3.mul(n,d)),V3.mul(n,-1),Math.abs(n[1])>.95?[0,0,1]:[0,1,0]),face:i,d,full:fr/Math.min(t[0],t[1])}}
 function listViews(){const g=new Map();
- solid.P.forEach((P,i)=>{const k=solid.f[i].length+'|'+P.d.toFixed(3),n=P.n;if(n[1]<-.75)return;
+ solid.P.forEach((P,i)=>{const k=solid.f[i].length+'|'+P.d.toFixed(3),n=P.n;if(n[1]<-.75||P.door>=0)return;
   // gut erreichbar: Blick möglichst waagrecht bis leicht von oben, zuerst vorne
   const c=viewCamera(i);if(!c)return;const az=Math.atan2(n[0],n[2]),score=Math.abs(n[1]-.15)*3+Math.abs(Math.atan2(Math.sin(az-S.az),Math.cos(az-S.az)))*.15-(c.d/(c.full*1.05))*2;
   const o=g.get(k);if(!o||score<o.score)g.set(k,{face:i,score,sides:solid.f[i].length,tunnel:hasOpposite(i),d:P.d})});
@@ -35,8 +35,8 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
  entryCam=c;anim={type:'dive',t:0,from:c,to:{...c,pos:V3.add(fc,V3.mul(n,.0015))}};
  $('ring').hidden=true;document.body.classList.add('diving');calm()}
 function enter(){const c=anim.to,P=solid.P[c.face];
- flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
- flight.cell=0;flight.lost=false;flight.tunnel=tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
+ flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,b:solid.parts?solid.part[c.face]:0,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
+ flight.cell=0;flight.lost=false;flight.tunnel=!solid.parts&&tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
  anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
 // Mitten im Flug den Körper wechseln: gleich im neuen weiterfliegen
 function plunge(){views=listViews();if(!views.length)return;view=0;const c=viewCamera(views[0].face);entryCam=c;anim={type:'dive',t:0,from:c,to:c};$('ring').hidden=true;document.body.classList.add('diving');enter()}
@@ -63,22 +63,23 @@ function brake(dt){const F=flight,k=Math.exp(-dt*3);F.speed*=k;F.spin=Math.abs(F
 function fly(dt,F=flight){
  if(F.spin){const w=F.spin*dt,r=F.r,u=F.u;F.r=V3.add(V3.mul(r,Math.cos(w)),V3.mul(u,Math.sin(w)));F.u=V3.add(V3.mul(u,Math.cos(w)),V3.mul(r,-Math.sin(w)))}
  let rest=Math.abs(F.speed)*F.run*dt/rad,sg=Math.sign(F.speed)||1;
- const T=S.wall&&F.tunnel,W=T&&wedge(T),Y=W&&S.wall===3?track(T):null;if(!Y)F.lost=false;
+ const T=S.wall&&!solid.parts&&F.tunnel,W=T&&wedge(T),Y=W&&S.wall===3?track(T):null;if(!Y)F.lost=false;
  if(Y&&!F.lost)rest*=pace3(F.cell);const whole=rest;
  for(let k=0;k<40&&rest>1e-9;k++){
   // Spiegel dieses Abteils: beim Ring fest, auf der Strecke je Fuge, abseits davon die Flächen selbst
   const odd=F.cell&1,M=!W||F.lost?null:Y?[jointAt(Y,F.cell+odd),jointAt(Y,F.cell+1-odd)]:W.planes,
-   faces=M?solid.P.map((P,i)=>i===T[0]?M[0]:i===T[1]?M[1]:P):solid.P;const v=V3.mul(F.h,sg);let t=1e9,h=null;
-  for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-.0004/rad-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
+   faces=solid.parts?partsOf()[F.b]:M?solid.P.map((P,i)=>i===T[0]?M[0]:i===T[1]?M[1]:P):solid.P;const v=V3.mul(F.h,sg);let t=1e9,h=null;
+  for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-(P.door>=0?0:.0004/rad)-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
-  F.p=V3.add(F.p,V3.mul(v,t));rest-=t;if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
+  F.p=V3.add(F.p,V3.mul(v,t));rest-=t;
+  if(h.door>=0){F.b=h.door;continue} // durchs Tor: nichts spiegeltif(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
   // der Flug spiegelt genau wie das Licht (siehe bounceDir im Shader)
   let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[K[0]*BEND,K[1]*BEND,K[2]*BEND]));
   const mir=M?M.indexOf(h):-1;
   if(Y){if(M&&mir<0)F.lost=true; // Wand berührt: Strecke verlassen
    // zurück: möglichst gerade durch das orange Tor
    else if(F.lost&&h===solid.P[T[(F.cell+1)&1]]&&Math.abs(V3.dot(v,h.n))>.9){F.lost=false;F.cell++}}if(V3.dot(v,h.n)-2*V3.dot(v,N)*V3.dot(N,h.n)>=-1e-4)N=h.n;
-  const m=x=>V3.sub(x,V3.mul(N,2*V3.dot(x,N)));F.r=m(F.r);F.u=m(F.u);F.f=m(F.f);F.h=V3.norm(m(F.h));const o0=F.o;foldAt(F,N,V3.dot(N,F.p));if(F===flight&&!M)cross(F,solid.P.indexOf(h),o0);if(mir>=0)F.cell+=(mir?1:-1)*(F.cell&1?-1:1)}
+  const m=x=>V3.sub(x,V3.mul(N,2*V3.dot(x,N)));F.r=m(F.r);F.u=m(F.u);F.f=m(F.f);F.h=V3.norm(m(F.h));const o0=F.o;foldAt(F,N,V3.dot(N,F.p));if(F===flight&&!M&&!solid.parts)cross(F,solid.P.indexOf(h),o0);if(mir>=0)F.cell+=(mir?1:-1)*(F.cell&1?-1:1)}
  F.f=V3.norm(F.f);F.r=V3.norm(V3.sub(F.r,V3.mul(F.f,V3.dot(F.r,F.f))));F.u=V3.norm(V3.sub(V3.sub(F.u,V3.mul(F.f,V3.dot(F.u,F.f))),V3.mul(F.r,V3.dot(F.u,F.r))))}
 // Weich anhalten und wieder losfliegen. Im offenen Spalt dreht der Flug anfangs sanft in den goldenen Winkel:
 // So schließt sich der Weg nie und webt immer neue Bahnen. Wer selbst lenkt, wird in Ruhe gelassen.

@@ -82,7 +82,7 @@ function say(){if(P.compound)return sayWalls();$('pickList').hidden=false;const 
  $('pickRound').hidden=!(typeof r==='number'&&r>1);$('pickRound').textContent=P.flight&&P.flight.round?'Rundflug beenden':'Rundflug';buttons()}
 P.reset=()=>{P.open=new Set();P.seen=new Set();P.flight=null;P.travel=null;collect();P.goals=P.compound?[]:sizes(planes.filter(q=>!q.cut));P.found=new Set((store[title]||[]).filter(k=>P.goals.includes(k)));marks();
  for(const id of['pickCube','pickTri','pickHex','pickPrev','pickNext'])$(id).hidden=P.compound;for(const id of['pickShuffle','pickBuild'])$(id).hidden=!P.compound;say();dirty=true};
-P.start=compound=>{if(Chain.on&&!compound)Chain.stop();leaveViews();showPanel('');outside=null;P.compound=!!compound;
+P.start=compound=>{if(!compound&&solid.parts){Chain.start();compound=true}if(Chain.on&&!compound)Chain.stop();leaveViews();showPanel('');outside=null;P.compound=!!compound;
  if(!compound&&solid.f.length>256){S.fam='platonisch';S.idx=1;famUI();buildSolid()}
  if(compound)$('chain').hidden=true;P.on=true;document.body.classList.add('pick');$('pick').hidden=false;if(!compound)place();P.reset()};
 // zurück zum Zusammenbauen

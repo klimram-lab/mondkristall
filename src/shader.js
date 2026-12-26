@@ -185,15 +185,19 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
 // Durchsicht: Wo der Strahl zum ersten Mal auf eine Wand trifft, liegt dahinter die Welt. Er merkt sich die Stelle,
 // der Aufrufer rechnet die Welt dort und legt sie nur in die Schwärze zwischen den Linien.
 uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
+// Angedockte Kristalle: je Teil ein Flächenbereich; wo zwei sich berühren, geht der Strahl ungespiegelt durchs Tor
+uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
+void enterPart(int f){for(int k=0;k<uParts;k++)if(f>=uPart[k].x&&f<uPart[k].x+uPart[k].y)gPart=k;}
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
  if(uGrid>0){lead=mix(DIM,1.,uSoft);thr*=lead;}
  int cell=uCell;bool gated=false;
  for(int b=0;b<uBounce;b++){
-  float pv=dot(p,v);float t=-pv+sqrt(max(pv*pv-dot(p,p)+1.0001,0.));
-  vec3 q=p+v*t;int f=walk(q,guess(q));vec4 pl;
+  float t;vec3 q;int f;vec4 pl;
+  if(uParts>0){t=1e9;f=uPart[gPart].x;for(int i=uPart[gPart].x;i<uPart[gPart].x+uPart[gPart].y;i++){vec4 h=tx(uFace,i*2);float den=dot(h.xyz,v);if(den>1e-6){float x=max((h.w-dot(h.xyz,p))/den,0.);if(x<t){t=x;f=i;}}}q=p+v*t;}
+  else{float pv=dot(p,v);t=-pv+sqrt(max(pv*pv-dot(p,p)+1.0001,0.));q=p+v*t;f=walk(q,guess(q));
   for(int k=0;k<12;k++){pl=tx(uFace,f*2);float den=dot(pl.xyz,v);if(den<=1e-7)break;
-   t=(pl.w-dot(pl.xyz,p))/den;q=p+v*t;int g=walk(q,f);if(g==f)break;f=g;}
+   t=(pl.w-dot(pl.xyz,p))/den;q=p+v*t;int g=walk(q,f);if(g==f)break;f=g;}}
   pl=tx(uFace,f*2);bool mir=false;
   vec4 M0=uM0,M1=uM1;if(uWall==3){M0=joint(cell+(cell&1));M1=joint(cell+1-(cell&1));}
   if(uWall>0){float d0=dot(M0.xyz,v),d1=dot(M1.xyz,v);
@@ -210,6 +214,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   float mk=uMark>0?tx(uFace,f*2+1).z:0.;
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
+  if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
   if(uGrid>0){
    // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
    if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);
@@ -276,7 +281,7 @@ void main(){
  float inFrame=smoothstep(uB+fp,uB-fp,e)*min(1.,uB/max(fp,1e-6))*(1.-uOpen);
  vec3 glass=vec3(0);
  if(inFrame<.999){float fr=.06+.94*pow(1.-abs(dot(v,n)),5.);
-   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len);
+   fr=mix(fr,.06,uOpen);if(uParts>0)enterPart(vF);glass=traceInner(vP,v,len);
    // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
    glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
@@ -323,13 +328,14 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
  else k=vec2(sin(f.x*7.+f.y*3.+uTime*.5),sin(f.y*8.-f.x*2.+uTime*.4))*.006;
  vec4 pl=tx(uFace,vF*2);vec3 v2=normalize(v+vec3(k.x,0,k.y));if(dot(v2,pl.xyz)>-.01)v2=v;
  int ed_;float e=max(edgeDist(vP,vF,ed_),0.),fr=.06+.94*pow(1.-abs(dot(v,pl.xyz)),5.),len=length(vP-cam);
+ if(uParts>0)enterPart(vF);
  vec3 c=traceInner(vP,v2,len)*(1.-fr)*smoothstep(uB-.004,uB+.004,e);
  o=vec4(tone(c*exp(-wp.y*.30)),1);}`;
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
 // Innen dieselbe Rechnung wie durchs Fenster (gleiche Durchlassfaktoren = kein Sprung)
 const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`uniform vec3 uEye; out vec4 o;
-void main(){vec3 d=rayDir();vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
+void main(){vec3 d=rayDir();gPart=uStartPart;vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
  // die Welt spiegelt nicht mit: Blick und Ort gehören zum aufgefalteten, geraden Weg
  if(gSee){float t;vec3 wd=normalize(uTurn*d);vec3 w=film(LITE?envLite(wd):roomColor(uEye,wd,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
  o=vec4(c,1);}`;

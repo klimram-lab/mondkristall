@@ -7,7 +7,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -76,12 +76,15 @@ function buildSolid(){
  if(solid)leaveViews(); // Ansicht noch mit dem alten Körper verlassen, der neue hat vielleicht weniger Flächen
  const f=FAM[S.fam];
  solid=finalize(f.mn?f.make(S.m,S.n):f.make(Math.min(S.idx,f.count-1)));
- solid.grid=gridFaces(solid);solid.info=bodyInfo(solid,solid.grid);ORB=Math.min(.06,.3*Math.min(...solid.P.map(p=>p.d)));
- const way=S.rule?trails(solid,S.rule,REACH[S.reach]):null;
+ // angedockte Kristalle: ein gemeinsames Gebilde; gehört der Anbau zu einem anderen Grundkörper, fällt er weg
+ if(S.dock){const made=Chain.compound(solid,S.dock);if(made)solid=made;else S.dock=''}
+ const C=solid.parts;
+ solid.grid=C?new Set():gridFaces(solid);solid.info=C?null:bodyInfo(solid,solid.grid);ORB=C?.05:Math.min(.06,.3*Math.min(...solid.P.map(p=>p.d)));
+ const way=S.rule&&!C?trails(solid,S.rule,REACH[S.reach]):null;
  const F=solid.f.length;let E=0;solid.f.forEach(x=>E+=x.length);
  const rows=n=>Math.max(1,Math.ceil(n/1024));
  const fd=new Float32Array(1024*rows(F*2)*4),ed=new Float32Array(1024*rows(E*5)*4),tri=[];
- let e=0;solid.f.forEach((face,i)=>{const P=solid.P[i];fd.set([...P.n,P.d,e,face.length,tunnelStrength(i),solid.grid.has(i)?1:0],i*8);
+ let e=0;solid.f.forEach((face,i)=>{const P=solid.P[i];fd.set([...P.n,P.d,e,face.length,C?0:tunnelStrength(i),C?(P.door>=0?-(P.door+1):0):solid.grid.has(i)?1:0],i*8);
   face.forEach((vi,j)=>{const a=solid.v[vi],b=solid.v[face[(j+1)%face.length]];
    const cone=V3.norm(V3.cross(a,b)),m=V3.norm(V3.cross(P.n,V3.sub(b,a)));
    const d=V3.sub(b,a),L=V3.len(d),t=V3.mul(d,2/(L*L));
@@ -89,10 +92,10 @@ function buildSolid(){
    if(way){const vj=face[(j+1)%face.length],ps=way.passes.get(way.key(vi,vj))||[],A=ps[0],B=ps[1],sg=p=>p.from===vi?p.half:-p.half;
      if(A)ed.set([A.mid,sg(A),B?B.mid:0,B?sg(B):0,A.hue,B?B.hue:0,B?1:0,0],e*20+12)}
    e++;
-   tri.push(...P.c,i,...a,i,...b,i)})});
+   if(!(P.door>=0))tri.push(...P.c,i,...a,i,...b,i)})});
  const G=64,gd=new Float32Array(G*6*G);
  for(let s=0;s<6;s++){let last=0;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const u=(x+.5)/G*2-1,w=(y+.5)/G*2-1,sg=s%2?-1:1;
-   const d=s<2?[sg,u,w]:s<4?[u,sg,w]:[u,w,sg];last=findFace(solid,d,last);gd[y*G*6+s*G+x]=last}}
+   const d=s<2?[sg,u,w]:s<4?[u,sg,w]:[u,w,sg];if(!C){last=findFace(solid,d,last);gd[y*G*6+s*G+x]=last}}}
  textures.forEach(t=>gl.deleteTexture(t));outside=null;Moon.stop();
  textures=[tex(0,1024,rows(F*2),gl.RGBA32F,gl.RGBA,fd),tex(1,1024,rows(E*5),gl.RGBA32F,gl.RGBA,ed),tex(2,G*6,G,gl.R32F,gl.RED,gd)];
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tri),gl.STATIC_DRAW);
@@ -105,6 +108,7 @@ const pedType=()=>S.ped<0||S.ped>8?[1,4,3,2,5][S.scene]:S.ped;
 function place(){
  // in kleinen Räumen wird der Körper automatisch verkleinert
  rad=Math.min(S.size/2,S.scene?9:S.room/2*.55,(ceil()-.45)/2);
+ if(solid.parts)rad*=Math.min(1,1.45/Math.max(...solid.v.map(V3.len)));
  const low=Math.min(...solid.v.map(p=>p[1])),high=Math.max(...solid.v.map(p=>p[1]));
  solid.low=low;solid.high=high;center=[0,PEDH[pedType()]-low*rad,0];dirty=true}
 
@@ -112,7 +116,7 @@ function place(){
 function orbitCamera(){
  let pos=[Math.sin(S.az)*S.dist,S.eye,Math.cos(S.az)*S.dist];
  // nicht in den Körper hineingehen
- for(let k=0;k<200;k++){const q=V3.mul(V3.sub(pos,center),1/rad);let m=-9;for(const p of solid.P)m=Math.max(m,V3.dot(p.n,q)-p.d);
+ for(let k=0;k<200;k++){const q=V3.mul(V3.sub(pos,center),1/rad);const m=Math.min(...partsOf().map(L=>Math.max(...L.map(p=>V3.dot(p.n,q)-p.d))));
   if(m*rad>.07)break;const l=Math.hypot(pos[0],pos[2])||1;pos=[pos[0]*(1+.05/l),pos[1],pos[2]*(1+.05/l)]}
  const w=half()-.15;pos[1]=Math.min(pos[1],ceil()-.12);pos=[Math.max(-w,Math.min(w,pos[0])),pos[1],Math.max(-w,Math.min(w,pos[2]))];
  const to=V3.sub(center,pos),yaw=Math.atan2(to[0],to[2]),
@@ -124,9 +128,12 @@ function tans(){const a=cv.width/cv.height,t=Math.tan((Pick.on?36:26)*Math.PI/18
  return a<1?[t*1.25*a,t*1.25]:[t*a,t]}
 
 // ── 4d: Tippen: Strahl gegen Körper ─────────────────
-function hit(o,d){let t0=-1e9,t1=1e9,f=-1;for(let i=0;i<solid.P.length;i++){const p=solid.P[i],den=V3.dot(p.n,d),num=p.d-V3.dot(p.n,o);
- if(Math.abs(den)<1e-12){if(num<0)return null}else{const t=num/den;if(den<0){if(t>t0){t0=t;f=i}}else t1=Math.min(t1,t)}}
- return t0<t1&&t0>0?{f,t:t0,p:V3.add(o,V3.mul(d,t0))}:null}
+// die konvexen Teile des Gebildes (beim einzelnen Körper nur er selbst)
+const partsOf=()=>solid.parts?solid.parts.map(q=>solid.P.slice(q.first,q.first+q.count)):[solid.P];
+function hit(o,d){let best=null,base=0;for(const L of partsOf()){let t0=-1e9,t1=1e9,f=-1,miss=false;for(let i=0;i<L.length;i++){const p=L[i],den=V3.dot(p.n,d),num=p.d-V3.dot(p.n,o);
+  if(Math.abs(den)<1e-12){if(num<0){miss=true;break}}else{const t=num/den;if(den<0){if(t>t0){t0=t;f=base+i}}else t1=Math.min(t1,t)}}
+  if(!miss&&t0<t1&&t0>0&&(!best||t0<best.t))best={f,t:t0,p:V3.add(o,V3.mul(d,t0))};base+=L.length}
+ return best}
 // ── 4e: Zeichnen ───────────────────────────────────────────────────
 // Stimmungen als Mischgewichte: [Abend, Dämmerung, Kühl, Dunkel]
 // fünfter Wert: Finsternis (Raum ganz ausgelöscht)
@@ -205,7 +212,7 @@ const pace3=cell=>1-.45*bendAt(cell)[1]/.034;
 let view0=[0,0,1],ringText='';
 function ringInfo(W){const t=!S.wall?(gridOn()||!play?'':'Gebogener Raum: Sonne und Ring ruhen, solange die Kurve an ist.'):!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn.`+(play?' Hier ist Nacht: Die Sonne steht hinter den Kulissen, fahr durch die Wand.':''):S.osc?'Schwingende Röhre.'+(play?' Sonne und Ring gibt es nur bei Spiegelwänden.':''):W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
  if(t!==ringText){ringText=t;$('ringInfo').textContent=t}}
-function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
+function wallUniforms(p){const T=S.wall&&!solid.parts&&!(outside&&S.wall===3)?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
  const lost=!!(T&&S.wall===3&&flight&&flight.lost);
  // abseits der Strecke spiegelt wieder alles; die Tore zurück leuchten
  gl.uniform1i(p.u('uWall'),W&&!lost?S.wall:0);gl.uniform2i(p.u('uGate'),lost?T[(flight.cell+1)&1]:-1,lost?T[flight.cell&1]:-1);
@@ -221,7 +228,9 @@ function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEd
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
  gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
- gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
+ gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);
+ const C=solid.parts;gl.uniform1i(p.u('uParts'),C?C.length:0);if(C){const a=new Int32Array(8);C.forEach((q,i)=>a.set([q.first,q.count],i*2));gl.uniform2iv(p.u('uPart[0]'),a);
+  gl.uniform1i(p.u('uStartPart'),flight?flight.b||0:0);gl.uniform1i(p.u('uRule'),0)}}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
 // danach werden Bild und Puffer je Effekt miteinander verrechnet. Der Puffer hat eine feste Größe,
