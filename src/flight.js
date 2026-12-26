@@ -48,7 +48,7 @@ const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
  f.style.transition='none';f.style.opacity=1;f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity=0}
 // Nach dem Aufwachen nur das Objekt, am selben Standort wie vor dem Antippen
-function wake(){fadeCut();Moon.stop();wakeQuiet()}
+function wake(){fadeCut();Moon.stop();wakeQuiet();Shut.window(false)}
 function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
@@ -104,6 +104,7 @@ function pilot(dt){const F=flight;if(!F.done&&!F.halt&&braking())brake(dt);F.age
 function backstage(F){if(S.wall!==3||!!F.lost===F.behind)return;F.behind=!!F.lost;F.awake=0;
  if(F.behind){F.sheet=newSheet();F.soft=0;setGoal(F,{f:F.f,r:F.r,u:F.u})}else F.goal=F.done=false}
 function frameState(dt){
+ if(dt&&Shut.win&&!flight)Shut.window(false);
  if(Pick.on){Pick.step(dt);return{cam:Pick.cam(),inside:true}}
  if(Chain.on){if(Chain.flying){Chain.step(dt);return{cam:Chain.cam(),inside:true}}return{cam:orbitCamera()}}
  if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);backstage(flight);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}

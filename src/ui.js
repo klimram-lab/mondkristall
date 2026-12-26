@@ -170,9 +170,16 @@ function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.
 $('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
  if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
   if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
+// „Fenster öffnen“: im Kristall stehen, jede angetippte Fläche gibt den Blick nach draußen frei
+$('winGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
+ if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.window(false);leaveViews();outside=null;
+ if(solid.parts){S.dock='';buildSolid()}
+ $('straight').click();S.wall=0;$('wall').value=0;showPanel('');plunge();if(!flight)return;
+ flight.halt=true;flight.goal=false;{const F=flight,c=basis([0,0,0],V3.norm([F.f[0],0,F.f[2]+1e-6]),[0,1,0]);Object.assign(F,{p:[0,0,0],r:c.r,u:c.u,f:c.f,h:c.f})}Shut.window(true);Moon.on=false;$('hud').hidden=true;
+ toast('Tippe eine Fläche an, sie wird zum Fenster. Ziehen: umschauen.')};
 // „Der Sonne hinterher“: stellt alles ein, was das Spiel braucht, und taucht ein. Vorher gemerkt unter „↶ Vorheriges“.
 $('sunGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
- if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;
+ Shut.window(false);if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;
  if(solid.parts){S.dock='';buildSolid()}if(Shut.any())Shut.all(false);
  if(!solid.info?.mirrors){Object.assign(S,{fam:'johnson',idx:14});famUI();buildSolid();toast('Dieser Körper hat kein Sonnenrätsel, darum J15.')}
  $('straight').click();S.wall=0;$('wall').value=0;
@@ -189,7 +196,7 @@ for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEven
  el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
 $('pickRound').onclick=()=>Pick.flight?Pick.land():Pick.round();$('pickFly').onclick=()=>Pick.fly();$('pickHalt').onclick=()=>Pick.halt();$('pickMoon').onclick=()=>Pick.toggle('mond');$('pickTrail').onclick=()=>Pick.toggle('spur');
 $('gameMoon').onchange=e=>Pick.toggle('mond',e.target.checked);$('gameTrail').onchange=e=>{Pick.toggle('spur',e.target.checked);Shut.setCord(e.target.checked)};
-try{$('gameMoon').checked=localStorage.getItem(STORE+'-mond')!=='0'}catch(e){}$('pickGo').onclick=()=>Pick.start();$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
+try{$('gameMoon').checked=localStorage.getItem(STORE+'-mond')!=='0'}catch(e){}$('pickGo').onclick=()=>{if(Shut.win){wake()}Pick.start()};$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
 const pickBody=(fam,idx)=>{S.fam=fam;S.idx=idx;famUI();switchBody()};
 const pickStep=d=>{const f=FAM[S.fam];f.mn?pickBody('platonisch',1):pickBody(S.fam,(S.idx+d+f.count)%f.count)};
 $('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
@@ -271,7 +278,7 @@ function syncUI(){
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  oscUI();waveUI();kblendUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
-function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));soundSet(S.snd!==0);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
+function applyPreset(p){stopSwing();outside=null;leaveViews();Shut.window(false);for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));soundSet(S.snd!==0);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 const shown=id=>$(id).checked;
 for(const id of['showGame','showWork']){try{$(id).checked=localStorage.getItem(STORE+'-'+id)!=='0'}catch(e){}

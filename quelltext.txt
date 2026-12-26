@@ -156,10 +156,11 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <details id="all"><summary>Alle Körper vergleichen</summary><div id="allRows"></div></details>
  <label class="row">Größe<input type="range" id="size" min="0.4" max="10" step="0.05"><output id="sizeV"></output></label>
  <label class="row">Rahmen<input type="range" id="frame" min="10" max="140" step="5"><output id="frameV"></output></label>
+ <label class="row">Welt im Glas<input type="range" id="sky" min="0" max="100" step="5"><output id="skyV"></output></label>
 </section>
 
 <section class="panel" id="pGame" hidden>
- <div class="duo"><button id="pickGo">Alle Facetten</button><button id="sunGo">Der Sonne hinterher</button></div>
+ <div class="duo"><button id="pickGo">Alle Facetten</button><button id="sunGo">Der Sonne hinterher</button><button id="winGo">Fenster öffnen</button></div>
  <h4>Der Stein</h4>
  <div class="chips"><label><input type="checkbox" id="shutMode"> Flächen antippen</label><label><input type="checkbox" id="shutInfo"> Räume ablesen</label></div>
  <label class="row">Zugedeckte Flächen<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
@@ -191,7 +192,6 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Glühen<input type="range" id="glow" min="0" max="300" step="1"><output id="glowV"></output></label>
  <label class="row">Spiegelgüte<input type="range" id="refl" min="30" max="99" step="1"><output id="reflV"></output></label>
  <label class="row">Durchsicht<input type="range" id="see" min="0" max="100" step="5"><output id="seeV"></output></label>
- <label class="row">Welt im Glas<input type="range" id="sky" min="0" max="100" step="5"><output id="skyV"></output></label>
  <label class="row">Spiegelton<input type="range" id="tint" min="-100" max="100" step="5"><output id="tintV"></output></label>
  <label class="row">Spiegelungen<input type="range" id="bounce" min="4" max="48" step="1"><output id="bounceV"></output></label>
  <label class="row">Muster<select id="col"><option value="0">Weiß</option><option value="1">Eine Farbe</option><option value="2">Regenbogen</option><option value="3">Strichliert schwarz-weiß</option><option value="4">Strichliert schwarz-Regenbogen</option><option value="6">Strichliert weiß-Regenbogen</option><option value="7">Regenbogen-Regenbogen, gegenläufig</option><option value="5">Strichliert, ratternd</option><option value="8">Fibonacci-Folge, Farben im Goldenen Winkel</option></select><output></output></label>
@@ -270,7 +270,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li>„Flächen antippen“ (Reiter Spiel): Eine angetippte Fläche wird zugedeckt oder wieder zum Spiegel, draußen wie im Flug. Die rote Nabelschnur führt zum Ausgangspunkt zurück.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
- <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ spiegelt die Umgebung außen auf den Facetten.</p>
+ <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ (unter <b>Körper</b>) spiegelt die Umgebung außen auf den Facetten.</p>
  <p>„Lichtbremse“ ist ein Blendschutz im Flug: Wird das Bild insgesamt sehr hell, dimmt sie es. Ein Doppelklick auf einen Regler setzt ihn zurück.</p>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
@@ -1764,6 +1764,8 @@ uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
 uniform int uPainted; uniform vec3 uPaint[4];
 // Zugedeckte Flächen: dort endet das Licht, dunkel oder in einer eigenen Farbe je Richtung
 uniform int uShutOn,uShutLook; uniform highp uint uShut[8];
+// „Fenster öffnen“: zugedeckt ist Wand, aufgedeckt ist Glas zur Umgebung, das nur leise spiegelt
+uniform int uWin; bool gWin=false; vec3 gWinP,gWinD,gWinW=vec3(0);
 bool shutFace(int f){return uShutOn>0&&f<256&&(uShut[f>>5]&(1u<<uint(f&31)))!=0u;}
 vec3 shutColor(vec3 n,vec3 v){return uShutLook==1?(vec3(.10,.085,.11)+.075*n)*(.45+.75*abs(dot(v,n))):vec3(.0035,.003,.004)*(1.+abs(dot(v,n)));}
 // Nabelschnur im aufgeklappten Raum: dort ist jeder Sehstrahl eine Gerade, die Schnur liegt genau einmal da
@@ -1806,6 +1808,9 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
   if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}
+  if(uWin>0){float fr=.06+.55*pow(1.-abs(dot(v,pl.xyz)),4.);
+   if(!gWin){gWin=true;gWinP=q;gWinD=v;gWinW=thr*(1.-fr)*(1.-cov*part);}
+   thr*=fr;}
   if(uGrid>0){
    // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
    if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);
@@ -1930,6 +1935,7 @@ const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`uniform vec3 uEye;
 void main(){vec3 d=rayDir();gPart=uStartPart;vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
  // die Welt spiegelt nicht mit: Blick und Ort gehören zum aufgefalteten, geraden Weg
  if(gSee){float t;vec3 wd=normalize(uTurn*d);vec3 w=film(LITE?envLite(wd):roomColor(uEye,wd,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
+ if(gWin){float t;vec3 w=film(roomColor(uC+uRad*gWinP,gWinD,t));c+=clamp(w,0.,1.)*clamp(gWinW,0.,1.)*(1.-c*.5);}
  o=vec4(c,1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
@@ -2730,7 +2736,7 @@ const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
  f.style.transition='none';f.style.opacity=1;f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity=0}
 // Nach dem Aufwachen nur das Objekt, am selben Standort wie vor dem Antippen
-function wake(){fadeCut();Moon.stop();wakeQuiet()}
+function wake(){fadeCut();Moon.stop();wakeQuiet();Shut.window(false)}
 function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
@@ -2786,6 +2792,7 @@ function pilot(dt){const F=flight;if(!F.done&&!F.halt&&braking())brake(dt);F.age
 function backstage(F){if(S.wall!==3||!!F.lost===F.behind)return;F.behind=!!F.lost;F.awake=0;
  if(F.behind){F.sheet=newSheet();F.soft=0;setGoal(F,{f:F.f,r:F.r,u:F.u})}else F.goal=F.done=false}
 function frameState(dt){
+ if(dt&&Shut.win&&!flight)Shut.window(false);
  if(Pick.on){Pick.step(dt);return{cam:Pick.cam(),inside:true}}
  if(Chain.on){if(Chain.flying){Chain.step(dt);return{cam:Chain.cam(),inside:true}}return{cam:orbitCamera()}}
  if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);backstage(flight);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
@@ -3401,20 +3408,26 @@ C.attach=attach;C.variant=variant;C.replace=replace;C.supply=supply;C.state=()=>
 return C})();
 // ── Zugedeckte Flächen und Nabelschnur, mitten in der gewohnten Ansicht ──
 const Shut=(()=>{
-const T={mode:false,cord:false,info:false,set:new Set(),pts:[]};
+const T={mode:false,win:false,cord:false,info:false,set:new Set(),pts:[]};
 try{T.cord=localStorage.getItem(STORE+'-schnur')==='1';T.info=localStorage.getItem(STORE+'-info')==='1'}catch(e){}
 const dot=V3.dot;
 // Gemerkt wird „Name|Flächen“; gehört es zu einem anderen Stein, gilt es nicht
 const read=()=>{const i=S.shut.lastIndexOf('|');T.set=new Set(i>0&&S.shut.slice(0,i)===solid.name?S.shut.slice(i+1).split(',').map(Number).filter(f=>f<solid.f.length&&!(solid.P[f].door>=0)):[])};
 const write=()=>{S.shut=T.set.size?solid.name+'|'+[...T.set].join(','):''};
 let sizes=null;
-T.build=()=>{read();if(!T.set.size)S.shut='';sizes=null;info();say()};
-const info=()=>{if(!T.set.size)return;$('world').textContent=`${T.set.size} von ${solid.f.length} Flächen zugedeckt.`;$('sunny').textContent='Sonne und Monde ruhen, solange etwas zugedeckt ist.';$('lanes').textContent=''};
+const allFaces=()=>solid.P.map((p,i)=>i).filter(i=>i<256&&!(solid.P[i].door>=0));
+T.build=()=>{read();if(T.win&&!T.set.size){T.set=new Set(allFaces());write()}if(!T.set.size)S.shut='';sizes=null;info();say()};
+const info=()=>{if(!T.set.size&&!T.win)return;$('world').textContent=T.win?`${solid.f.length-T.set.size} von ${solid.f.length} Fenstern offen.`:`${T.set.size} von ${solid.f.length} Flächen zugedeckt.`;$('sunny').textContent='Sonne und Monde ruhen, solange etwas zugedeckt ist.';$('lanes').textContent=''};
 T.any=()=>T.set.size>0;
-T.has=P=>T.set.size>0&&T.set.has(solid.P.indexOf(P));
+T.has=P=>T.win||T.set.size>0&&T.set.has(solid.P.indexOf(P));
 function changed(){write();if(flight){flight.goal=flight.done=false;Moon.on=false}updateInfo();info();say();dirty=true}
 T.toggle=f=>{if(f>=256||solid.P[f].door>=0)return;T.set.has(f)?T.set.delete(f):T.set.add(f);changed()};
-T.all=shut=>{T.set=new Set(shut?solid.P.map((p,i)=>i).filter(i=>i<256&&!(solid.P[i].door>=0)):[]);changed()};
+T.all=shut=>{T.set=new Set(shut?allFaces():[]);changed()};
+// Fensterspiel an und aus; was vorher zugedeckt war, kommt danach wieder
+let was=null;
+T.window=v=>{if(v===T.win)return;if(v){was={shut:S.shut,wallcol:S.wallcol};S.wallcol=1;T.win=true;T.all(true)}else{T.win=false;S.shut=was.shut;S.wallcol=was.wallcol;read();changed()}
+ $('wallcol').value=S.wallcol;$('shutAll').textContent=v?'Alle Fenster zu':'Alle zudecken';$('shutNone').textContent=v?'Alle Fenster auf':'Alle aufdecken';$('shutDone').textContent=v?'Spiel beenden':'Antippen beenden';
+ T.mode=v;$('shutMode').checked=v;say();dirty=true};
 // Welche Fläche liegt unter dem Finger? Drinnen geht der Blick durch die Tore.
 T.tap=(x,y)=>{const b=cv.getBoundingClientRect(),c=flight?{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f}:camera(),tn=tans(),
   nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2,d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));
@@ -3435,12 +3448,12 @@ T.follow=F=>{if(S.wall||S.osc||S.kx||S.ky||S.kz){T.pts=[];return}
  if(lu<.05||dot(u,v)/(lu*lv)>.9995)P[n-1]=w;else if(lv>.06)P.push(w);
  // zu viele Knicke: den unscheinbarsten glätten, Anfang und Ende bleiben, so reicht die Schnur immer bis daheim
  if(P.length>64){let best=1e9,at=1;for(let i=1;i<P.length-1;i++){const area=V3.len(V3.cross(V3.sub(P[i],P[i-1]),V3.sub(P[i+1],P[i-1])));if(area<best){best=area;at=i}}P.splice(at,1)}};
-T.uniforms=p=>{const bits=new Uint32Array(8);for(const f of T.set)bits[f>>5]|=1<<(f&31);gl.uniform1i(p.u('uShutOn'),T.set.size?1:0);gl.uniform1uiv(p.u('uShut[0]'),bits);gl.uniform1i(p.u('uShutLook'),S.wallcol);
+T.uniforms=p=>{const bits=new Uint32Array(8);for(const f of T.set)bits[f>>5]|=1<<(f&31);gl.uniform1i(p.u('uShutOn'),T.set.size?1:0);gl.uniform1i(p.u('uWin'),T.win?1:0);gl.uniform1uiv(p.u('uShut[0]'),bits);gl.uniform1i(p.u('uShutLook'),S.wallcol);
  const F=flight,n=T.cord&&F&&T.pts.length>1?T.pts.length:0;gl.uniform1i(p.u('uCordN'),n);if(!n)return;
  const a=new Float32Array(192);T.pts.forEach((q,i)=>a.set(q,i*3));gl.uniform3fv(p.u('uCord[0]'),a);gl.uniformMatrix3fv(p.u('uCordM'),false,F.M.flat());gl.uniform3fv(p.u('uCordO'),V3.add(F.o,mulM(F.M,V3.mul(F.u,.055))))};
 // ── Leise Anzeige, nur wenn man sie will: was dieser Stein an Räumen hergibt ──
 const key=r=>typeof r==='number'?String(r):r.dim?'e'+r.dim:'',label=k=>k[0]==='e'?'∞ '+['Gang','Ebene','Raum'][k[1]-1]:k;
-function say(){const bar=$('shutBar');bar.hidden=!(T.mode||T.info&&!solid.parts);$('shutTools').hidden=!T.mode;$('wallcol').closest('label').hidden=!(T.mode||T.set.size);const box=$('shutList');box.hidden=!T.info||!!solid.parts||solid.f.length>62;
+function say(){const bar=$('shutBar');bar.hidden=!(T.mode||T.info&&!solid.parts);$('shutTools').hidden=!T.mode;$('wallcol').closest('label').hidden=!(T.mode||T.set.size);const box=$('shutList');box.hidden=T.win||!T.info||!!solid.parts||solid.f.length>62;
  if(box.hidden)return;
  if(!sizes){sizes={of:solid,list:Pick.sizes(solid.P)}}
  const open=new Set(solid.P.map((p,i)=>i).filter(i=>!T.set.has(i))),r=open.size?Pick.count(solid.P,open):1,now=key(r);
@@ -3450,8 +3463,8 @@ T.say=say;
 T.setMode=v=>{T.mode=v;$('shutMode').checked=v;if(v){showPanel('');let s=null;try{s=localStorage.getItem(STORE+'-schnur')}catch(e){}if(s==null)T.setCord(true)}say();dirty=true};
 T.setCord=v=>{T.cord=v;$('gameTrail').checked=v;try{localStorage.setItem(STORE+'-schnur',v?'1':'0')}catch(e){}dirty=true};
 T.setInfo=v=>{T.info=v;$('shutInfo').checked=v;try{localStorage.setItem(STORE+'-info',v?'1':'0')}catch(e){}say()};
-$('shutMode').onchange=e=>T.setMode(e.target.checked);$('shutInfo').onchange=e=>T.setInfo(e.target.checked);$('shutInfo').checked=T.info;
-$('shutDone').onclick=()=>T.setMode(false);$('shutAll').onclick=()=>T.all(true);$('shutNone').onclick=()=>T.all(false);
+$('shutMode').onchange=e=>{if(T.win&&!e.target.checked){wake();T.window(false)}else T.setMode(e.target.checked)};$('shutInfo').onchange=e=>T.setInfo(e.target.checked);$('shutInfo').checked=T.info;
+$('shutDone').onclick=()=>{if(T.win){wake();T.window(false)}else T.setMode(false)};$('shutAll').onclick=()=>T.all(true);$('shutNone').onclick=()=>T.all(false);
 $('gameTrail').checked=T.cord;
 $('wallcol').onchange=e=>{S.wallcol=+e.target.value;dirty=true};
 return T})();
@@ -3834,9 +3847,16 @@ function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.
 $('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
  if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
   if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
+// „Fenster öffnen“: im Kristall stehen, jede angetippte Fläche gibt den Blick nach draußen frei
+$('winGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
+ if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.window(false);leaveViews();outside=null;
+ if(solid.parts){S.dock='';buildSolid()}
+ $('straight').click();S.wall=0;$('wall').value=0;showPanel('');plunge();if(!flight)return;
+ flight.halt=true;flight.goal=false;{const F=flight,c=basis([0,0,0],V3.norm([F.f[0],0,F.f[2]+1e-6]),[0,1,0]);Object.assign(F,{p:[0,0,0],r:c.r,u:c.u,f:c.f,h:c.f})}Shut.window(true);Moon.on=false;$('hud').hidden=true;
+ toast('Tippe eine Fläche an, sie wird zum Fenster. Ziehen: umschauen.')};
 // „Der Sonne hinterher“: stellt alles ein, was das Spiel braucht, und taucht ein. Vorher gemerkt unter „↶ Vorheriges“.
 $('sunGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
- if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;
+ Shut.window(false);if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;
  if(solid.parts){S.dock='';buildSolid()}if(Shut.any())Shut.all(false);
  if(!solid.info?.mirrors){Object.assign(S,{fam:'johnson',idx:14});famUI();buildSolid();toast('Dieser Körper hat kein Sonnenrätsel, darum J15.')}
  $('straight').click();S.wall=0;$('wall').value=0;
@@ -3853,7 +3873,7 @@ for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEven
  el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
 $('pickRound').onclick=()=>Pick.flight?Pick.land():Pick.round();$('pickFly').onclick=()=>Pick.fly();$('pickHalt').onclick=()=>Pick.halt();$('pickMoon').onclick=()=>Pick.toggle('mond');$('pickTrail').onclick=()=>Pick.toggle('spur');
 $('gameMoon').onchange=e=>Pick.toggle('mond',e.target.checked);$('gameTrail').onchange=e=>{Pick.toggle('spur',e.target.checked);Shut.setCord(e.target.checked)};
-try{$('gameMoon').checked=localStorage.getItem(STORE+'-mond')!=='0'}catch(e){}$('pickGo').onclick=()=>Pick.start();$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
+try{$('gameMoon').checked=localStorage.getItem(STORE+'-mond')!=='0'}catch(e){}$('pickGo').onclick=()=>{if(Shut.win){wake()}Pick.start()};$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
 const pickBody=(fam,idx)=>{S.fam=fam;S.idx=idx;famUI();switchBody()};
 const pickStep=d=>{const f=FAM[S.fam];f.mn?pickBody('platonisch',1):pickBody(S.fam,(S.idx+d+f.count)%f.count)};
 $('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
@@ -3935,7 +3955,7 @@ function syncUI(){
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  oscUI();waveUI();kblendUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
-function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));soundSet(S.snd!==0);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
+function applyPreset(p){stopSwing();outside=null;leaveViews();Shut.window(false);for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));soundSet(S.snd!==0);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 const shown=id=>$(id).checked;
 for(const id of['showGame','showWork']){try{$(id).checked=localStorage.getItem(STORE+'-'+id)!=='0'}catch(e){}

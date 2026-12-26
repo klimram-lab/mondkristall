@@ -196,6 +196,8 @@ uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
 uniform int uPainted; uniform vec3 uPaint[4];
 // Zugedeckte Flächen: dort endet das Licht, dunkel oder in einer eigenen Farbe je Richtung
 uniform int uShutOn,uShutLook; uniform highp uint uShut[8];
+// „Fenster öffnen“: zugedeckt ist Wand, aufgedeckt ist Glas zur Umgebung, das nur leise spiegelt
+uniform int uWin; bool gWin=false; vec3 gWinP,gWinD,gWinW=vec3(0);
 bool shutFace(int f){return uShutOn>0&&f<256&&(uShut[f>>5]&(1u<<uint(f&31)))!=0u;}
 vec3 shutColor(vec3 n,vec3 v){return uShutLook==1?(vec3(.10,.085,.11)+.075*n)*(.45+.75*abs(dot(v,n))):vec3(.0035,.003,.004)*(1.+abs(dot(v,n)));}
 // Nabelschnur im aufgeklappten Raum: dort ist jeder Sehstrahl eine Gerade, die Schnur liegt genau einmal da
@@ -238,6 +240,9 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
   if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}
+  if(uWin>0){float fr=.06+.55*pow(1.-abs(dot(v,pl.xyz)),4.);
+   if(!gWin){gWin=true;gWinP=q;gWinD=v;gWinW=thr*(1.-fr)*(1.-cov*part);}
+   thr*=fr;}
   if(uGrid>0){
    // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
    if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);
@@ -362,6 +367,7 @@ const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`uniform vec3 uEye;
 void main(){vec3 d=rayDir();gPart=uStartPart;vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
  // die Welt spiegelt nicht mit: Blick und Ort gehören zum aufgefalteten, geraden Weg
  if(gSee){float t;vec3 wd=normalize(uTurn*d);vec3 w=film(LITE?envLite(wd):roomColor(uEye,wd,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
+ if(gWin){float t;vec3 w=film(roomColor(uC+uRad*gWinP,gWinD,t));c+=clamp(w,0.,1.)*clamp(gWinW,0.,1.)*(1.-c*.5);}
  o=vec4(c,1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
