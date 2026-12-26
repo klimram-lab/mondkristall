@@ -113,7 +113,7 @@ function frameState(dt){
 
 // ── 6c: Tippen ─────────────────────────────────────────────────────
 function tap(x,y){
- if(!openPanel()&&atEdge(y)){showControls();return}
+ if(!openPanel()&&atCorner(x,y)){showControls();return}
  if(outside){if(!anim)comeBack();return}
  // Im Flug gibt Tippen Schub. Erst nach dem Sieg führt es hinaus.
  if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else thrust();return}

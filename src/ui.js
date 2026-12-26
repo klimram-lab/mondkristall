@@ -195,15 +195,17 @@ let idleT=0;const active=()=>{document.body.classList.remove('idle');clearTimeou
 // Ruhe im Bild: Reiter, Knöpfe und Name verschwinden nach einigen Sekunden, solange kein Menü offen ist.
 // Zurück kommen sie nur durch Tippen in die obersten oder untersten rund 2 cm (oder mit der Tabulatortaste).
 const about=$('about');let calmT=0;const hinted={flight:false};
-const EDGE=touchDevice?120:80,atEdge=y=>{const e=Math.min(EDGE,innerHeight*.22);return y<e||y>innerHeight-e};
+const EDGE=touchDevice?120:80,atCorner=(x,y)=>x>innerWidth-Math.max(EDGE*2,innerWidth*.25)&&y<Math.max(EDGE,innerHeight*.22);
 function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)return;document.body.classList.add('calm');
- try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: mit zwei Fingern tippen')}}catch(e){}}
+ try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: rechts oben tippen oder mit zwei Fingern')}}catch(e){}}
 // Dasselbe Tippen, das die Knöpfe zurückholt, darf keinen davon auslösen.
 let shownAt=-1e9;
-document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#reset,#fs,#wakeUp')){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#corner')){e.preventDefault();e.stopPropagation()}},true);
 function showControls(){if(document.body.classList.contains('calm'))shownAt=performance.now();document.body.classList.remove('calm');clearTimeout(calmT);calmT=setTimeout(calm,4000)}
 addEventListener('keydown',e=>{if(e.key==='Tab')showControls()},true);
-for(const e of[document.querySelector('nav'),$('reset'),$('fs'),$('wakeUp')])for(const k of['pointerdown','focusin'])e.addEventListener(k,()=>showControls());
+for(const e of[document.querySelector('nav'),$('fs'),$('wakeUp')])for(const k of['pointerdown','focusin'])e.addEventListener(k,()=>showControls());
+// Am iPad und iPhone bringt Vollbild nichts: Die Statusleiste bleibt dort immer stehen
+if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)$('fs').hidden=true;
 // Vollbild (nicht jeder Browser und nicht jede Einbettung erlaubt es)
 const noFS=()=>toast('Vollbild ist hier gesperrt. Am Computer hilft oft die Taste F11.');
 $('fs').onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}

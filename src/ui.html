@@ -10,12 +10,12 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 header{position:fixed;top:max(10px,env(safe-area-inset-top));left:14px;right:14px;pointer-events:none;text-shadow:0 1px 6px #000}
-header{padding-right:104px}#name{font-weight:600;line-height:1.25}#counts,#world,#sunny,#lanes{color:var(--mut);font-size:12px;max-width:344px}#world,#sunny,#lanes{color:var(--ink)}
-nav{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center}
+header{padding-right:120px}#name{font-weight:600;line-height:1.25}#counts,#world,#sunny,#lanes{color:var(--mut);font-size:12px;max-width:344px}#world,#sunny,#lanes{color:var(--ink)}
+nav{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:flex-end}
 button,select{font:inherit;color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 nav button{flex:1;max-width:140px}
 button[aria-pressed=true]{background:var(--acc);color:#20130a;border-color:var(--acc)}
-.panel{position:fixed;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52px);max-width:520px;margin:auto;max-height:46vh;overflow:auto;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px}
+.panel{position:fixed;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52px);max-width:520px;margin:0 0 0 auto;max-height:46vh;overflow:auto;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:12px}
 .ph{position:sticky;top:-12px;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:-12px -12px 6px;padding:6px 6px 6px 14px;background:#1a120c;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
 .ph b{color:var(--acc);font-weight:600}.ph button{background:none;border:0;min-width:44px;min-height:40px;padding:0}
 .panel{border-color:rgba(232,167,101,.55)}nav button{position:relative}
@@ -31,9 +31,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 h4{margin:12px 0 4px;color:var(--acc);font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}td{border-top:1px solid var(--line);padding:3px 6px 3px 0;vertical-align:top}
 small{color:var(--mut)}.warn{color:#ffb59c;margin-top:6px}
-#reset{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));font-size:12px;padding:6px 10px;opacity:.8;z-index:5}
-#fs{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 38px);font-size:12px;padding:6px 10px;opacity:.8;z-index:5}
-#wakeUp{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 76px);font-size:12px;padding:6px 10px;opacity:.8;z-index:5}body:not(.diving) #wakeUp{display:none}
+/* Knöpfe rechts oben */
+#corner{position:fixed;right:8px;top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:5}#corner button{font-size:13px;padding:6px 12px;opacity:.85}body:not(.diving) #wakeUp{display:none}
 #ring{transition:opacity .7s}.idle #ring{opacity:0}.idle,.idle #cv{cursor:none}
 #rowWaveCv[hidden]{display:none}
 #ringInfo{margin:2px 0 0;font-size:12px;opacity:.75;text-align:center}
@@ -51,10 +50,10 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible
 #toast.on{opacity:1}
 #err{position:fixed;inset:20% 16px auto;background:var(--pane);padding:16px;border-radius:12px}
 body:not(.calm) #hud{opacity:0}
-/* Ruhe: nur das Bild, keine Worte. Ein Tippen am oberen oder unteren Rand holt alles zurück. */
-header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
-.calm header,.calm nav,.calm #reset,.calm #fs,.calm #wakeUp{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
-@media(prefers-reduced-motion:reduce){header,nav,#reset,#fs,.calm header,.calm nav,.calm #reset,.calm #fs{transition:none}}
+/* Ruhe: nur das Bild, keine Worte. Ein Tippen rechts oben holt alles zurück. */
+header,nav,#corner{transition:opacity .5s,visibility 0s}
+.calm header,.calm nav,.calm #corner{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+@media(prefers-reduced-motion:reduce){header,nav,#corner,.calm header,.calm nav,.calm #corner{transition:none}}
 [hidden]{display:none!important}
 #fade{position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 #ring i{position:fixed;left:50%;top:50%;width:34vmin;height:34vmin;margin:-17vmin;border:1px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none;box-shadow:0 0 8px #000}
@@ -63,10 +62,14 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 .diving #ring{display:none}
 /* Menü offen: Das Bild macht Platz, der Kristall bleibt ganz sichtbar */
 .menu #cv,.menu #fade{height:calc(54vh - 58px)}
-@media(min-width:760px) and (min-aspect-ratio:1/1){
- .panel{left:8px;right:auto;width:360px;margin:0;top:calc(max(10px,env(safe-area-inset-top)) + 136px);max-height:none}
- .menu nav{right:auto;width:360px}.menu header{right:auto;width:360px;padding:0}
- .menu #cv,.menu #fade{left:376px;width:calc(100% - 376px);height:100%}.menu #ring div,.menu #hud{left:384px}}
+/* Ab Tablet-Breite steht alles in einer Spalte rechts, die Hand verdeckt das Bild nicht */
+@media(min-width:600px){
+ #corner{flex-direction:row}
+ nav{left:auto;right:8px;bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 42px);width:360px}
+ .panel{left:auto;right:8px;width:360px;margin:0;bottom:max(8px,env(safe-area-inset-bottom));top:calc(max(8px,env(safe-area-inset-top)) + 96px);max-height:none}
+ nav button[aria-expanded=true]::before{top:auto;bottom:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--acc)}
+ header{right:390px}
+ .menu #cv,.menu #fade{width:calc(100% - 376px);height:100%}.menu #ring div,.menu #hud{right:384px}}
 #brief{align-self:center;font-size:12px;text-align:center;flex:1}
 #all{margin:8px 0}#all summary{cursor:pointer;color:var(--acc);padding:6px 0}#allRows{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px 8px}
 #allRows button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:6px 4px;font-size:13px}#allRows button[aria-pressed=true]{background:var(--acc);color:#20130a}#allRows button[aria-pressed=true] small{color:#20130a}
@@ -76,9 +79,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
 <div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: lenken · Tippen: schneller · Festhalten: bremsen · Zwei Finger tippen: Menü</div>
 <canvas id="fade"></canvas>
-<button id="reset" aria-label="Neustart">↻ Neustart</button>
-<button id="fs">⛶ Vollbild</button>
-<button id="wakeUp">Aufwachen</button>
+<div id="corner"><button id="wakeUp">Aufwachen</button><button id="fs">⛶ Vollbild</button></div>
 <div id="toast"></div><div id="err" hidden></div>
 
 <section class="panel" id="pBody" hidden>
@@ -149,7 +150,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <div id="pasteBox" hidden><textarea id="pasteText" rows="3" aria-label="Preset-Text" aria-describedby="pasteInfo" placeholder="Hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></textarea>
   <small id="pasteInfo" aria-live="polite"></small><button id="pasteGo" disabled>Laden</button></div>
  <textarea id="code" rows="3" readonly hidden aria-label="Text zum Kopieren"></textarea>
- <div class="acts"><button id="shareApp">App teilen</button><button id="aboutBtn">Über diese App</button></div>
+ <div class="acts"><button id="shareApp">App teilen</button><button id="aboutBtn">Über diese App</button><button id="reset">↻ Neustart</button></div>
  <h4>Welt</h4>
  <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option></select><output></output></label>
  <label class="row">Menschen<span><input type="checkbox" id="people" checked></span><output></output></label>
@@ -185,7 +186,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <li><b>Tippen</b> gibt Schub, jedes Mal ein Stück mehr. <b>Festhalten</b> ohne zu ziehen bremst bis zum Stillstand, Tippen fliegt weiter.</li>
  <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
- <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
+ <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ spiegelt die Umgebung außen auf den Facetten.</p>
  <p>„Lichtbremse“ ist ein Blendschutz im Flug: Wird das Bild insgesamt sehr hell, dimmt sie es. Ein Doppelklick auf einen Regler setzt ihn zurück.</p>
