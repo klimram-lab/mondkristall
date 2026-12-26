@@ -130,6 +130,8 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <label class="row">Helligkeit<input type="range" id="bright" min="0" max="1000" step="1"><output id="brightV"></output></label>
  <label class="row">Glühen<input type="range" id="glow" min="0" max="300" step="1"><output id="glowV"></output></label>
  <label class="row">Spiegelgüte<input type="range" id="refl" min="30" max="99" step="1"><output id="reflV"></output></label>
+ <label class="row">Durchsicht<input type="range" id="see" min="0" max="100" step="5"><output id="seeV"></output></label>
+ <label class="row">Welt im Glas<input type="range" id="sky" min="0" max="100" step="5"><output id="skyV"></output></label>
  <label class="row">Spiegelton<input type="range" id="tint" min="-100" max="100" step="5"><output id="tintV"></output></label>
  <label class="row">Spiegelungen<input type="range" id="bounce" min="4" max="48" step="1"><output id="bounceV"></output></label>
  <label class="row">Muster<select id="col"><option value="0">Weiß</option><option value="1">Eine Farbe</option><option value="2">Regenbogen</option><option value="3">Strichliert schwarz-weiß</option><option value="4">Strichliert schwarz-Regenbogen</option><option value="6">Strichliert weiß-Regenbogen</option><option value="7">Regenbogen-Regenbogen, gegenläufig</option><option value="5">Strichliert, ratternd</option></select><output></output></label>
@@ -201,6 +203,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
+ <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ spiegelt die Umgebung außen auf den Facetten.</p>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
  <h3>Schwingende Kurven</h3>
@@ -1227,6 +1230,12 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
   float x=(clamp(1.5-d/w,0.,1.)*max(.0034/w,.35)*smoothstep(.12,.6,s)+.11*(exp(-d/g)-.0067)*smoothstep(.2,.9,s))*exp(-s*.05);
   if(x>best){best=x;age=uNow+1.-abs(texelFetch(uKnot,ivec2(i&1023,i>>10),0).w);}}
  return mix(vec3(1.,.20,.06),vec3(1.,.80,.50),exp(-age/9.))*best*2.4;}
+// Durchsichtige Spiegel: Ein Teil des Lichts kommt von draußen. Durch die erste Wand sieht man die Welt selbst
+// (gSeeW, gSeeP, gSeeD; der Aufrufer rechnet sie), durch alle weiteren ihren Grundton.
+uniform float uClear; vec3 gSeeW=vec3(0),gSeeP,gSeeD;
+#ifdef HASWORLD
+vec3 envLite(vec3 d);
+#endif
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
  if(uGrid>0){lead=mix(DIM,1.,uSoft);thr*=lead;}
@@ -1269,6 +1278,9 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   // Wegweiser nach dem Verlassen der Strecke: orange = hier durch, blau = Gegenrichtung
   if(!gated&&(f==uGate.x||f==uGate.y)){gated=true;col+=thr*(f==uGate.x?vec3(.75,.24,0.):vec3(0.,.08,.45));} // nur das erste Tor im Blick
   if(mir)cell+=(f==uEnd.y?1:-1)*(odd==0?1:-1);
+#ifdef HASWORLD
+  if(uClear>0.){vec3 pass=thr*uClear*(1.-cov*part);if(b==0){gSeeW=pass;gSeeP=q;gSeeD=v;}else col+=pass*envLite(v);thr*=1.-uClear;}
+#endif
   // Verlust je Spiegelung, leicht grünlich-kühl (Glas + Metallschicht)
   thr*=(1.-cov*part)*uRefl*mix(vec3(.91,.985,.975),uTint>0.?vec3(1.,.90,.70):vec3(.70,.90,1.),abs(uTint));
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
@@ -1294,7 +1306,7 @@ out vec3 vP; flat out int vF;
 void main(){vP=aP;vF=int(aF+.5);vec3 w=uC+aP*uRad;if(uMir>.5)w.y=-w.y;vec3 r=(w-uCam)*uBas;const float n=.001,f=900.;
  gl_Position=vec4(r.x/uTan.x,r.y/uTan.y,((f+n)*r.z-2.*f*n)/(f-n),r.z);}`;
 
-const SCN=(k,n,l)=>HEAD+'const int uScene='+k+',MARCH='+n+';const bool LITE='+!!l+';\n';
+const SCN=(k,n,l)=>HEAD+'#define HASWORLD\nconst int uScene='+k+',MARCH='+n+';const bool LITE='+!!l+';\n';
 const FS_ROOM=(k,l)=>SCN(k,l?(k===2?60:40):(k===2?104:64),l)+LEDCOL+INNER+ROOM+FILM+`out vec4 o;
 void main(){vec3 d=rayDir();float t;vec3 c=roomColor(uCam,d,t);
  gl_FragDepth=depthOf(t*dot(d,uBas[2]));o=vec4(film(c),pow(clamp(gMir,0.,1.)*(1.-uVoid),.4545));}`;
@@ -1304,7 +1316,7 @@ const FS_BLIT=`#version 300 es
 precision highp float; precision highp sampler2D; uniform sampler2D uCol,uDep; uniform vec2 uRes; out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;o=texture(uCol,u);gl_FragDepth=texture(uDep,u).r;}`;
 
-const FS_OBJ=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`uniform float uOpen; in vec3 vP; flat in int vF; out vec4 o;
+const FS_OBJ=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`uniform float uOpen,uSky; in vec3 vP; flat in int vF; out vec4 o;
 void main(){
  vec3 cam=(uCam-uC)/uRad;vec3 v=normalize(vP-cam);vec4 pl=tx(uFace,vF*2);vec3 n=pl.xyz;
  int ed_;float e=max(edgeDist(vP,vF,ed_),0.);float len=length(vP-cam);float fp=len*uPix;
@@ -1317,7 +1329,9 @@ void main(){
  float inFrame=smoothstep(uB+fp,uB-fp,e)*min(1.,uB/max(fp,1e-6))*(1.-uOpen);
  vec3 glass=vec3(0);
  if(inFrame<.999){float fr=.06+.94*pow(1.-abs(dot(v,n)),5.);
-   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len)*(1.-fr)*.92+env*fr*.6*(1.-uOpen);}
+   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len);if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))>.004){float ts;glass+=gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,ts));}
+   // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
+   glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
  float mk=uMark>0?tx(uFace,vF*2+1).z:0.;c+=markCol(mk)*mk*.06*(1.-inFrame)*(1.-uOpen); // Eingänge von außen erkennen
  gl_FragDepth=depthOf(dot(wp-uCam,uBas[2]));o=vec4(tone(c),1);}`;
@@ -1336,8 +1350,9 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
 // Innen dieselbe Rechnung wie durchs Fenster (gleiche Durchlassfaktoren = kein Sprung)
-const FS_DIVE=HEAD+LEDCOL+INNER+TONE+`out vec4 o;
-void main(){vec3 d=rayDir();vec3 c=traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92;o=vec4(tone(c),1);}`;
+const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`out vec4 o;
+vec3 seen(){if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))<.004)return vec3(0);float t;return gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));}
+void main(){vec3 d=rayDir();vec3 c=traceInner((uCam-uC)/uRad,d,0.);c=(c+seen())*(1.-.06)*.92;o=vec4(tone(c),1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
 const FS_TRAIL=`#version 300 es
@@ -1542,7 +1557,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -1578,13 +1593,13 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,src]of[[gl.VERTEX_SH
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
  p.loc={};p.u=n=>n in p.loc?p.loc[n]:(p.loc[n]=gl.getUniformLocation(p,n));return p}
 // Jeder Ort hat sein eigenes Programmpaar und wird erst übersetzt, wenn man ihn betritt
-const worlds={};function world(k){const id=k+(lite?'l':''),w=worlds[id]||(worlds[id]=[prog(VS_FULL,FS_ROOM(k,lite)),prog(VS_OBJ,FS_OBJ(k,lite))]);[PR,PO]=w}
+const worlds={};function world(k){const id=k+(lite?'l':''),w=worlds[id]||(worlds[id]=[prog(VS_FULL,FS_ROOM(k,lite)),prog(VS_OBJ,FS_OBJ(k,lite)),prog(VS_FULL,FS_DIVE(k,lite))]);[PR,PO,PD]=w}
 // Darstellung: „flüssig“ (Handy) oder „schön“. Automatisch entscheidet zuerst das Gerät, dann die gemessene Leistung.
 const QKEY=STORE+'-darstellung';let quality='auto';try{quality=localStorage.getItem(QKEY)||'auto'}catch(e){}
 const touchDevice=matchMedia('(pointer:coarse)').matches;let lite=quality==='auto'?touchDevice:quality==='lite';
 let PR,PO,PX,PD,PP;
 let PT,PM,PF,PB,mtex=null,beat=0;
-try{PM=prog(VS_FULL,FS_MASTER);PT=prog(VS_FULL,FS_TRAIL);PF=prog(VS_FULL,FS_FEED);PB=prog(VS_FULL,FS_BLIT);PX=prog(VS_OBJ,FS_MIR);world(S.scene);PD=prog(VS_FULL,FS_DIVE);PP=prog(VS_FULL,FS_PEOPLE)}
+try{PM=prog(VS_FULL,FS_MASTER);PT=prog(VS_FULL,FS_TRAIL);PF=prog(VS_FULL,FS_FEED);PB=prog(VS_FULL,FS_BLIT);PX=prog(VS_OBJ,FS_MIR);world(S.scene);PP=prog(VS_FULL,FS_PEOPLE)}
 catch(e){$('err').hidden=false;$('err').textContent='Shader-Fehler: '+e.message;throw e}
 function tex(unit,w,h,internal,format,data){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
  gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,format,gl.FLOAT,data);
@@ -1746,7 +1761,7 @@ function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.t
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),S.see/100*.92);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
@@ -2247,7 +2262,8 @@ const up=e=>{if(!ptr.has(e.pointerId))return;
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // Maus: Rad = Tempo bzw. Zoom, Umschalt+Rad = Drall
 cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY||e.deltaX;
- if(flight){e.shiftKey?throttle(0,d*.0015):throttle(-d*.003,0)}else{if(view>=0)leaveViews();zoom(Math.exp(d*.001))}},{passive:false});
+ const s=clamp(d,-120,120); // das Mausrad sanft, ein einzelner Ruck zählt nur begrenzt
+ if(flight){e.shiftKey?throttle(0,s*.001):throttle(-s*.0009,0)}else{if(view>=0)leaveViews();zoom(Math.exp(d*.001))}},{passive:false});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Zoomen: Abstand zur Körperoberfläche skalieren, so kommt man sehr nah heran
 function zoom(k){const min=rad*.75;S.dist=clamp(min+(Math.max(S.dist-min,.02))*k,min,half()-.2);dirty=true}
@@ -2261,7 +2277,7 @@ const fromPos=(id,p)=>LOG[id][0]*Math.pow(LOG[id][1]/LOG[id][0],p/1000);
 const FRAMES=[...Array(51).keys()].concat([55,60,65,70,75,80,85,90,95,100],[110,120,130,140,150,160,170,180,190,200]);
 const PALS=['Spektrum','OKLCH','Turbo','Viridis','Inferno','Glühen','Druck','Pastell'];
 const frameIdx=v=>FRAMES.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(FRAMES[b]-v)?i:b,0);
-const FMT={reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kanten':' Kante'),spiral:v=>+v?v+(v>1?' Arme':' Arm'):'aus',size:v=>de(v,2)+' m',eye:v=>de(v,2)+' m',frame:v=>v+' mm',led:v=>v<1?de(v,2)+' mm':v<100?de(v,1)+' mm':v<995?de(v/10,0)+' cm':de(v/1000,2)+' m',tint:v=>+v?(v>0?'warm ':'kalt ')+Math.abs(v):'neutral',bright:v=>de(v,1)+'×',glow:v=>v+' %',refl:v=>v+' %',
+const FMT={see:v=>+v?v+' %':'aus',sky:v=>+v?v+' %':'aus',reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kanten':' Kante'),spiral:v=>+v?v+(v>1?' Arme':' Arm'):'aus',size:v=>de(v,2)+' m',eye:v=>de(v,2)+' m',frame:v=>v+' mm',led:v=>v<1?de(v,2)+' mm':v<100?de(v,1)+' mm':v<995?de(v/10,0)+' cm':de(v/1000,2)+' m',tint:v=>+v?(v>0?'warm ':'kalt ')+Math.abs(v):'neutral',bright:v=>de(v,1)+'×',glow:v=>v+' %',refl:v=>v+' %',
  bounce:v=>v,hue:v=>'',dash:v=>de(v,v<2?2:v<10?1:0)+' cm',pal:v=>PALS[v],fstr:v=>v+' %',fshift:v=>v,kick:v=>v+' %',drift:v=>+v?v:'aus',bpm:v=>+v?v+' /min':'ruhig',brake:v=>+v?v+' %':'aus',speed:v=>+v?de(v,2):'steht',trail:v=>+v?v+' %':'aus',room:v=>de(v,v<10?1:0)+' m',m:v=>v,n:v=>v,idx:v=>(+v+1)+' / '+FAM[S.fam].count,kx:v=>bendText(v),ky:v=>bendText(v),kz:v=>bendText(v),span:v=>v+' Zellen',oper:v=>v+' s',oamp:v=>v+' %',ohold:v=>+v?v+' %':'nur kurz'};
 function bendText(v){return +v?(v>0?'+':'−')+de(Math.abs(v)*BEND*180/Math.PI,1)+'°':'gerade'}
 function label(id){$(id+'V').textContent=FMT[id](S[id])}
@@ -2389,7 +2405,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -2408,7 +2424,7 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat

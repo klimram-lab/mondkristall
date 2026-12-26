@@ -7,7 +7,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -43,13 +43,13 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,src]of[[gl.VERTEX_SH
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
  p.loc={};p.u=n=>n in p.loc?p.loc[n]:(p.loc[n]=gl.getUniformLocation(p,n));return p}
 // Jeder Ort hat sein eigenes Programmpaar und wird erst übersetzt, wenn man ihn betritt
-const worlds={};function world(k){const id=k+(lite?'l':''),w=worlds[id]||(worlds[id]=[prog(VS_FULL,FS_ROOM(k,lite)),prog(VS_OBJ,FS_OBJ(k,lite))]);[PR,PO]=w}
+const worlds={};function world(k){const id=k+(lite?'l':''),w=worlds[id]||(worlds[id]=[prog(VS_FULL,FS_ROOM(k,lite)),prog(VS_OBJ,FS_OBJ(k,lite)),prog(VS_FULL,FS_DIVE(k,lite))]);[PR,PO,PD]=w}
 // Darstellung: „flüssig“ (Handy) oder „schön“. Automatisch entscheidet zuerst das Gerät, dann die gemessene Leistung.
 const QKEY=STORE+'-darstellung';let quality='auto';try{quality=localStorage.getItem(QKEY)||'auto'}catch(e){}
 const touchDevice=matchMedia('(pointer:coarse)').matches;let lite=quality==='auto'?touchDevice:quality==='lite';
 let PR,PO,PX,PD,PP;
 let PT,PM,PF,PB,mtex=null,beat=0;
-try{PM=prog(VS_FULL,FS_MASTER);PT=prog(VS_FULL,FS_TRAIL);PF=prog(VS_FULL,FS_FEED);PB=prog(VS_FULL,FS_BLIT);PX=prog(VS_OBJ,FS_MIR);world(S.scene);PD=prog(VS_FULL,FS_DIVE);PP=prog(VS_FULL,FS_PEOPLE)}
+try{PM=prog(VS_FULL,FS_MASTER);PT=prog(VS_FULL,FS_TRAIL);PF=prog(VS_FULL,FS_FEED);PB=prog(VS_FULL,FS_BLIT);PX=prog(VS_OBJ,FS_MIR);world(S.scene);PP=prog(VS_FULL,FS_PEOPLE)}
 catch(e){$('err').hidden=false;$('err').textContent='Shader-Fehler: '+e.message;throw e}
 function tex(unit,w,h,internal,format,data){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
  gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,format,gl.FLOAT,data);
@@ -211,7 +211,7 @@ function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.t
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),S.see/100*.92);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),

@@ -182,6 +182,12 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
   float x=(clamp(1.5-d/w,0.,1.)*max(.0034/w,.35)*smoothstep(.12,.6,s)+.11*(exp(-d/g)-.0067)*smoothstep(.2,.9,s))*exp(-s*.05);
   if(x>best){best=x;age=uNow+1.-abs(texelFetch(uKnot,ivec2(i&1023,i>>10),0).w);}}
  return mix(vec3(1.,.20,.06),vec3(1.,.80,.50),exp(-age/9.))*best*2.4;}
+// Durchsichtige Spiegel: Ein Teil des Lichts kommt von draußen. Durch die erste Wand sieht man die Welt selbst
+// (gSeeW, gSeeP, gSeeD; der Aufrufer rechnet sie), durch alle weiteren ihren Grundton.
+uniform float uClear; vec3 gSeeW=vec3(0),gSeeP,gSeeD;
+#ifdef HASWORLD
+vec3 envLite(vec3 d);
+#endif
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
  if(uGrid>0){lead=mix(DIM,1.,uSoft);thr*=lead;}
@@ -224,6 +230,9 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   // Wegweiser nach dem Verlassen der Strecke: orange = hier durch, blau = Gegenrichtung
   if(!gated&&(f==uGate.x||f==uGate.y)){gated=true;col+=thr*(f==uGate.x?vec3(.75,.24,0.):vec3(0.,.08,.45));} // nur das erste Tor im Blick
   if(mir)cell+=(f==uEnd.y?1:-1)*(odd==0?1:-1);
+#ifdef HASWORLD
+  if(uClear>0.){vec3 pass=thr*uClear*(1.-cov*part);if(b==0){gSeeW=pass;gSeeP=q;gSeeD=v;}else col+=pass*envLite(v);thr*=1.-uClear;}
+#endif
   // Verlust je Spiegelung, leicht grünlich-kühl (Glas + Metallschicht)
   thr*=(1.-cov*part)*uRefl*mix(vec3(.91,.985,.975),uTint>0.?vec3(1.,.90,.70):vec3(.70,.90,1.),abs(uTint));
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
@@ -249,7 +258,7 @@ out vec3 vP; flat out int vF;
 void main(){vP=aP;vF=int(aF+.5);vec3 w=uC+aP*uRad;if(uMir>.5)w.y=-w.y;vec3 r=(w-uCam)*uBas;const float n=.001,f=900.;
  gl_Position=vec4(r.x/uTan.x,r.y/uTan.y,((f+n)*r.z-2.*f*n)/(f-n),r.z);}`;
 
-const SCN=(k,n,l)=>HEAD+'const int uScene='+k+',MARCH='+n+';const bool LITE='+!!l+';\n';
+const SCN=(k,n,l)=>HEAD+'#define HASWORLD\nconst int uScene='+k+',MARCH='+n+';const bool LITE='+!!l+';\n';
 const FS_ROOM=(k,l)=>SCN(k,l?(k===2?60:40):(k===2?104:64),l)+LEDCOL+INNER+ROOM+FILM+`out vec4 o;
 void main(){vec3 d=rayDir();float t;vec3 c=roomColor(uCam,d,t);
  gl_FragDepth=depthOf(t*dot(d,uBas[2]));o=vec4(film(c),pow(clamp(gMir,0.,1.)*(1.-uVoid),.4545));}`;
@@ -259,7 +268,7 @@ const FS_BLIT=`#version 300 es
 precision highp float; precision highp sampler2D; uniform sampler2D uCol,uDep; uniform vec2 uRes; out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;o=texture(uCol,u);gl_FragDepth=texture(uDep,u).r;}`;
 
-const FS_OBJ=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`uniform float uOpen; in vec3 vP; flat in int vF; out vec4 o;
+const FS_OBJ=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`uniform float uOpen,uSky; in vec3 vP; flat in int vF; out vec4 o;
 void main(){
  vec3 cam=(uCam-uC)/uRad;vec3 v=normalize(vP-cam);vec4 pl=tx(uFace,vF*2);vec3 n=pl.xyz;
  int ed_;float e=max(edgeDist(vP,vF,ed_),0.);float len=length(vP-cam);float fp=len*uPix;
@@ -272,7 +281,9 @@ void main(){
  float inFrame=smoothstep(uB+fp,uB-fp,e)*min(1.,uB/max(fp,1e-6))*(1.-uOpen);
  vec3 glass=vec3(0);
  if(inFrame<.999){float fr=.06+.94*pow(1.-abs(dot(v,n)),5.);
-   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len)*(1.-fr)*.92+env*fr*.6*(1.-uOpen);}
+   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len);if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))>.004){float ts;glass+=gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,ts));}
+   // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
+   glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
  float mk=uMark>0?tx(uFace,vF*2+1).z:0.;c+=markCol(mk)*mk*.06*(1.-inFrame)*(1.-uOpen); // Eingänge von außen erkennen
  gl_FragDepth=depthOf(dot(wp-uCam,uBas[2]));o=vec4(tone(c),1);}`;
@@ -291,8 +302,9 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
 // Innen dieselbe Rechnung wie durchs Fenster (gleiche Durchlassfaktoren = kein Sprung)
-const FS_DIVE=HEAD+LEDCOL+INNER+TONE+`out vec4 o;
-void main(){vec3 d=rayDir();vec3 c=traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92;o=vec4(tone(c),1);}`;
+const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`out vec4 o;
+vec3 seen(){if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))<.004)return vec3(0);float t;return gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));}
+void main(){vec3 d=rayDir();vec3 c=traceInner((uCam-uC)/uRad,d,0.);c=(c+seen())*(1.-.06)*.92;o=vec4(tone(c),1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
 const FS_TRAIL=`#version 300 es
