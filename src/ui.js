@@ -168,7 +168,7 @@ $('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};
 for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEventListener('dblclick',()=>{const id=el.id;if(id==='idx')return;
  const v=id.startsWith('v_')?FACTORY.vol[id.slice(2)]:id==='hall'?FACTORY.hall:FACTORY.S[id];if(v==null)return;
  el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
-$('pickGo').onclick=()=>Pick.start();$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
+$('pickRound').onclick=()=>Pick.flight?Pick.land():Pick.round();$('pickFly').onclick=()=>Pick.fly();$('pickGo').onclick=()=>Pick.start();$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
 const pickBody=(fam,idx)=>{S.fam=fam;S.idx=idx;famUI();switchBody()};
 const pickStep=d=>{const f=FAM[S.fam];f.mn?pickBody('platonisch',1):pickBody(S.fam,(S.idx+d+f.count)%f.count)};
 $('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);

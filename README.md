@@ -37,5 +37,5 @@ Nicht unter MIT:
 
 ## Zusätzliche Spiele (Menü „Körper“)
 
-- **Spiegel öffnen:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; baue so viele Räume, wie die Aufgabe verlangt.
+- **Spiegel öffnen:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; die Liste zeigt alle Raumzahlen des Körpers zum Abhaken. Mit Rundflug und Fliegen geht es durch die Räume.
 - **Kristalle andocken:** Bis zu vier Körper mit gleich großen regelmäßigen Flächen hängen aneinander; die Berührfläche ist ein Tor statt eines Spiegels.

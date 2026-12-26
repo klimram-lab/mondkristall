@@ -100,7 +100,7 @@ function pilot(dt){const F=flight;if(!F.done&&!F.halt&&braking())brake(dt);F.age
 function backstage(F){if(S.wall!==3||!!F.lost===F.behind)return;F.behind=!!F.lost;F.awake=0;
  if(F.behind){F.sheet=newSheet();F.soft=0;setGoal(F,{f:F.f,r:F.r,u:F.u})}else F.goal=F.done=false}
 function frameState(dt){
- if(Pick.on)return{cam:Pick.cam(),inside:true};
+ if(Pick.on){Pick.step(dt);return{cam:Pick.cam(),inside:true}}
  if(Chain.on){if(Chain.flying){Chain.step(dt);return{cam:Chain.cam(),inside:true}}return{cam:orbitCamera()}}
  if(flight){if(dt&&flight.leaving==null)pilot(dt);fly(dt);backstage(flight);if(dt&&flight.leaving==null)Moon.after(flight,dt);return{cam:{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f},inside:true}}
  if(anim){anim.t+=dt;
