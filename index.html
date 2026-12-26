@@ -13,6 +13,9 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* Langes Drücken am iPad: keine Lupe, keine Markierung, kein Aufklappmenü */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body textarea,body input[type=text]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 header{position:fixed;top:max(10px,env(safe-area-inset-top));left:14px;right:14px;pointer-events:none;text-shadow:0 1px 6px #000}
 header{padding-right:120px}#name{font-weight:600;line-height:1.25}#counts,#world,#sunny,#lanes{color:var(--mut);font-size:12px;max-width:344px}#world,#sunny,#lanes{color:var(--ink)}
 nav{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:flex-end}
@@ -202,8 +205,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <section class="panel" id="pRoom" hidden>
  <h4>Welt</h4>
  <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
- <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option></select><output></output></label>
- <div class="chips world"><label><input type="checkbox" id="people" checked> Menschen</label><label><input type="checkbox" id="bugs"> Insekten</label><label><input type="checkbox" id="birds"> Vögel, Fische</label><label><input type="checkbox" data-fx="dragon"> Libellen</label><label><input type="checkbox" data-fx="petals"> Kirschblüten</label><label><input type="checkbox" data-fx="sparks"> Funken</label><label><input type="checkbox" data-fx="rain"> Regen</label><label><input type="checkbox" data-fx="bolt"> Blitze</label><label><input type="checkbox" data-fx="aurora"> Nordlicht</label></div>
+ <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option></select><output></output></label>
+ <div class="chips world"><label><input type="checkbox" id="people" checked> Menschen</label><label><input type="checkbox" id="crowd"> Mehr Menschen</label><label><input type="checkbox" id="bugs"> Insekten</label><label><input type="checkbox" id="birds"> Vögel, Fische</label><label><input type="checkbox" data-fx="spirit"> Krafttiere</label><label><input type="checkbox" data-fx="dragon"> Libellen</label><label><input type="checkbox" data-fx="petals"> Kirschblüten</label><label><input type="checkbox" data-fx="sparks"> Funken</label><label><input type="checkbox" data-fx="rain"> Regen</label><label><input type="checkbox" data-fx="bolt"> Blitze</label><label><input type="checkbox" data-fx="aurora"> Nordlicht</label></div>
  <label class="row">Schwebehöhe<input type="range" id="hover" min="0" max="4" step="0.02"><output id="hoverV"></output></label>
  <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="smaragd">Smaragdhimmel (hell, grün)</option><option value="blut">Blutrotes Firmament (Gewitterwolken)</option><option value="gold">Goldener Mittag (hell, gelb)</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
  <label class="row">Helligkeit<input type="range" id="ambl" min="-100" max="100" step="5"><output id="amblV"></output></label>
@@ -723,6 +726,10 @@ vec3 lightAt(vec3 p,vec3 n){
  else if(uScene==5){float vis=1.;{vec2 q=p.xz+vec2(.33,-.39)*(23.-p.y)/.86;vis=smoothstep(9.8,8.2,length(q));}
   vec3 sc=moodMix(vec3(1.35,.86,.46),vec3(.26,.42,.90),vec3(.86,.95,1.08),vec3(.07,.11,.21)),am=moodMix(vec3(.26,.17,.12),vec3(.075,.10,.22),vec3(.27,.31,.39),vec3(.008,.011,.022));
   L+=sc*max(dot(n,vec3(.33,.86,-.39)),0.)*vis*1.25+am*(.62+.38*n.y)+sc*.10*max(dot(n,vec3(-.55,.2,.6)),0.);}
+ else if(uScene==6){ // Mondlicht kalt, Feuer warm, sonst tiefe Nacht
+  L+=vec3(.16,.25,.46)*max(dot(n,vec3(-.437,.372,-.819)),0.)*.95+vec3(.007,.011,.022)*(.7+.3*n.y);
+  for(int i=0;i<3;i++){vec3 l=vec3(i==0?-6.:i==1?7.4:3.2,.55,i==0?-4.8:i==1?-7.6:10.6)-p;float d2=dot(l,l),fl=.8+.32*vn(vec2(uTime*3.1+float(i)*13.,float(i)))*vn(vec2(uTime*1.3,float(i)*5.));
+   L+=vec3(3.4,1.05,.22)*fl*max(dot(n,l*inversesqrt(d2))*.85+.15,0.)/(1.+d2*.42);}}
  else if(uScene==2){vec3 m=vec3(-.438,.302,-.847);
   L+=moodMix(vec3(1.25,.60,.24),vec3(.32,.58,.60),vec3(.60,.72,.88),vec3(.10,.06,.05))*max(dot(n,m)*1.2,0.)
     +moodMix(vec3(.17,.12,.13),vec3(.035,.055,.10),vec3(.15,.19,.26),vec3(.005,.007,.012))*(.6+.4*n.y);}
@@ -1278,10 +1285,119 @@ vec3 temple(vec3 o,vec3 d,out float t){
  c+=tsunCol()*motes(o,d,min(t,20.),.004,.026,.10)*.22;
  return c;}
 
+// ── Nachtwald: Totempfähle, Lagerfeuer, Vollmond ───────────────────
+const vec3 FMOON=vec3(-.437,.372,-.819);
+vec3 firePos(int i){return i==0?vec3(-6.0,0,-4.8):i==1?vec3(7.4,0,-7.6):vec3(3.2,0,10.6);}
+vec3 forestSky(vec3 d){float h=max(d.y,0.),m=dot(d,FMOON);
+ vec3 c=mix(vec3(.016,.030,.055),vec3(.0012,.0022,.008),pow(h,.45))+vec3(1.,.9,.8)*stars(d,.965)*.55*smoothstep(.02,.25,h);
+ vec3 ex=normalize(cross(FMOON,vec3(0,1,0))),ey=cross(ex,FMOON);vec2 q=vec2(dot(d,ex),dot(d,ey))/.070;float r=length(q);
+ float disk=smoothstep(1.,1.-uPix0*14.,r)*step(0.,m);
+ if(disk>0.){float z=sqrt(max(1.-r*r,0.));vec2 s=q/(.55+.45*z);float mare=smoothstep(.40,.64,fbm5(s*1.5+vec2(4.3,1.2)));
+  c=mix(c,vec3(.93,.95,1.02)*mix(1.05,.62,mare)*(.86+.26*fbm5(s*7.))*(.6+.4*z),disk);}
+ c+=vec3(.30,.40,.60)*(pow(max(m,0.),700.)*.30+pow(max(m,0.),40.)*.09);
+ float cl=smoothstep(.52,.80,fbm5(vec2(atan(d.z,d.x)*2.2+uTime*.004,h*7.)));c=mix(c,vec3(.010,.016,.030)+vec3(.20,.26,.38)*pow(max(m,0.),24.),cl*.55*smoothstep(.04,.3,h));
+ if(uBlood>0.)c=mix(c,bloodSky(d)*.6+vec3(.7,.12,.05)*disk,uBlood);
+ return c;}
+// Nadelwald in drei Tiefen: wo der Strahl den Ring der Stämme trifft, steht Baum oder Lücke
+float firs(vec3 o,vec3 d,float R,float gap,float h0,float h1,float seed,out float th){
+ float A=max(dot(d.xz,d.xz),1e-6),B=dot(o.xz,d.xz),h=B*B-A*(dot(o.xz,o.xz)-R*R);th=-1.;if(h<0.)return 0.;
+ float x=(-B+sqrt(h))/A;if(x<=0.)return 0.;vec3 p=o+d*x;if(p.y<0.||p.y>h1*1.1)return 0.;
+ float N=floor(6.2831853*R/gap),s=(atan(p.z,p.x)/6.2831853+.5)*N,soft=x*uPix0*1.2,cover=0.;
+ for(int k=-1;k<=1;k++){float i=mod(floor(s)+float(k),N),H=mix(h0,h1,h21(vec2(i,seed))),dx=abs(fract(s)-float(k)-.5-(h21(vec2(i,seed+3.))-.5)*.7)*gap;
+  float u=clamp(1.-p.y/H,0.,1.),w=gap*.75*u*(.62+.38*fract(p.y*(1.5+h21(vec2(i,seed+5.)))))+(vn(vec2(dx*9.,p.y*13.+i))-.5)*.28*u;
+  float trunk=smoothstep(.13+soft,.13-soft,dx)*step(p.y,H*.3);
+  cover=max(cover,max(smoothstep(soft,-soft,dx-w)*step(p.y,H),trunk));}
+ if(cover>.01)th=x;return cover;}
+float totemH(int i){return 3.5+2.1*h21(vec2(float(i),41.));}
+vec3 totemPos(int i){float a=(float(i)+.5)*.8975979+.25,r=8.8+1.4*h21(vec2(float(i),43.));return vec3(cos(a)*r,0,sin(a)*r);}
+// Treffer an Pfählen, Flügeln, Holzscheiten und Steinen; kind 1 Pfahl, 2 Schnauze, 3 Flügel, 4 Scheit, 5 Stein
+void forestSolids(vec3 o,vec3 d,inout float best,inout vec3 bn,inout float kind,inout float id){
+ float A=max(dot(d.xz,d.xz),1e-6);
+ for(int i=0;i<7;i++){vec3 c=totemPos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>3.6)continue;
+  float H=totemH(i),R=.40,h=B*B-A*(dot(oc,oc)-R*R);
+  if(h>0.){float x=(-B-sqrt(h))/A,y=o.y+d.y*x;if(x>0.&&x<best&&y>0.&&y<H){best=x;kind=1.;id=float(i);bn=vec3((oc+d.xz*x)/R,0).xzy;}}
+  if(abs(d.y)>1e-4){float x=(H-o.y)/d.y;if(x>0.&&x<best&&length(oc+d.xz*x)<R){best=x;kind=1.;id=float(i);bn=vec3(0,1,0);}}
+  vec3 f=-normalize(vec3(c.x,0,c.z));
+  for(int k=0;k<5;k++){float y=float(k)*1.1;if(y+.9>H)break;float ty=h21(vec2(float(i),float(k)+51.));
+   if(ty>.75)continue; // Eule: flaches Gesicht
+   vec3 r=ty<.3?vec3(.20,.17,.20):ty<.55?vec3(.17,.34,.17):vec3(.15,.13,.15);float was=best;
+   vec3 ctr=c+f*(ty<.3?.42:.40)+vec3(0,y+(ty<.3?.46:.40),0);ellHit(o,d,ctr,r,ctr.y-r.y,ctr.y+r.y*.75,best,bn);
+   if(best<was){kind=2.;id=float(i)*8.+float(k);}}
+  if(i%2==0){float dn=dot(d,f);if(abs(dn)>1e-4){float x=dot(c+f*.1-o,f)/dn;if(x>0.&&x<best){vec3 p=o+d*x-c;float u=dot(p,vec3(f.z,0,-f.x)),a=abs(u)/1.75,v=p.y-(H-.25);
+     float top=.18+.42*a*a,low=-.42+.30*a+.11*abs(fract(a*5.5)-.5)*2.;
+     if(a<1.&&abs(u)>.3&&v<top&&v>low){best=x;kind=3.;id=float(i);bn=f*(dn<0.?1.:-1.);}}}}}
+ for(int i=0;i<3;i++){vec3 c=firePos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>1.5)continue;float was=best;
+  ellHit(o,d,c+vec3(.05,.10,0),vec3(.55,.09,.10),0.,.3,best,bn);ellHit(o,d,c+vec3(0,.17,.04),vec3(.10,.09,.55),0.,.4,best,bn);if(best<was){kind=4.;id=float(i);}
+  was=best;for(int k=0;k<9;k++){float a=float(k)*.698+float(i);ellHit(o,d,c+vec3(cos(a)*.72,.03,sin(a)*.72),vec3(.17,.12,.17),0.,.2,best,bn);}
+  if(best<was){kind=5.;id=float(i);}}}
+vec3 totemPaint(vec3 p,float id,float fp){
+ int i=int(id);vec3 c=totemPos(i),f=-normalize(vec3(c.x,0,c.z)),rel=p-c;
+ float u=atan(dot(rel,vec3(f.z,0,-f.x)),dot(rel,f)),k=floor(p.y/1.1),v=fract(p.y/1.1),ty=h21(vec2(id,k+51.)),det=clamp(1.4-fp*14.,0.,1.);
+ vec3 wood=vec3(.19,.105,.055)*(.65+.6*vn(vec2(u*9.+id*7.,p.y*1.3))+.25*vn(vec2(u*40.,p.y*5.))*det);
+ vec3 red=vec3(.36,.045,.025),black=vec3(.012,.010,.012),teal=vec3(.030,.22,.22),ochre=vec3(.46,.27,.055),white=vec3(.55,.52,.44);
+ vec3 main=ty<.3?ochre:ty<.55?black:ty<.75?red:teal,col=wood;float au=abs(u);
+ vec2 e=vec2((au-.52)*.40,(v-.66)*1.1);float eye=length(e*vec2(1.,ty>.75?.8:1.35));
+ col=mix(col,white,step(eye,ty>.75?.17:.12));col=mix(col,main,step(abs(eye-(ty>.75?.19:.14)),.028));col=mix(col,black,step(eye,ty>.75?.085:.052));
+ col=mix(col,black,step(abs(v-.82-.05*cos(u*3.)),.035)*step(au,1.15));                  // Brauen
+ if(ty>=.75){col=mix(col,ochre,step(au*.45+abs(v-.42)*.9,.13));}                          // Eulenschnabel
+ else{float mouth=step(abs(v-.19),.085)*step(au,.95);col=mix(col,red,mouth);
+  col=mix(col,white,mouth*step(abs(fract(u*4.5)-.5),.36)*step(abs(v-.19),.045)*step(.3,ty));} // Zähne
+ col=mix(col,teal,step(au,1.5)*step(1.15,au)*step(abs(v-.45),.28)*step(.5,fract(v*7.+au*2.))); // Wangen
+ col=mix(col,red,step(v,.055));col=mix(col,black,step(.945,v));
+ col=mix(col,main*.6,step(1.9,au)*step(abs(fract(v*3.+au)-.5),.18));
+ return mix(wood,col,.88*(.75+.25*vn(vec2(u*14.,p.y*9.))));}
+vec3 flames(vec3 o,vec3 d,float tmax){vec3 c=vec3(0);
+ for(int i=0;i<3;i++){vec3 base=firePos(i)+vec3(0,.12,0),l=base-o;float t=dot(l.xz,d.xz)/max(dot(d.xz,d.xz),1e-5);if(t<=0.)continue;
+  vec3 q=d*t-l;float fi=float(i),x=(q.x*d.z-q.z*d.x)/max(length(d.xz),1e-4),f=flick(fi+2.);
+  c+=vec3(1.6,.46,.08)*.16*exp(-length(q*vec3(1,.8,1))*1.7)*f*step(t-.9,tmax);
+  if(t>tmax+.35||q.y<-.1||q.y>1.9||abs(x)>.8)continue;
+  float acc=0.;for(int k=0;k<3;k++){float fk=float(k),H=(k==1?1.35:.85)*(.8+.3*f),h=q.y/H;if(h<0.||h>1.)continue;
+   float sx=x-(fk-1.)*.22*(1.-h)+(vn(vec2(q.y*3.6-uTime*2.9,fi*9.+fk*5.))-.5)*.42*h;
+   float w=.25*sqrt(h+.08)*(1.-h)*1.7;acc+=smoothstep(w,w*.15,abs(sx))*(1.-h*.55)*smoothstep(0.,.08,h)*(.7+.6*vn(vec2(sx*9.,q.y*7.-uTime*5.+fk)));}
+  c+=mix(vec3(1.5,.30,.02),vec3(2.4,1.45,.45),smoothstep(.55,1.5,acc))*min(acc,1.5)*.75;}
+ return c;}
+vec3 forest(vec3 o,vec3 d,out float t){
+ float best=900.,kind=0.,id=0.;vec3 n=vec3(0,1,0);
+ if(d.y<-1e-4){float x=-o.y/d.y;if(length(o.xz+d.xz*x)<44.)best=x;}
+ forestSolids(o,d,best,n,kind,id);
+ t=min(best,600.);vec3 p=o+d*t,c;float fp=t*uPix0/max(abs(dot(n,d)),.15);
+ vec3 air=mix(vec3(.007,.013,.024),vec3(.040,.004,.004),uBlood);
+ if(best>=899.){c=forestSky(d);if(uBirds==1)c=flocks(c,d);t=600.;}
+ else{vec3 alb;float ao=1.;vec3 emit=vec3(0);
+  if(kind==0.){float g=fbm(p.xz*.55),det=clamp(1.3-fp*12.,0.,1.);
+   alb=mix(vec3(.026,.042,.024),vec3(.062,.042,.024),smoothstep(.35,.65,g))*(.6+.8*vn(p.xz*7.)*det+.4*(1.-det));
+   alb*=1.+(vn(vec2(p.x*38.+p.z*9.,p.z*11.))-.5)*.9*det;
+   for(int i=0;i<3;i++){float r=length(p.xz-firePos(i).xz);if(r<.62){float e=vn(p.xz*11.+float(i))*vn(p.xz*23.-uTime*.35);
+     emit+=vec3(3.4,.62,.05)*smoothstep(.16,.55,e)*smoothstep(.62,.15,r)*flick(float(i));alb*=.3;}}
+   for(int i=0;i<7;i++){float r=length(p.xz-totemPos(i).xz);ao*=mix(.35,1.,smoothstep(.3,1.3,r));}
+   ao*=mix(.4,1.,smoothstep(uPedR*.6,uPedR*1.9,length(p.xz-uC.xz)));}
+  else if(kind==1.){alb=totemPaint(p,id,fp);ao=.55+.45*smoothstep(0.,1.2,p.y);}
+  else if(kind==2.){float i=floor(id/8.),ty=h21(vec2(i,mod(id,8.)+51.));alb=ty<.3?vec3(.40,.23,.05):ty<.55?vec3(.045,.030,.022):vec3(.22,.14,.085);
+   alb*=.75+.5*vn(p.xz*30.+p.y*11.);}
+  else if(kind==3.){vec3 pc=totemPos(int(id)),f=-normalize(vec3(pc.x,0,pc.z)),r=p-pc;float a=abs(dot(r,vec3(f.z,0,-f.x))),v=p.y-totemH(int(id));
+   alb=mix(vec3(.17,.095,.05),vec3(.30,.04,.025),step(.5,fract(a*3.1-v*1.2)));alb=mix(alb,vec3(.03,.19,.19),step(.14,v));
+   alb=mix(alb,vec3(.50,.47,.40),step(abs(v-.05),.035));alb*=.7+.5*vn(vec2(a*6.,v*22.));}
+  else if(kind==4.)alb=vec3(.050,.028,.016)*(.5+vn(p.xz*23.+p.y*31.));
+  else alb=vec3(.085,.085,.09)*(.6+.8*vn(p.xz*13.+p.y*9.));
+  if(kind==4.)emit+=vec3(2.2,.35,.03)*smoothstep(.55,.82,vn(p.xz*17.+p.y*23.-uTime*.2))*(1.-smoothstep(.1,.6,length(p.xz-firePos(int(id)).xz)))*flick(id);
+  c=alb*lightAt(p,n)*ao+emit;
+  if(kind==1.||kind==2.)c+=vec3(.05,.08,.15)*pow(clamp(1.+dot(d,n),0.,1.),3.)*.6;}
+ // Waldrand, von nah nach fern
+ for(int k=0;k<3;k++){float th,R=k==0?17.:k==1?27.:41.,cv_=firs(o,d,R,k==0?2.3:k==1?2.6:3.1,k==0?2.8:k==1?4.5:7.,k==0?5.8:k==1?9.:14.,7.+float(k)*13.,th);
+  if(th>0.&&th<t){vec3 q=o+d*th;vec3 tc=vec3(.0022,.0042,.0055)*(1.+float(k)*.9)+vec3(.010,.020,.035)*float(k)*.5;
+   for(int i=0;i<3;i++){vec3 l=firePos(i)+vec3(0,.6,0)-q;tc+=vec3(.075,.020,.005)*flick(float(i))/(1.+dot(l,l)*.045);}
+   tc=mix(tc,air*2.4,exp(-max(q.y,0.)*.75)*.6);c=mix(c,tc,cv_);if(cv_>.6){t=th;break;}}}
+ c=mix(c,air,(1.-exp(-t*.012))*step(t,599.)*.6);
+ // Bodennebel im Mondlicht
+ if(t<599.){float y1=max(o.y+d.y*t,0.),dens=.5*(exp(-max(o.y,0.)*1.8)+exp(-y1*1.8))*(1.-exp(-t*.05));c+=vec3(.020,.032,.056)*dens*(.5+vn((o.xz+d.xz*min(t,18.))*.35+uTime*.05))*(1.-uBlood*.6);}
+ c+=flames(o,d,t);
+ c+=vec3(1.6,.55,.10)*motes(o,d,min(t,14.),-.05,.022,.05)*.20;
+ return c;}
+
 // liefert Farbe, t = Trefferentfernung
 vec3 roomColorLit(vec3 o,vec3 d,out float t){
  vec3 c;
- if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else c=gallery(o,d,t);
+ if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else if(uScene==6)c=forest(o,d,t);else c=gallery(o,d,t);
  vec3 pn;float tp=pedHit(o,d,t,pn);
  if(tp>0.){t=tp;vec3 p=o+d*t;vec3 alb=pedColor(p,pn,t*uPix0);gMir=0.;
   c=alb*(lightAt(p,pn)*(uPed==5?1.:1.5)+uAmbFill*(uPed==5?.4:1.))+ledTint(vec3(0,-1,0))*uLamp*alb*max(pn.y,0.)*.9;
@@ -1296,7 +1412,7 @@ vec3 roomColorLit(vec3 o,vec3 d,out float t){
 // Schlanke Umgebung für Spiegelungen auf dem Glas: nur Himmel, Wasser oder Raumton
 vec3 graded(vec3 c,vec3 d,float sky);
 vec3 envLite(vec3 d){vec3 c;
- if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
+ if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==6)c=mix(vec3(.010,.016,.030),vec3(.055,.030,.016),smoothstep(.35,-.3,d.y));else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
  else c=moodMix(vec3(.16,.075,.035),vec3(.07,.09,.19),vec3(.17,.20,.24),vec3(.008,.007,.007))*(1.+.4*d.y);
  if(uScene==0||uScene==5)c=mix(c,vec3(.14,.014,.012)*(1.+.4*d.y),uBlood);
  return graded(c,d,.5)*(1.-uVoid);}
@@ -1787,7 +1903,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec3 a=texture(uImg,uv).rgb,col=a;
 
 // ── 2d: Menschen als Graphit-Schemen ───────────────────────────────
 // Drei übereinanderliegende Zeichenversuche, je Blatt neu und grob schraffiert, ohne Kontur
-const FS_PEOPLE=HEAD+`uniform vec4 uPpl[6]; uniform int uPplN; out vec4 o;
+const FS_PEOPLE=HEAD+`uniform vec4 uPpl[18]; uniform int uPplN; out vec4 o;
 float h21(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
@@ -1804,7 +1920,7 @@ void main(){vec3 d=rayDir();float best=1e9,al=0.;vec3 col=vec3(0);
   float den=dot(d,n);if(den>-.05)continue;float t=dot(c-uCam,n)/den;if(t<.3)continue;
   vec3 p=uCam+d*t-c;vec2 q0=vec2(dot(p,vec3(n.z,0,-n.x)),p.y);
   float H=1.55+.3*h21(vec2(float(i),7.));q0/=H/1.75;if(abs(q0.x)>.75||q0.y>2.05||q0.y<-.1)continue;
-  float keep=1.,tone=0.,wsum=0.;
+  float keep=1.,tone=0.,wsum=0.,fk0=float(i)*7.3+floor(uTime*3.);
   for(int k=0;k<3;k++){float fk=float(k);
    float sheet=floor(uTime*(2.8+fk*.55)+fk*.37),seed=h21(vec2(sheet,float(i)*9.+fk*31.))*97.;
    // mal mehr Figur, mal mehr Gekritzel
@@ -1820,18 +1936,22 @@ void main(){vec3 d=rayDir();float best=1e9,al=0.;vec3 col=vec3(0);
    float tail=smoothstep(.16*loose+.02,0.,sd)*smoothstep(.62,.8,stroke);
    float a=clamp(body*(.16+.95*hatch)*(1.08-.3*loose)+tail*.6,0.,1.);
    keep*=1.-a*.78;tone+=a*(.3+.7*stroke2);wsum+=a;}
-  float a=(1.-keep)*smoothstep(.3,1.1,t);if(a<.004)continue;
+  float a=(1.-keep)*smoothstep(.3,1.1,t)*smoothstep(-.03,.34,q0.y+(vn(q0*vec2(26.,9.)+fk0)-.5)*.17);if(a<.004)continue;
   float g=tone/max(wsum,1e-4);
   float grain=.75+.5*vn(q0*260.+floor(uTime*3.));
   vec3 cc=mix(vec3(.004,.004,.005),vec3(.13,.127,.132),g*g)*grain;
   if(t<best){col=cc*a+col*(1.-a);al=a+al*(1.-a);best=t;}else{col+=cc*a*(1.-al);al+=a*(1.-al);}}
- if(al<.03)discard;col/=al;
+ vec3 gp=uCam+d*(-uCam.y/min(d.y,-1e-4));float shade=0.,gt=-uCam.y/min(d.y,-1e-4);
+ if(d.y<-1e-3)for(int i=0;i<uPplN;i++){vec2 r=gp.xz-uPpl[i].xy;shade=max(shade,.58*exp(-dot(r,r)*13.));}
+ if(al<.03&&shade<.03)discard;col/=max(al,1e-4);
  col*=uMood.x*vec3(1.15,.95,.8)+uMood.y*vec3(.7,.85,1.25)+uMood.z*vec3(1.1,1.25,1.45)+uMood.w*.22;col*=1.-uVoid;
- gl_FragDepth=depthOf(best*dot(d,uBas[2]));o=vec4(col,al);}`;
+ // Figur über Schatten; ohne Figur bleibt nur der weiche Fleck am Boden
+ float a2=al+shade*(1.-al);vec3 c2=col*al/a2;float z=al>.03?best:gt*.996;
+ gl_FragDepth=depthOf(z*dot(d,uBas[2]));o=vec4(c2,a2);}`;
 // ═══ BEREICH 3: MENSCHEN ══════════════════════════════════
 const People={list:[],
- init(){this.list=[];for(let i=0;i<5;i++){const lead=i===2||i===4?this.list[i-1]:null;
-  this.list.push({lead,a:Math.random()*6.28,r:4.2+Math.random()*2.6,dir:lead?lead.dir:(Math.random()<.5?1:-1),speed:.3+Math.random()*.2,
+ init(){this.list=[];for(let i=0;i<18;i++){const lead=i===2||i===4||i>5&&i%3===1?this.list[i-1]:null;
+  this.list.push({lead,a:Math.random()*6.28,r:4.2+Math.random()*(i<5?2.6:7.5),dir:lead?lead.dir:(Math.random()<.5?1:-1),speed:.3+Math.random()*.2,
    v:1,cur:0,wait:0,next:15+Math.random()*30,ph:Math.random()*6,off:(Math.random()<.5?-1:1)*.55,x:0,z:0})}},
  update(dt,minR,maxR){for(const p of this.list){
   if(p.lead){p.a=p.lead.a-p.lead.dir*.16;p.v=p.lead.v}
@@ -1936,7 +2056,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',hover:-1,snd:-1,mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',crowd:0,hover:-1,snd:-1,mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -1951,11 +2071,11 @@ const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 // Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund, 5 Felsentempel
 // roomNeed: ein angedocktes Gebilde macht die Galerie so weit und hoch, wie es sie braucht
 let roomNeed=[0,0];
-const half=()=>S.scene?[0,30,14,14,16,27][S.scene]:Math.max(S.room/2,roomNeed[0]);
-const ceil=()=>S.scene?(S.scene===5?23:14):Math.max(roomHeight(S.room),roomNeed[1]);
+const half=()=>S.scene?[0,30,14,14,16,27,15][S.scene]:Math.max(S.room/2,roomNeed[0]);
+const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:14):Math.max(roomHeight(S.room),roomNeed[1]);
 // so weit darf man selbst hinaus und hinauf
-const camHalf=()=>S.scene?[0,90,20,14,40,17.6][S.scene]:half();
-const camTop=()=>S.scene?[0,45,30,13.7,13.8,21][S.scene]:ceil()-.15;
+const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5][S.scene]:half();
+const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17][S.scene]:ceil()-.15;
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
 const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
@@ -1968,7 +2088,7 @@ setInterval(()=>{try{localStorage.setItem(STORE,JSON.stringify(snapshot()))}catc
 Object.assign(Sound.vol,FACTORY.vol);Sound.hall=FACTORY.hall;
 try{restore(JSON.parse(localStorage.getItem(STORE)))}catch(e){}
 restore(window.claude?.hot?.data);
-Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene<5;
+Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene!==5;
 let solid,rad,center,meshCount,dirty=true,osc=0,flow=0,rattle=0;
 const cv=$('cv');
 const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
@@ -2040,7 +2160,7 @@ function buildSolid(){
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
 // Sockel gibt es nicht mehr: Der Kristall liegt auf (7) oder schwebt (8). S.hover in Metern, -1 = Höhe aus alten Presets
-const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3][S.scene]:S.ped];
+const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3][S.scene]:S.ped];
 const hoverWish=()=>S.hover>=0?S.hover:oldHeight();
 let hov=0;
 const pedType=()=>hov<.005?7:8;
@@ -2060,7 +2180,7 @@ function orbitCamera(){
  for(let k=0;k<200;k++){const q=V3.mul(V3.sub(pos,center),1/rad);const m=Math.min(...partsOf().map(L=>Math.max(...L.map(p=>V3.dot(p.n,q)-p.d))));
   if(m*rad>.07)break;const l=Math.hypot(pos[0],pos[2])||1;pos=[pos[0]*(1+.05/l),pos[1],pos[2]*(1+.05/l)]}
  const w=camHalf()-.15;pos[1]=Math.min(pos[1],camTop()+.03);
- if(S.scene===5){const l=Math.hypot(pos[0],pos[2]);if(l>w)pos=[pos[0]*w/l,pos[1],pos[2]*w/l]}pos=[Math.max(-w,Math.min(w,pos[0])),pos[1],Math.max(-w,Math.min(w,pos[2]))];
+ if(S.scene>=5){const l=Math.hypot(pos[0],pos[2]);if(l>w)pos=[pos[0]*w/l,pos[1],pos[2]*w/l]}pos=[Math.max(-w,Math.min(w,pos[0])),pos[1],Math.max(-w,Math.min(w,pos[2]))];
  const to=V3.sub(center,pos),yaw=Math.atan2(to[0],to[2]),
   pit=Math.max(-1.45,Math.min(1.45,Math.atan2(to[1],Math.hypot(to[0],to[2]))+S.pitch));
  const fw=[Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)];
@@ -2235,8 +2355,8 @@ function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,n
  gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
  gl.depthFunc(gl.LESS);if(Chain.on){Chain.draw(c,false);return}common(PO,c);inner(PO,c);gl.uniform1f(PO.u('uOpen'),open||0);gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,meshCount);gl.disable(gl.CULL_FACE);
  if(peopleOn()){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PP,c);
-  const a=new Float32Array(24);People.list.forEach((p,i)=>a.set([p.x,p.z,p.ph,0],i*4));
-  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),People.list.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
+  const some=People.list.slice(0,S.crowd?lite?12:18:5),a=new Float32Array(72);some.forEach((p,i)=>a.set([p.x,p.z,p.ph,0],i*4));
+  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),some.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
  if(bugsOn()&&!open)swarm(c);
  if(!open)Fx.draw(c)}
 
@@ -3097,7 +3217,7 @@ $('paintPrev').onclick=()=>P.set(P.act,P.get(P.act)-1);$('paintNext').onclick=()
 return P})();
 // ── Wetter und Leben in der Luft: Libellen, Blüten, Funken, Regen, Vögel, Blitze, Nordlicht ──
 const Fx=(()=>{
-const BIT={dragon:1,petals:2,sparks:4,rain:8,bolt:16,aurora:32};
+const BIT={dragon:1,petals:2,sparks:4,rain:8,bolt:16,aurora:32,spirit:64};
 const VS=HEAD.replace(/vec3 rayDir.*\n/,'')+`uniform int uK; out vec4 vA; out vec4 vB;
 float h(float n){return fract(sin(n*91.73+7.31)*43758.5453);}
 vec4 proj(vec3 p){vec3 r=(p-uCam)*uBas;const float n=.001,f=900.;return vec4(r.x/uTan.x,r.y/uTan.y,((f+n)*r.z-2.*f*n)/(f-n),r.z);}
@@ -3110,12 +3230,17 @@ void main(){int i=gl_VertexID;float f=float(uK==3?i/2:i),t=uTime;vec3 p;float si
   d=length(d)>2e-3?normalize(d):vec2(cos(h(f+3.)*6.28),sin(h(f+3.)*6.28));vA=vec4(d,fract(t*23.+f*.37),h(f+4.));size=.17;}
  else if(uK==1){float W=13.,T=.28+.2*h(f+1.);p=vec3(uC.x+(h(f+2.)-.5)*2.*W,0.,uC.z+(h(f+3.)-.5)*2.*W);
   p.y=mod(h(f+4.)*9.-t*T,9.);p.x+=sin(t*.6+f)*.6+mod(t*.22,2.)*.0+sin(p.y*1.7+f*3.)*.35;p.z+=cos(t*.5+f*2.)*.6;
-  vA=vec4(t*(1.+2.*h(f+5.))+f,t*(.7+h(f+6.))+f*2.,h(f+7.),0);size=.085+.05*h(f+8.);}
+  vA=vec4(t*(1.+2.*h(f+5.))+f,t*(.7+h(f+6.))+f*2.,h(f+7.),0);size=.040+.022*h(f+8.);if(mod(f,17.)<1.){size*=1.9;vA.w=1.;}}
  else if(uK==2){float T=.6+1.3*h(f+1.),life=fract(t*T*.11+h(f+2.)),an=h(f+3.)*6.2831853,R=uRad*.9+.2+pow(h(f+4.),.7)*7.;
   p=vec3(uC.x+cos(an)*R,life*(5.+6.*h(f+5.)),uC.z+sin(an)*R);p.x+=sin(t*1.7+f+p.y*2.)*.25*life*3.;p.z+=cos(t*1.3+f*2.+p.y*1.6)*.25*life*3.;
   vA=vec4(life,.6+.4*sin(t*13.+f*7.),h(f+6.),0);size=.022+.035*h(f+7.)*(1.-life);}
  else if(uK==3){float W=11.,v=9.+4.*h(f+1.);vec3 c=uCam+uBas[2]*6.;p=vec3(c.x+(mod(h(f+2.)*2.*W-c.x,2.*W)-W),0.,c.z+(mod(h(f+3.)*2.*W-c.z,2.*W)-W));
   p.y=mod(h(f+4.)*16.-t*v,16.);if(i%2==1){p.y+=.22+.12*h(f+5.);p.x+=.03;}vA=vec4(float(i%2),h(f+6.),0,0);}
+ else if(uK==5){int k=i/6,v=i%6;float fk=float(k);vec2 co=vec2(v==1||v==2||v==4?1.:-1.,v==2||v==4||v==5?1.:-1.);
+  float dir=k%2==0?1.:-1.,R=k==3?6.5:7.2+fk*1.1,a=t*dir*(k==3?.14:.035+.008*fk)+fk*1.9;
+  float sz=k==1?1.15:k==3?1.2:1.;p=vec3(cos(a)*R,k==3?4.6+.5*sin(t*.23):.76*sz,sin(a)*R);
+  vec3 rt=uBas[0];float face=sign(dot(vec3(-sin(a),0,cos(a))*dir,rt)+1e-4);vec3 w=p+normalize(vec3(rt.x,0,rt.z))*co.x*sz+vec3(0,co.y*sz,0);
+  vA=vec4(co.x*face,co.y,fk,t*(2.2+.3*fk));gl_Position=proj(w);vec3 rr=(w-uCam)*uBas;vB=vec4(depthOf(rr.z),smoothstep(.5,2.,rr.z),rr.z,0);return;}
  else{float g=floor(f/5.),a=t*(.16+.03*g)*(mod(g,2.)<.5?1.:-1.)+g*2.4+h(f)*.55,R=7.5+2.5*g+h(f+1.)*1.5;
   p=vec3(uC.x+cos(a)*R,min(uRoom.y-1.2,4.+1.6*g+h(f+2.)*1.4+sin(t*.7+f)*.4),uC.z+sin(a)*R);vA=vec4(sin(t*(7.+h(f+3.)*3.)+f*2.),0,0,0);size=.26;}
  gl_Position=proj(p);vec3 r=(p-uCam)*uBas;float z=max(r.z,.05);
@@ -3123,7 +3248,36 @@ void main(){int i=gl_VertexID;float f=float(uK==3?i/2:i),t=uTime;vec3 p;float si
  vB=vec4(depthOf(r.z),px,z,0);}`;
 const FS=HEAD+`uniform int uK; in vec4 vA; in vec4 vB; out vec4 o;
 float lit(){return clamp((uAmbKey.r+uAmbKey.g+uAmbKey.b)*.55+.22,.16,1.2);}
-void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;gl_FragDepth=vB.x;
+float cap(vec2 p,vec2 a,vec2 b,float r0,float r1){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(r0,r1,h);}
+float smin(float a,float b){float h=clamp(.5+.5*(b-a)/.07,0.,1.);return mix(b,a,h)-.07*h*(1.-h);}
+float leg(vec2 q,vec2 hip,float len,float sw,float r){vec2 knee=hip+vec2(sw*.5+.03,-len*.52),foot=hip+vec2(sw,-len);return min(cap(q,hip,knee,r*1.7,r),cap(q,knee,foot,r,r*.8));}
+// Bär, Hirsch, Wolf, Adler; Blick nach +x
+float beast(vec2 q,float k,float ph){float s=sin(ph)*.13,c=cos(ph)*.13,d;
+ if(k<.5){d=smin(cap(q,vec2(-.40,.02),vec2(.14,.04),.34,.31),length(q-vec2(-.06,.18))-.24);d=smin(d,cap(q,vec2(.20,.04),vec2(.50,.06),.22,.15));
+  d=smin(d,cap(q,vec2(.52,.05),vec2(.76,-.07),.10,.055));d=smin(d,length(q-vec2(.47,.25))-.055);
+  d=smin(d,leg(q,vec2(-.45,-.12),.60,s,.075));d=smin(d,leg(q,vec2(-.22,-.14),.58,-s,.07));d=smin(d,leg(q,vec2(.14,-.14),.58,c,.075));d=smin(d,leg(q,vec2(.33,-.10),.60,-c,.07));}
+ else if(k<1.5){d=smin(cap(q,vec2(-.36,-.04),vec2(.12,-.02),.17,.18),cap(q,vec2(.17,.0),vec2(.40,.38),.10,.055));d=smin(d,cap(q,vec2(.40,.40),vec2(.62,.32),.075,.03));
+  d=min(d,cap(q,vec2(.39,.45),vec2(.30,.53),.028,.008));d=min(d,cap(q,vec2(.42,.47),vec2(.36,.80),.022,.016));d=min(d,cap(q,vec2(.37,.66),vec2(.54,.80),.016,.008));
+  d=min(d,cap(q,vec2(.36,.80),vec2(.20,.90),.016,.008));d=min(d,cap(q,vec2(.39,.58),vec2(.55,.64),.015,.007));d=min(d,cap(q,vec2(.36,.80),vec2(.44,.95),.013,.006));
+  d=smin(d,leg(q,vec2(-.40,-.10),.66,s,.026));d=smin(d,leg(q,vec2(-.28,-.10),.66,-s,.024));d=smin(d,leg(q,vec2(.09,-.08),.68,c,.026));d=smin(d,leg(q,vec2(.19,-.08),.68,-c,.024));
+  d=smin(d,cap(q,vec2(-.45,.02),vec2(-.56,.09),.05,.02));}
+ else if(k<2.5){d=smin(cap(q,vec2(-.34,-.04),vec2(.10,.0),.15,.21),cap(q,vec2(.16,.06),vec2(.46,.28),.16,.09));d=smin(d,cap(q,vec2(.47,.30),vec2(.79,.20),.10,.028));
+  d=min(d,cap(q,vec2(.45,.37),vec2(.43,.55),.045,.004));d=min(d,cap(q,vec2(.53,.37),vec2(.55,.52),.038,.004));
+  d=smin(d,leg(q,vec2(-.38,-.12),.62,s,.038));d=smin(d,leg(q,vec2(-.24,-.12),.62,-s,.035));d=smin(d,leg(q,vec2(.10,-.12),.63,c,.042));d=smin(d,leg(q,vec2(.22,-.10),.63,-c,.037));
+  d=smin(d,cap(q,vec2(-.43,-.01),vec2(-.66,-.14),.08,.11));d=smin(d,cap(q,vec2(-.66,-.14),vec2(-.82,-.34),.11,.01));}
+ else{float fl=sin(ph*.8);vec2 m=vec2(abs(q.x),q.y);d=cap(q,vec2(0,-.20),vec2(0,.14),.07,.09);d=smin(d,length(q-vec2(0,.23))-.065);d=min(d,cap(q,vec2(0,.27),vec2(0,.34),.028,.004));
+  vec2 el=vec2(.45,.14+.20*fl),tip=vec2(.90,.10+.42*fl);d=smin(d,cap(m,vec2(.05,.04),el,.13,.095));d=smin(d,cap(m,el,tip,.095,.02));
+  for(int j=0;j<4;j++){float fj=float(j);d=min(d,cap(m,mix(el,tip,.3+fj*.2),tip+vec2(.06-fj*.07,-.10-fj*.045),.028,.004));}
+  d=smin(d,cap(q,vec2(0,-.18),vec2(0,-.42),.06,.13));}
+ return d;}
+void main(){gl_FragDepth=vB.x;
+ if(uK==5){float d=beast(vA.xy,vA.z,vA.w),px=fwidth(vA.x)*1.2;
+  float body=smoothstep(px,-px,d),rim=exp(-abs(d)*38.),halo=exp(-max(d,0.)*13.)*(1.-body);
+  float n=.72+.28*sin(vA.y*14.-uTime*1.7+sin(vA.x*9.+uTime))*sin(vA.x*11.+uTime*.6);
+  vec3 col=vec3(.36,.60,1.0)*(body*(.13+.14*smoothstep(-.3,.6,vA.y))*n+rim*.55+halo*.10);
+  if(vA.z<2.5){vec2 ey=vA.z<.5?vec2(.60,.09):vA.z<1.5?vec2(.49,.41):vec2(.59,.31);col+=vec3(.9,.95,1.)*exp(-dot(vA.xy-ey,vA.xy-ey)*2500.);}
+  o=vec4(col*vB.y*(.85+.15*sin(uTime*.7+vA.z*2.)),0);return;}
+ vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;
  if(uK==0){vec2 q=vec2(dot(p,vA.xy),dot(p,vec2(-vA.y,vA.x)));
   float tail=1.-smoothstep(.045,.085,abs(q.y)+max(abs(q.x+.28)-.50,0.)*2.),thorax=1.-smoothstep(.8,1.2,length((q-vec2(.26,0))/vec2(.15,.10))),head=1.-smoothstep(.8,1.2,length((q-vec2(.47,0))/vec2(.09,.11)));
   float body=max(tail,max(thorax,head));
@@ -3133,9 +3287,15 @@ void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;gl_FragDepth=vB.x;
   vec3 bc=mix(vec3(.02,.35,.55),vec3(.10,.55,.20),step(.5,vA.w));bc=mix(bc,vec3(.60,.16,.05),step(.82,vA.w));
   bc*=(.7+.5*step(.5,fract(q.x*7.)))*lit()*1.3;bc+=vec3(.2,.5,.5)*head*.4*lit();
   float a=max(body,w*.34+vein*.4);if(a<.02)discard;o=vec4(mix(vec3(.62,.80,.90)*lit(),bc,body),a*vB.y);}
- else if(uK==1){float c=cos(vA.x),s=sin(vA.x);vec2 q=mat2(c,-s,s,c)*p;q.y/=.25+.75*abs(cos(vA.y));
-  float m=length(q*vec2(1.,1.55))-.78;float notch=smoothstep(.0,.22,length(q-vec2(.82,0)));float a=(1.-smoothstep(-.06,.06,m))*notch;if(a<.02)discard;
-  vec3 col=mix(vec3(.93,.50,.62),vec3(1.,.86,.89),vA.z)*(.75+.35*(q.x*.5+.5));o=vec4(col*min(1.,lit()*1.15),a*.95*vB.y);}
+ else if(uK==1){float c=cos(vA.x),s=sin(vA.x);vec2 q=mat2(c,-s,s,c)*p;q.y/=.35+.65*abs(cos(vA.y));
+  float a,edge;
+  if(vA.w>.5){float r=length(q),an=atan(q.y,q.x),k=fract(an*5./6.2831853)-.5;           // ganze Blüte: fünf Blätter mit Kerbe
+   float rim=.90*(.62+.38*sqrt(max(1.-4.*k*k,0.)))-.13*exp(-k*k*260.);a=1.-smoothstep(rim-.07,rim+.02,r);edge=r;}
+  else{vec2 u=vec2(q.x+.05,q.y);float w=.56*sqrt(max(u.x+.82,0.)/1.65)*sqrt(max(1.-u.x*u.x/.72,0.))*1.35;  // ein Blütenblatt
+   a=(1.-smoothstep(w-.07,w+.03,abs(u.y)))*step(-.82,u.x)*smoothstep(.0,.12,length((u-vec2(.86,0))*vec2(.8,1.3))-.04);edge=u.x*.5+.5;}
+  if(a<.02)discard;vec3 col=mix(vec3(.99,.965,.965),vec3(.98,.885,.905),vA.z*.8);
+  if(vA.w>.5)col=mix(vec3(.86,.50,.58),col,smoothstep(.08,.36,edge));else col=mix(vec3(.93,.74,.79),col,smoothstep(.0,.35,edge));
+  col*=.86+.18*(q.y*.5+.5);o=vec4(col*min(1.,lit()*1.2),a*.88*vB.y);}
  else if(uK==2){float r=length(p),a=(exp(-r*r*9.)+.28*exp(-r*3.2))*(1.-smoothstep(.6,1.,r));
   vec3 col=mix(vec3(1.,.82,.36),vec3(.85,.16,.02),clamp(vA.x*1.3,0.,1.));o=vec4(col*a*vA.y*(1.-smoothstep(.65,1.,vA.x))*smoothstep(0.,.05,vA.x)*1.7*vB.y,0);}
  else if(uK==3){float a=(.10+.16*vA.y)*(1.-vA.x*.75)*smoothstep(.5,2.5,vB.z)*(1.-smoothstep(9.,16.,vB.z));o=vec4(vec3(.62,.72,.85)*a*(.45+lit()*.55),0);}
@@ -3170,8 +3330,9 @@ const fx={BIT,
   common(P,c);const run=(k,n,add,mode)=>{gl.blendFunc(add?gl.ONE:gl.SRC_ALPHA,add?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(P.u('uK'),k);gl.drawArrays(mode??gl.POINTS,0,n)};
   if(S.birds&&(S.scene===0||S.scene===5))run(4,15,false);
   if(S.fx&BIT.dragon)run(0,lite?9:16,false);
-  if(S.fx&BIT.petals)run(1,lite?220:520,false);
+  if(S.fx&BIT.petals)run(1,lite?170:400,false);
   if(S.fx&BIT.sparks)run(2,lite?260:650,true);
+  if(S.fx&BIT.spirit)run(5,24,true,gl.TRIANGLES);
   if(S.fx&BIT.rain)run(3,lite?1400:3600,true,gl.LINES);
   gl.disable(gl.BLEND);gl.depthMask(true)}};
 document.querySelectorAll('[data-fx]').forEach(e=>e.onchange=()=>{const b=BIT[e.dataset.fx];S.fx=e.checked?S.fx|b:S.fx&~b;dirty=true});
@@ -3261,6 +3422,9 @@ let lever=false;
 function pull(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,
  r=Math.min(1,Math.hypot(x,y)/(Math.min(b.width,b.height)/2));flight.spin=(x<0?-1:1)*Math.max(.08,r*r*3);dirty=true;hudText()}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+// iPadOS blendet die Lupe nur dann nicht ein, wenn auch die Berührung selbst abgefangen ist (Zeigerereignisse bleiben)
+for(const k of['touchstart','touchend'])cv.addEventListener(k,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('selectstart',e=>{if(!e.target.closest?.('textarea,input'))e.preventDefault()});
 // Kurzer Rechtsklick oder Tippen mit zwei Fingern: Menü auf und zu, draußen wie im Flug
 let lastPanel='pBody',right=null;const HOLD=300;
 const menu=()=>showPanel(openPanel()?'':lastPanel);
@@ -3363,9 +3527,9 @@ for(const id of Object.keys(FMT)){const el=$(id);if(id==='frame'){el.min=0;el.ma
  if(id==='m'||id==='n'){limitMN(id);rebuild()}else if(id==='idx'||id==='reach')rebuild();else if(id==='size'){if(!flight)leaveViews();rescale();S.dist=Math.min(Math.max(S.dist,rad*2.8),camHalf()-.2);$('roomV2').textContent=roomInfo()}
  else if(id==='room')roomChanged();
  label(id);dirty=true})}
-function roomChanged(){if(!flight)leaveViews();Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene<5;Sound.apply();if(solid)rescale();S.dist=Math.min(S.dist,camHalf()-.2);
+function roomChanged(){if(!flight)leaveViews();Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene!==5;Sound.apply();if(solid)rescale();S.dist=Math.min(S.dist,camHalf()-.2);
  hoverUI();const H=camTop();$('eye').max=H;S.eye=Math.min(S.eye,H);label('eye');$('roomV2').textContent=roomInfo();$('rowRoom').hidden=!!S.scene;}
-const roomInfo=()=>{if(S.scene&&S.scene<5)return 'Im Freien: fast ohne Hall';if(S.scene===5)return 'Weiter Tempel mit offener Decke';const r=Sound.room();return `Höhe ${de(ceil(),1)} m · Nachhall ${de(r.rt,1)} s`+(typeof rad==='number'&&S.size/2>rad+.01?` · Körper auf ${de(rad*2,2)} m verkleinert`:'')};
+const roomInfo=()=>{if(S.scene&&S.scene!==5)return 'Im Freien: fast ohne Hall';if(S.scene===5)return 'Weiter Tempel mit offener Decke';const r=Sound.room();return `Höhe ${de(ceil(),1)} m · Nachhall ${de(r.rt,1)} s`+(typeof rad==='number'&&S.size/2>rad+.01?` · Körper auf ${de(rad*2,2)} m verkleinert`:'')};
 function limitMN(changed){const max=FAM[S.fam].mn;
  while(Tnum(S.m,S.n)>max){if(changed==='n'&&S.m>1)S.m--;else if(S.n>0)S.n--;else S.m--}
  $('m').value=S.m;$('n').value=S.n;label('m');label('n')}
@@ -3433,8 +3597,9 @@ $('hall').oninput=e=>{Sound.hall=+e.target.value;$('hallV').textContent=Math.rou
 $('amb').onchange=e=>{S.amb=e.target.value;dirty=true};
 const hoverUI=()=>{const h=hoverWish();$('hover').value=h;$('hoverV').textContent=h<.005?'liegt auf':de(h,2)+' m'};
 $('hover').oninput=e=>{leaveViews();S.hover=+e.target.value;roomChanged();hoverUI();dirty=true};
-$('scene').onchange=e=>{S.scene=+e.target.value;if(S.scene===1&&Sound.vol.waves<.3){Sound.vol.waves=.8;Sound.vol.stream=0;$('v_waves').value=.8;$('v_stream').value=0}roomChanged();dirty=true};
+$('scene').onchange=e=>{S.scene=+e.target.value;if(S.scene===1&&Sound.vol.waves<.3){Sound.vol.waves=.8;Sound.vol.stream=0;$('v_waves').value=.8;$('v_stream').value=0}if(S.scene===6){S.fx|=64;Fx.sync();S.amb='dunkel';$('amb').value=S.amb;if(!Sound.vol.fire){Sound.vol.fire=.7;$('v_fire').value=.7;Sound.apply()}}roomChanged();dirty=true};
 $('birds').onchange=e=>{S.birds=e.target.checked;dirty=true};
+$('crowd').onchange=e=>{S.crowd=e.target.checked?1:0;if(S.crowd){S.people=true;$('people').checked=true}dirty=true};
 $('people').onchange=e=>{S.people=e.target.checked;dirty=true};
 const soundSet=on=>{$('sound').checked=on;on?Sound.start():Sound.stop()};
 $('sound').onchange=e=>{S.snd=e.target.checked?1:0;soundSet(e.target.checked)};
@@ -3475,7 +3640,7 @@ const storePresets=()=>{try{localStorage.setItem(PKEY,JSON.stringify(presets))}c
 function syncUI(){
  for(const id of Object.keys(FMT)){$(id).value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id]}
  for(const id of['col','rule','dir','wave','amb','scene','fmode','mark','wall','osc'])$(id).value=S[id];
- Fx.sync();$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
+ Fx.sync();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  oscUI();waveUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
@@ -3510,7 +3675,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain','thunder','fire','chat'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue','paint','hover','snd'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue','paint','hover','snd','crowd'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -3533,7 +3698,7 @@ function cleanPreset(d){
  o.S.shut=typeof d.S.shut==='string'&&d.S.shut.length<1400&&/^[^|<>]{1,200}\|\d{1,3}(,\d{1,3}){0,255}$/.test(d.S.shut)?d.S.shut:'';o.S.wallcol=d.S.wallcol===0?0:1;
  o.S.mod=typeof d.S.mod==='string'&&d.S.mod.length<500&&/^([a-z]+,\d{1,3},\d{1,4},\d{1,4}(;|$)){0,24}$/.test(d.S.mod)?d.S.mod:'';
  o.S.paint=typeof d.S.paint==='string'&&/^[0-8](,[0-8]){0,3}$/.test(d.S.paint)?d.S.paint:'';
- for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint'||k==='hover'||k==='snd')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,63],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint'||k==='hover'||k==='snd')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,127],crowd:[0,1],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  o.S.hover=num(d.S.hover,-1,4,-1);o.S.snd=d.S.snd===1||d.S.snd===0?d.S.snd:-1;
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]??0);o.hall=num(d.hall,0,2.5,o.hall);return o}
@@ -3571,7 +3736,7 @@ $('aboutBtn').onclick=()=>{about.showModal();about.scrollTop=0;if(!source)fetch(
 $('aboutClose').onclick=()=>about.close();about.addEventListener('close',()=>showControls());about.onclick=e=>{if(e.target===about)about.close()};
 $('copySource').onclick=()=>navigator.clipboard?.writeText(source).then(()=>{$('copySource').textContent='Quelltext kopiert'},()=>{$('copySource').textContent='Kopieren ist hier gesperrt'});
 // ── 5e: Start ──────────────────────────────────────────────────────
-People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;hoverUI();$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
+People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;hoverUI();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
 $('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);Mod.load();painting=true;Paint.sync();
 buildSolid();roomChanged();requestAnimationFrame(loop);showControls();
 // Preset aus dem Link übernehmen (nur unter eigener Adresse)

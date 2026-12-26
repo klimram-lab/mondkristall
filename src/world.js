@@ -165,6 +165,10 @@ vec3 lightAt(vec3 p,vec3 n){
  else if(uScene==5){float vis=1.;{vec2 q=p.xz+vec2(.33,-.39)*(23.-p.y)/.86;vis=smoothstep(9.8,8.2,length(q));}
   vec3 sc=moodMix(vec3(1.35,.86,.46),vec3(.26,.42,.90),vec3(.86,.95,1.08),vec3(.07,.11,.21)),am=moodMix(vec3(.26,.17,.12),vec3(.075,.10,.22),vec3(.27,.31,.39),vec3(.008,.011,.022));
   L+=sc*max(dot(n,vec3(.33,.86,-.39)),0.)*vis*1.25+am*(.62+.38*n.y)+sc*.10*max(dot(n,vec3(-.55,.2,.6)),0.);}
+ else if(uScene==6){ // Mondlicht kalt, Feuer warm, sonst tiefe Nacht
+  L+=vec3(.16,.25,.46)*max(dot(n,vec3(-.437,.372,-.819)),0.)*.95+vec3(.007,.011,.022)*(.7+.3*n.y);
+  for(int i=0;i<3;i++){vec3 l=vec3(i==0?-6.:i==1?7.4:3.2,.55,i==0?-4.8:i==1?-7.6:10.6)-p;float d2=dot(l,l),fl=.8+.32*vn(vec2(uTime*3.1+float(i)*13.,float(i)))*vn(vec2(uTime*1.3,float(i)*5.));
+   L+=vec3(3.4,1.05,.22)*fl*max(dot(n,l*inversesqrt(d2))*.85+.15,0.)/(1.+d2*.42);}}
  else if(uScene==2){vec3 m=vec3(-.438,.302,-.847);
   L+=moodMix(vec3(1.25,.60,.24),vec3(.32,.58,.60),vec3(.60,.72,.88),vec3(.10,.06,.05))*max(dot(n,m)*1.2,0.)
     +moodMix(vec3(.17,.12,.13),vec3(.035,.055,.10),vec3(.15,.19,.26),vec3(.005,.007,.012))*(.6+.4*n.y);}
@@ -720,10 +724,119 @@ vec3 temple(vec3 o,vec3 d,out float t){
  c+=tsunCol()*motes(o,d,min(t,20.),.004,.026,.10)*.22;
  return c;}
 
+// ── Nachtwald: Totempfähle, Lagerfeuer, Vollmond ───────────────────
+const vec3 FMOON=vec3(-.437,.372,-.819);
+vec3 firePos(int i){return i==0?vec3(-6.0,0,-4.8):i==1?vec3(7.4,0,-7.6):vec3(3.2,0,10.6);}
+vec3 forestSky(vec3 d){float h=max(d.y,0.),m=dot(d,FMOON);
+ vec3 c=mix(vec3(.016,.030,.055),vec3(.0012,.0022,.008),pow(h,.45))+vec3(1.,.9,.8)*stars(d,.965)*.55*smoothstep(.02,.25,h);
+ vec3 ex=normalize(cross(FMOON,vec3(0,1,0))),ey=cross(ex,FMOON);vec2 q=vec2(dot(d,ex),dot(d,ey))/.070;float r=length(q);
+ float disk=smoothstep(1.,1.-uPix0*14.,r)*step(0.,m);
+ if(disk>0.){float z=sqrt(max(1.-r*r,0.));vec2 s=q/(.55+.45*z);float mare=smoothstep(.40,.64,fbm5(s*1.5+vec2(4.3,1.2)));
+  c=mix(c,vec3(.93,.95,1.02)*mix(1.05,.62,mare)*(.86+.26*fbm5(s*7.))*(.6+.4*z),disk);}
+ c+=vec3(.30,.40,.60)*(pow(max(m,0.),700.)*.30+pow(max(m,0.),40.)*.09);
+ float cl=smoothstep(.52,.80,fbm5(vec2(atan(d.z,d.x)*2.2+uTime*.004,h*7.)));c=mix(c,vec3(.010,.016,.030)+vec3(.20,.26,.38)*pow(max(m,0.),24.),cl*.55*smoothstep(.04,.3,h));
+ if(uBlood>0.)c=mix(c,bloodSky(d)*.6+vec3(.7,.12,.05)*disk,uBlood);
+ return c;}
+// Nadelwald in drei Tiefen: wo der Strahl den Ring der Stämme trifft, steht Baum oder Lücke
+float firs(vec3 o,vec3 d,float R,float gap,float h0,float h1,float seed,out float th){
+ float A=max(dot(d.xz,d.xz),1e-6),B=dot(o.xz,d.xz),h=B*B-A*(dot(o.xz,o.xz)-R*R);th=-1.;if(h<0.)return 0.;
+ float x=(-B+sqrt(h))/A;if(x<=0.)return 0.;vec3 p=o+d*x;if(p.y<0.||p.y>h1*1.1)return 0.;
+ float N=floor(6.2831853*R/gap),s=(atan(p.z,p.x)/6.2831853+.5)*N,soft=x*uPix0*1.2,cover=0.;
+ for(int k=-1;k<=1;k++){float i=mod(floor(s)+float(k),N),H=mix(h0,h1,h21(vec2(i,seed))),dx=abs(fract(s)-float(k)-.5-(h21(vec2(i,seed+3.))-.5)*.7)*gap;
+  float u=clamp(1.-p.y/H,0.,1.),w=gap*.75*u*(.62+.38*fract(p.y*(1.5+h21(vec2(i,seed+5.)))))+(vn(vec2(dx*9.,p.y*13.+i))-.5)*.28*u;
+  float trunk=smoothstep(.13+soft,.13-soft,dx)*step(p.y,H*.3);
+  cover=max(cover,max(smoothstep(soft,-soft,dx-w)*step(p.y,H),trunk));}
+ if(cover>.01)th=x;return cover;}
+float totemH(int i){return 3.5+2.1*h21(vec2(float(i),41.));}
+vec3 totemPos(int i){float a=(float(i)+.5)*.8975979+.25,r=8.8+1.4*h21(vec2(float(i),43.));return vec3(cos(a)*r,0,sin(a)*r);}
+// Treffer an Pfählen, Flügeln, Holzscheiten und Steinen; kind 1 Pfahl, 2 Schnauze, 3 Flügel, 4 Scheit, 5 Stein
+void forestSolids(vec3 o,vec3 d,inout float best,inout vec3 bn,inout float kind,inout float id){
+ float A=max(dot(d.xz,d.xz),1e-6);
+ for(int i=0;i<7;i++){vec3 c=totemPos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>3.6)continue;
+  float H=totemH(i),R=.40,h=B*B-A*(dot(oc,oc)-R*R);
+  if(h>0.){float x=(-B-sqrt(h))/A,y=o.y+d.y*x;if(x>0.&&x<best&&y>0.&&y<H){best=x;kind=1.;id=float(i);bn=vec3((oc+d.xz*x)/R,0).xzy;}}
+  if(abs(d.y)>1e-4){float x=(H-o.y)/d.y;if(x>0.&&x<best&&length(oc+d.xz*x)<R){best=x;kind=1.;id=float(i);bn=vec3(0,1,0);}}
+  vec3 f=-normalize(vec3(c.x,0,c.z));
+  for(int k=0;k<5;k++){float y=float(k)*1.1;if(y+.9>H)break;float ty=h21(vec2(float(i),float(k)+51.));
+   if(ty>.75)continue; // Eule: flaches Gesicht
+   vec3 r=ty<.3?vec3(.20,.17,.20):ty<.55?vec3(.17,.34,.17):vec3(.15,.13,.15);float was=best;
+   vec3 ctr=c+f*(ty<.3?.42:.40)+vec3(0,y+(ty<.3?.46:.40),0);ellHit(o,d,ctr,r,ctr.y-r.y,ctr.y+r.y*.75,best,bn);
+   if(best<was){kind=2.;id=float(i)*8.+float(k);}}
+  if(i%2==0){float dn=dot(d,f);if(abs(dn)>1e-4){float x=dot(c+f*.1-o,f)/dn;if(x>0.&&x<best){vec3 p=o+d*x-c;float u=dot(p,vec3(f.z,0,-f.x)),a=abs(u)/1.75,v=p.y-(H-.25);
+     float top=.18+.42*a*a,low=-.42+.30*a+.11*abs(fract(a*5.5)-.5)*2.;
+     if(a<1.&&abs(u)>.3&&v<top&&v>low){best=x;kind=3.;id=float(i);bn=f*(dn<0.?1.:-1.);}}}}}
+ for(int i=0;i<3;i++){vec3 c=firePos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>1.5)continue;float was=best;
+  ellHit(o,d,c+vec3(.05,.10,0),vec3(.55,.09,.10),0.,.3,best,bn);ellHit(o,d,c+vec3(0,.17,.04),vec3(.10,.09,.55),0.,.4,best,bn);if(best<was){kind=4.;id=float(i);}
+  was=best;for(int k=0;k<9;k++){float a=float(k)*.698+float(i);ellHit(o,d,c+vec3(cos(a)*.72,.03,sin(a)*.72),vec3(.17,.12,.17),0.,.2,best,bn);}
+  if(best<was){kind=5.;id=float(i);}}}
+vec3 totemPaint(vec3 p,float id,float fp){
+ int i=int(id);vec3 c=totemPos(i),f=-normalize(vec3(c.x,0,c.z)),rel=p-c;
+ float u=atan(dot(rel,vec3(f.z,0,-f.x)),dot(rel,f)),k=floor(p.y/1.1),v=fract(p.y/1.1),ty=h21(vec2(id,k+51.)),det=clamp(1.4-fp*14.,0.,1.);
+ vec3 wood=vec3(.19,.105,.055)*(.65+.6*vn(vec2(u*9.+id*7.,p.y*1.3))+.25*vn(vec2(u*40.,p.y*5.))*det);
+ vec3 red=vec3(.36,.045,.025),black=vec3(.012,.010,.012),teal=vec3(.030,.22,.22),ochre=vec3(.46,.27,.055),white=vec3(.55,.52,.44);
+ vec3 main=ty<.3?ochre:ty<.55?black:ty<.75?red:teal,col=wood;float au=abs(u);
+ vec2 e=vec2((au-.52)*.40,(v-.66)*1.1);float eye=length(e*vec2(1.,ty>.75?.8:1.35));
+ col=mix(col,white,step(eye,ty>.75?.17:.12));col=mix(col,main,step(abs(eye-(ty>.75?.19:.14)),.028));col=mix(col,black,step(eye,ty>.75?.085:.052));
+ col=mix(col,black,step(abs(v-.82-.05*cos(u*3.)),.035)*step(au,1.15));                  // Brauen
+ if(ty>=.75){col=mix(col,ochre,step(au*.45+abs(v-.42)*.9,.13));}                          // Eulenschnabel
+ else{float mouth=step(abs(v-.19),.085)*step(au,.95);col=mix(col,red,mouth);
+  col=mix(col,white,mouth*step(abs(fract(u*4.5)-.5),.36)*step(abs(v-.19),.045)*step(.3,ty));} // Zähne
+ col=mix(col,teal,step(au,1.5)*step(1.15,au)*step(abs(v-.45),.28)*step(.5,fract(v*7.+au*2.))); // Wangen
+ col=mix(col,red,step(v,.055));col=mix(col,black,step(.945,v));
+ col=mix(col,main*.6,step(1.9,au)*step(abs(fract(v*3.+au)-.5),.18));
+ return mix(wood,col,.88*(.75+.25*vn(vec2(u*14.,p.y*9.))));}
+vec3 flames(vec3 o,vec3 d,float tmax){vec3 c=vec3(0);
+ for(int i=0;i<3;i++){vec3 base=firePos(i)+vec3(0,.12,0),l=base-o;float t=dot(l.xz,d.xz)/max(dot(d.xz,d.xz),1e-5);if(t<=0.)continue;
+  vec3 q=d*t-l;float fi=float(i),x=(q.x*d.z-q.z*d.x)/max(length(d.xz),1e-4),f=flick(fi+2.);
+  c+=vec3(1.6,.46,.08)*.16*exp(-length(q*vec3(1,.8,1))*1.7)*f*step(t-.9,tmax);
+  if(t>tmax+.35||q.y<-.1||q.y>1.9||abs(x)>.8)continue;
+  float acc=0.;for(int k=0;k<3;k++){float fk=float(k),H=(k==1?1.35:.85)*(.8+.3*f),h=q.y/H;if(h<0.||h>1.)continue;
+   float sx=x-(fk-1.)*.22*(1.-h)+(vn(vec2(q.y*3.6-uTime*2.9,fi*9.+fk*5.))-.5)*.42*h;
+   float w=.25*sqrt(h+.08)*(1.-h)*1.7;acc+=smoothstep(w,w*.15,abs(sx))*(1.-h*.55)*smoothstep(0.,.08,h)*(.7+.6*vn(vec2(sx*9.,q.y*7.-uTime*5.+fk)));}
+  c+=mix(vec3(1.5,.30,.02),vec3(2.4,1.45,.45),smoothstep(.55,1.5,acc))*min(acc,1.5)*.75;}
+ return c;}
+vec3 forest(vec3 o,vec3 d,out float t){
+ float best=900.,kind=0.,id=0.;vec3 n=vec3(0,1,0);
+ if(d.y<-1e-4){float x=-o.y/d.y;if(length(o.xz+d.xz*x)<44.)best=x;}
+ forestSolids(o,d,best,n,kind,id);
+ t=min(best,600.);vec3 p=o+d*t,c;float fp=t*uPix0/max(abs(dot(n,d)),.15);
+ vec3 air=mix(vec3(.007,.013,.024),vec3(.040,.004,.004),uBlood);
+ if(best>=899.){c=forestSky(d);if(uBirds==1)c=flocks(c,d);t=600.;}
+ else{vec3 alb;float ao=1.;vec3 emit=vec3(0);
+  if(kind==0.){float g=fbm(p.xz*.55),det=clamp(1.3-fp*12.,0.,1.);
+   alb=mix(vec3(.026,.042,.024),vec3(.062,.042,.024),smoothstep(.35,.65,g))*(.6+.8*vn(p.xz*7.)*det+.4*(1.-det));
+   alb*=1.+(vn(vec2(p.x*38.+p.z*9.,p.z*11.))-.5)*.9*det;
+   for(int i=0;i<3;i++){float r=length(p.xz-firePos(i).xz);if(r<.62){float e=vn(p.xz*11.+float(i))*vn(p.xz*23.-uTime*.35);
+     emit+=vec3(3.4,.62,.05)*smoothstep(.16,.55,e)*smoothstep(.62,.15,r)*flick(float(i));alb*=.3;}}
+   for(int i=0;i<7;i++){float r=length(p.xz-totemPos(i).xz);ao*=mix(.35,1.,smoothstep(.3,1.3,r));}
+   ao*=mix(.4,1.,smoothstep(uPedR*.6,uPedR*1.9,length(p.xz-uC.xz)));}
+  else if(kind==1.){alb=totemPaint(p,id,fp);ao=.55+.45*smoothstep(0.,1.2,p.y);}
+  else if(kind==2.){float i=floor(id/8.),ty=h21(vec2(i,mod(id,8.)+51.));alb=ty<.3?vec3(.40,.23,.05):ty<.55?vec3(.045,.030,.022):vec3(.22,.14,.085);
+   alb*=.75+.5*vn(p.xz*30.+p.y*11.);}
+  else if(kind==3.){vec3 pc=totemPos(int(id)),f=-normalize(vec3(pc.x,0,pc.z)),r=p-pc;float a=abs(dot(r,vec3(f.z,0,-f.x))),v=p.y-totemH(int(id));
+   alb=mix(vec3(.17,.095,.05),vec3(.30,.04,.025),step(.5,fract(a*3.1-v*1.2)));alb=mix(alb,vec3(.03,.19,.19),step(.14,v));
+   alb=mix(alb,vec3(.50,.47,.40),step(abs(v-.05),.035));alb*=.7+.5*vn(vec2(a*6.,v*22.));}
+  else if(kind==4.)alb=vec3(.050,.028,.016)*(.5+vn(p.xz*23.+p.y*31.));
+  else alb=vec3(.085,.085,.09)*(.6+.8*vn(p.xz*13.+p.y*9.));
+  if(kind==4.)emit+=vec3(2.2,.35,.03)*smoothstep(.55,.82,vn(p.xz*17.+p.y*23.-uTime*.2))*(1.-smoothstep(.1,.6,length(p.xz-firePos(int(id)).xz)))*flick(id);
+  c=alb*lightAt(p,n)*ao+emit;
+  if(kind==1.||kind==2.)c+=vec3(.05,.08,.15)*pow(clamp(1.+dot(d,n),0.,1.),3.)*.6;}
+ // Waldrand, von nah nach fern
+ for(int k=0;k<3;k++){float th,R=k==0?17.:k==1?27.:41.,cv_=firs(o,d,R,k==0?2.3:k==1?2.6:3.1,k==0?2.8:k==1?4.5:7.,k==0?5.8:k==1?9.:14.,7.+float(k)*13.,th);
+  if(th>0.&&th<t){vec3 q=o+d*th;vec3 tc=vec3(.0022,.0042,.0055)*(1.+float(k)*.9)+vec3(.010,.020,.035)*float(k)*.5;
+   for(int i=0;i<3;i++){vec3 l=firePos(i)+vec3(0,.6,0)-q;tc+=vec3(.075,.020,.005)*flick(float(i))/(1.+dot(l,l)*.045);}
+   tc=mix(tc,air*2.4,exp(-max(q.y,0.)*.75)*.6);c=mix(c,tc,cv_);if(cv_>.6){t=th;break;}}}
+ c=mix(c,air,(1.-exp(-t*.012))*step(t,599.)*.6);
+ // Bodennebel im Mondlicht
+ if(t<599.){float y1=max(o.y+d.y*t,0.),dens=.5*(exp(-max(o.y,0.)*1.8)+exp(-y1*1.8))*(1.-exp(-t*.05));c+=vec3(.020,.032,.056)*dens*(.5+vn((o.xz+d.xz*min(t,18.))*.35+uTime*.05))*(1.-uBlood*.6);}
+ c+=flames(o,d,t);
+ c+=vec3(1.6,.55,.10)*motes(o,d,min(t,14.),-.05,.022,.05)*.20;
+ return c;}
+
 // liefert Farbe, t = Trefferentfernung
 vec3 roomColorLit(vec3 o,vec3 d,out float t){
  vec3 c;
- if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else c=gallery(o,d,t);
+ if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else if(uScene==6)c=forest(o,d,t);else c=gallery(o,d,t);
  vec3 pn;float tp=pedHit(o,d,t,pn);
  if(tp>0.){t=tp;vec3 p=o+d*t;vec3 alb=pedColor(p,pn,t*uPix0);gMir=0.;
   c=alb*(lightAt(p,pn)*(uPed==5?1.:1.5)+uAmbFill*(uPed==5?.4:1.))+ledTint(vec3(0,-1,0))*uLamp*alb*max(pn.y,0.)*.9;
@@ -738,7 +851,7 @@ vec3 roomColorLit(vec3 o,vec3 d,out float t){
 // Schlanke Umgebung für Spiegelungen auf dem Glas: nur Himmel, Wasser oder Raumton
 vec3 graded(vec3 c,vec3 d,float sky);
 vec3 envLite(vec3 d){vec3 c;
- if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
+ if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==6)c=mix(vec3(.010,.016,.030),vec3(.055,.030,.016),smoothstep(.35,-.3,d.y));else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
  else c=moodMix(vec3(.16,.075,.035),vec3(.07,.09,.19),vec3(.17,.20,.24),vec3(.008,.007,.007))*(1.+.4*d.y);
  if(uScene==0||uScene==5)c=mix(c,vec3(.14,.014,.012)*(1.+.4*d.y),uBlood);
  return graded(c,d,.5)*(1.-uVoid);}

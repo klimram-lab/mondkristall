@@ -471,7 +471,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec3 a=texture(uImg,uv).rgb,col=a;
 
 // ── 2d: Menschen als Graphit-Schemen ───────────────────────────────
 // Drei übereinanderliegende Zeichenversuche, je Blatt neu und grob schraffiert, ohne Kontur
-const FS_PEOPLE=HEAD+`uniform vec4 uPpl[6]; uniform int uPplN; out vec4 o;
+const FS_PEOPLE=HEAD+`uniform vec4 uPpl[18]; uniform int uPplN; out vec4 o;
 float h21(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
@@ -488,7 +488,7 @@ void main(){vec3 d=rayDir();float best=1e9,al=0.;vec3 col=vec3(0);
   float den=dot(d,n);if(den>-.05)continue;float t=dot(c-uCam,n)/den;if(t<.3)continue;
   vec3 p=uCam+d*t-c;vec2 q0=vec2(dot(p,vec3(n.z,0,-n.x)),p.y);
   float H=1.55+.3*h21(vec2(float(i),7.));q0/=H/1.75;if(abs(q0.x)>.75||q0.y>2.05||q0.y<-.1)continue;
-  float keep=1.,tone=0.,wsum=0.;
+  float keep=1.,tone=0.,wsum=0.,fk0=float(i)*7.3+floor(uTime*3.);
   for(int k=0;k<3;k++){float fk=float(k);
    float sheet=floor(uTime*(2.8+fk*.55)+fk*.37),seed=h21(vec2(sheet,float(i)*9.+fk*31.))*97.;
    // mal mehr Figur, mal mehr Gekritzel
@@ -504,11 +504,15 @@ void main(){vec3 d=rayDir();float best=1e9,al=0.;vec3 col=vec3(0);
    float tail=smoothstep(.16*loose+.02,0.,sd)*smoothstep(.62,.8,stroke);
    float a=clamp(body*(.16+.95*hatch)*(1.08-.3*loose)+tail*.6,0.,1.);
    keep*=1.-a*.78;tone+=a*(.3+.7*stroke2);wsum+=a;}
-  float a=(1.-keep)*smoothstep(.3,1.1,t);if(a<.004)continue;
+  float a=(1.-keep)*smoothstep(.3,1.1,t)*smoothstep(-.03,.34,q0.y+(vn(q0*vec2(26.,9.)+fk0)-.5)*.17);if(a<.004)continue;
   float g=tone/max(wsum,1e-4);
   float grain=.75+.5*vn(q0*260.+floor(uTime*3.));
   vec3 cc=mix(vec3(.004,.004,.005),vec3(.13,.127,.132),g*g)*grain;
   if(t<best){col=cc*a+col*(1.-a);al=a+al*(1.-a);best=t;}else{col+=cc*a*(1.-al);al+=a*(1.-al);}}
- if(al<.03)discard;col/=al;
+ vec3 gp=uCam+d*(-uCam.y/min(d.y,-1e-4));float shade=0.,gt=-uCam.y/min(d.y,-1e-4);
+ if(d.y<-1e-3)for(int i=0;i<uPplN;i++){vec2 r=gp.xz-uPpl[i].xy;shade=max(shade,.58*exp(-dot(r,r)*13.));}
+ if(al<.03&&shade<.03)discard;col/=max(al,1e-4);
  col*=uMood.x*vec3(1.15,.95,.8)+uMood.y*vec3(.7,.85,1.25)+uMood.z*vec3(1.1,1.25,1.45)+uMood.w*.22;col*=1.-uVoid;
- gl_FragDepth=depthOf(best*dot(d,uBas[2]));o=vec4(col,al);}`;
+ // Figur über Schatten; ohne Figur bleibt nur der weiche Fleck am Boden
+ float a2=al+shade*(1.-al);vec3 c2=col*al/a2;float z=al>.03?best:gt*.996;
+ gl_FragDepth=depthOf(z*dot(d,uBas[2]));o=vec4(c2,a2);}`;

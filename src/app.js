@@ -7,7 +7,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',hover:-1,snd:-1,mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',crowd:0,hover:-1,snd:-1,mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -22,11 +22,11 @@ const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 // Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund, 5 Felsentempel
 // roomNeed: ein angedocktes Gebilde macht die Galerie so weit und hoch, wie es sie braucht
 let roomNeed=[0,0];
-const half=()=>S.scene?[0,30,14,14,16,27][S.scene]:Math.max(S.room/2,roomNeed[0]);
-const ceil=()=>S.scene?(S.scene===5?23:14):Math.max(roomHeight(S.room),roomNeed[1]);
+const half=()=>S.scene?[0,30,14,14,16,27,15][S.scene]:Math.max(S.room/2,roomNeed[0]);
+const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:14):Math.max(roomHeight(S.room),roomNeed[1]);
 // so weit darf man selbst hinaus und hinauf
-const camHalf=()=>S.scene?[0,90,20,14,40,17.6][S.scene]:half();
-const camTop=()=>S.scene?[0,45,30,13.7,13.8,21][S.scene]:ceil()-.15;
+const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5][S.scene]:half();
+const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17][S.scene]:ceil()-.15;
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
 const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
@@ -39,7 +39,7 @@ setInterval(()=>{try{localStorage.setItem(STORE,JSON.stringify(snapshot()))}catc
 Object.assign(Sound.vol,FACTORY.vol);Sound.hall=FACTORY.hall;
 try{restore(JSON.parse(localStorage.getItem(STORE)))}catch(e){}
 restore(window.claude?.hot?.data);
-Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene<5;
+Sound.roomW=S.room;Sound.sea=S.scene>0&&S.scene!==5;
 let solid,rad,center,meshCount,dirty=true,osc=0,flow=0,rattle=0;
 const cv=$('cv');
 const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
@@ -111,7 +111,7 @@ function buildSolid(){
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
 // Sockel gibt es nicht mehr: Der Kristall liegt auf (7) oder schwebt (8). S.hover in Metern, -1 = Höhe aus alten Presets
-const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3][S.scene]:S.ped];
+const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3][S.scene]:S.ped];
 const hoverWish=()=>S.hover>=0?S.hover:oldHeight();
 let hov=0;
 const pedType=()=>hov<.005?7:8;
@@ -131,7 +131,7 @@ function orbitCamera(){
  for(let k=0;k<200;k++){const q=V3.mul(V3.sub(pos,center),1/rad);const m=Math.min(...partsOf().map(L=>Math.max(...L.map(p=>V3.dot(p.n,q)-p.d))));
   if(m*rad>.07)break;const l=Math.hypot(pos[0],pos[2])||1;pos=[pos[0]*(1+.05/l),pos[1],pos[2]*(1+.05/l)]}
  const w=camHalf()-.15;pos[1]=Math.min(pos[1],camTop()+.03);
- if(S.scene===5){const l=Math.hypot(pos[0],pos[2]);if(l>w)pos=[pos[0]*w/l,pos[1],pos[2]*w/l]}pos=[Math.max(-w,Math.min(w,pos[0])),pos[1],Math.max(-w,Math.min(w,pos[2]))];
+ if(S.scene>=5){const l=Math.hypot(pos[0],pos[2]);if(l>w)pos=[pos[0]*w/l,pos[1],pos[2]*w/l]}pos=[Math.max(-w,Math.min(w,pos[0])),pos[1],Math.max(-w,Math.min(w,pos[2]))];
  const to=V3.sub(center,pos),yaw=Math.atan2(to[0],to[2]),
   pit=Math.max(-1.45,Math.min(1.45,Math.atan2(to[1],Math.hypot(to[0],to[2]))+S.pitch));
  const fw=[Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)];
@@ -306,8 +306,8 @@ function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,n
  gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
  gl.depthFunc(gl.LESS);if(Chain.on){Chain.draw(c,false);return}common(PO,c);inner(PO,c);gl.uniform1f(PO.u('uOpen'),open||0);gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,meshCount);gl.disable(gl.CULL_FACE);
  if(peopleOn()){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PP,c);
-  const a=new Float32Array(24);People.list.forEach((p,i)=>a.set([p.x,p.z,p.ph,0],i*4));
-  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),People.list.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
+  const some=People.list.slice(0,S.crowd?lite?12:18:5),a=new Float32Array(72);some.forEach((p,i)=>a.set([p.x,p.z,p.ph,0],i*4));
+  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),some.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
  if(bugsOn()&&!open)swarm(c);
  if(!open)Fx.draw(c)}
 
