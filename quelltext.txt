@@ -3778,6 +3778,9 @@ addEventListener('keydown',e=>{if(e.key==='Tab'){showControls();showCorner()}},t
 for(const k of['pointerdown','focusin']){document.querySelector('nav').addEventListener(k,()=>showControls());for(const e of[$('fs'),$('wakeUp')])e.addEventListener(k,()=>showCorner())}
 // Am iPad und iPhone bringt Vollbild nichts: Die Statusleiste bleibt dort immer stehen
 if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1){$('fs').hidden=true;document.documentElement.classList.add('ios')}
+// Solange die App sichtbar ist, bleibt der Bildschirm an (Beamer-Abende); nach dem Zurückkommen neu anfordern
+let wake_=null;const stayAwake=()=>{if(!document.hidden&&navigator.wakeLock&&(!wake_||wake_.released))navigator.wakeLock.request('screen').then(w=>wake_=w).catch(()=>{})};
+stayAwake();document.addEventListener('visibilitychange',stayAwake);addEventListener('pointerup',stayAwake,true);
 // Vollbild (nicht jeder Browser und nicht jede Einbettung erlaubt es)
 const noFS=()=>toast('Vollbild ist hier gesperrt. Am Computer hilft oft die Taste F11.');
 $('fs').onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
