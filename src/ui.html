@@ -24,7 +24,7 @@ button[aria-pressed=true]{background:var(--acc);color:#20130a;border-color:var(-
 .panel{border-color:rgba(232,167,101,.55)}nav button{position:relative}
 nav button[aria-expanded=true]{background:var(--acc);color:#20130a;border-color:var(--acc);font-weight:600}
 nav button[aria-expanded=true]::before{content:"";position:absolute;left:50%;top:-9px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--acc)}
-.row{display:grid;grid-template-columns:92px minmax(0,1fr) 62px;gap:8px;align-items:center;min-height:36px}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) 58px;gap:8px;align-items:center;min-height:36px}
 .row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px}
 .row select+output{display:none}.row select{grid-column:2/4;width:100%;min-width:0;text-overflow:ellipsis}
 input[type=range]{width:100%;accent-color:var(--acc)}
@@ -95,6 +95,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #vpop{position:fixed;z-index:30;width:80px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:rgba(22,14,10,.96);font-size:12px;text-align:center}#vpop[hidden]{display:none}
 #vpop .vt{position:relative;width:30px;height:128px;border-radius:15px;background:rgba(255,255,255,.12);overflow:hidden;touch-action:none;cursor:ns-resize}#vpop .vt i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}
 .chips.world label{padding:6px 9px}
+.ticks{display:flex;gap:16px;align-items:center;font-size:12px;opacity:.75}.ticks label{display:flex;align-items:center;gap:5px;padding:3px 0}.ticks input{width:13px;height:13px;margin:0;accent-color:var(--acc)}
 .flip{display:flex;align-items:center;justify-content:center;gap:6px}.flip[hidden]{display:none}.flip span{min-width:13em;text-align:center}.flip button{min-width:44px}
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -188,7 +189,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Tempo<input type="range" id="speed" min="0" max="4" step="0.05"><output id="speedV"></output></label>
  </div>
  <h4>Masterfilter</h4>
- <label class="row">Effekt<select id="fmode"><option value="0">Aus</option><option value="1">Lichttunnel</option><option value="2">Spiralnebel</option><option value="3">Interferenz</option><option value="6">Kaleidoskop</option><option value="9">Flüssiges Licht</option><option value="4">Ölfilm</option><option value="7">Glutwind</option><option value="8">Glutkern (Nachbelichten)</option><option value="10">Prisma</option><option value="5">Neonzeichnung</option><option value="12">Farbzeit</option><option value="11">Wandel im Takt</option></select><output></output></label>
+ <label class="row">Effekt<select id="fmode"><option value="0">Aus</option><option value="1">Lichttunnel</option><option value="2">Spiralnebel</option><option value="3">Interferenz</option><option value="6">Kaleidoskop A (Spiegelkeile)</option><option value="13">Kaleidoskop B (Kreislimit nach Escher)</option><option value="14">Kaleidoskop C (Spiralgalerie)</option><option value="9">Flüssiges Licht</option><option value="4">Ölfilm</option><option value="7">Glutwind</option><option value="8">Glutkern (Nachbelichten)</option><option value="10">Prisma</option><option value="5">Neonzeichnung</option><option value="12">Farbzeit</option><option value="15">Chrom</option><option value="16">Wellengang</option><option value="17">Kupferstich</option><option value="11">Wandel im Takt</option></select><output></output></label>
+ <label class="row" id="rowKblend">Ebene<select id="kblend"><option value="0">Voll</option><option value="1">Sanft überblendet</option></select><output></output></label>
  <label class="row">Stärke<input type="range" id="fstr" min="0" max="100"><output id="fstrV"></output></label>
  <label class="row">Schmackes<input type="range" id="kick" min="0" max="100"><output id="kickV"></output></label>
  <label class="row">Bewegung<input type="range" id="fshift" min="0" max="100"><output id="fshiftV"></output></label>
@@ -199,17 +201,17 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pRoom" hidden>
  <h4>Welt</h4>
- <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
- <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option></select><output></output></label>
+ <label class="row">Szenerie<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option></select><output></output></label>
  <div class="chips world"><label><input type="checkbox" id="people" checked> Menschen</label><label><input type="checkbox" id="crowd"> Mehr Menschen</label><label><input type="checkbox" id="bugs"> Insekten</label><label><input type="checkbox" id="birds"> Vögel, Fische</label><label><input type="checkbox" data-fx="spirit"> Krafttiere</label><label><input type="checkbox" data-fx="dragon"> Libellen</label><label><input type="checkbox" data-fx="petals"> Kirschblüten</label><label><input type="checkbox" data-fx="sparks"> Funken</label><label><input type="checkbox" data-fx="rain"> Regen</label><label><input type="checkbox" data-fx="bolt"> Blitze</label><label><input type="checkbox" data-fx="aurora"> Nordlicht</label></div>
  <label class="row">Schwebehöhe<input type="range" id="hover" min="0" max="4" step="0.02"><output id="hoverV"></output></label>
+ <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
  <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="smaragd">Smaragdhimmel (hell, grün)</option><option value="blut">Blutrotes Firmament (Gewitterwolken)</option><option value="gold">Goldener Mittag (hell, gelb)</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
  <label class="row">Helligkeit<input type="range" id="ambl" min="-100" max="100" step="5"><output id="amblV"></output></label>
  <label class="row">Wechsel<span><input type="checkbox" id="ambosc"> sanft heller und dunkler</span><output></output></label>
  <label class="row">Darstellung<select id="quality"><option value="auto">Automatisch</option><option value="eco">Akku sparen</option><option value="lite">Flüssig (Handy)</option><option value="deep">Tiefe zuerst (Mathematik)</option><option value="full">Schön (starke Grafik)</option></select><output></output></label>
  <label class="row" id="rowRoom">Raumgröße<input type="range" id="room" min="0" max="1000" step="1"><output id="roomV"></output></label>
  <label class="row"><span></span><small id="roomV2"></small><output></output></label>
- <label class="row">Raumklang<span><input type="checkbox" id="sound"> einschalten</span><output></output></label>
+ <div class="ticks"><label><input type="checkbox" id="sound" checked> Raumklang</label></div>
  <label class="row">Hall<input type="range" id="hall" min="0" max="2.5" step="0.05" value="1"><output id="hallV">100 %</output></label>
  <label class="row">Vögel<input type="range" id="v_birds" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Bach<input type="range" id="v_stream" min="0" max="1.5" step="0.05"><output></output></label>
@@ -219,7 +221,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Lagerfeuer<input type="range" id="v_fire" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Geplauder<input type="range" id="v_chat" min="0" max="1.5" step="0.05"><output></output></label>
  <h4>Presets</h4>
- <div class="chips"><label><input type="checkbox" id="showGame" checked> Spiel-Presets zeigen</label><label><input type="checkbox" id="showWork" checked> Werk-Presets zeigen</label></div>
+ <div class="ticks"><label><input type="checkbox" id="showGame" checked> Spiel</label><label><input type="checkbox" id="showWork" checked> Werk</label></div>
  <div id="presets"></div>
  <div class="acts"><button id="save">Speichern</button><button id="sharePreset">Preset teilen</button><button id="pastePreset" aria-expanded="false" aria-controls="pasteBox">Preset einfügen</button></div>
  <div id="pasteBox" hidden><textarea id="pasteText" rows="3" aria-label="Preset-Text" aria-describedby="pasteInfo" placeholder="Hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></textarea>
@@ -268,7 +270,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <ul><li>Brandung: <a href="https://freesound.org/people/Luftrum/sounds/48412/">„oceanwavescrushing.wav“</a> von Luftrum, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</li>
  <li>Regen: <a href="https://freesound.org/people/alex36917/sounds/524605/">„rain ambience“</a> von alex36917, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</li>
  <li>Vögel: <a href="https://freesound.org/people/kvgarlic/sounds/156826/">Aufnahme von kvgarlic</a>, CC0. Bach: <a href="https://freesound.org/people/gluckose/sounds/333987/">Aufnahme von gluckose</a>, CC0. Beide bearbeitet.</li>
- <li>Diese vier kamen über die App <a href="https://github.com/rafaelmardojai/blanket">Blanket</a>, teils von Porrumentzio bearbeitet.</li>
+ <li>Donner, Stimmengewirr und Lagerfeuer: Aufnahmen aus der Sammlung <a href="https://github.com/remvze/moodist">Moodist</a> (Paket „sounds-for-focus“), dort unter der <a href="https://pixabay.com/service/license-summary/">Pixabay-Inhaltslizenz</a> oder CC0, zugeschnitten.</li>
+ <li>Brandung, Regen, Vögel und Bach kamen über die App <a href="https://github.com/rafaelmardojai/blanket">Blanket</a>, teils von Porrumentzio bearbeitet.</li>
  <li>Ausgangsdaten der platonischen, archimedischen und Johnson-Körper: George W. Hart, <a href="https://georgehart.com/virtual-polyhedra/vp.html">Virtual Polyhedra</a>, nachgerechnet. Frei nur für nichtkommerzielle Nutzung.</li></ul>
  <h3>Gut zu wissen</h3>
  <p>Einige Muster und Effekte flackern und pulsieren. Wenn du auf Lichtreize empfindlich reagierst, stell den Masterfilter auf „Aus“ und das Muster auf „Weiß“. Am schönsten läuft die App auf einem Gerät mit guter Grafikleistung. Deine Einstellungen und Presets bleiben in deinem Browser.</p>

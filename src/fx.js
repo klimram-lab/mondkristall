@@ -19,6 +19,10 @@ void main(){int i=gl_VertexID;float f=float(uK==3?i/2:i),t=uTime;vec3 p;float si
   vA=vec4(life,.6+.4*sin(t*13.+f*7.),h(f+6.),0);size=.022+.035*h(f+7.)*(1.-life);}
  else if(uK==3){float W=11.,v=9.+4.*h(f+1.);vec3 c=uCam+uBas[2]*6.;p=vec3(c.x+(mod(h(f+2.)*2.*W-c.x,2.*W)-W),0.,c.z+(mod(h(f+3.)*2.*W-c.z,2.*W)-W));
   p.y=mod(h(f+4.)*16.-t*v,16.);if(i%2==1){p.y+=.22+.12*h(f+5.);p.x+=.03;}vA=vec4(float(i%2),h(f+6.),0,0);}
+ else if(uK==6){int k=i/6,v=i%6;vec2 co=vec2(v==1||v==2||v==4?1.:-1.,v==2||v==4||v==5?1.:-1.);
+  vec3 base=k==0?vec3(-6.0,.12,-4.8):k==1?vec3(7.4,.12,-7.6):vec3(3.2,.12,10.6);vec3 rt=normalize(vec3(uBas[0].x,0,uBas[0].z));
+  vec3 to=normalize(vec3(uCam.x-base.x,0,uCam.z-base.z));vec3 w=base+to*.35+rt*co.x*.85+vec3(0,(co.y*.5+.5)*1.9-.1,0);
+  vA=vec4(co.x*.85,(co.y*.5+.5)*1.9-.1,float(k),0);gl_Position=proj(w);vec3 rr=(w-uCam)*uBas;vB=vec4(depthOf(rr.z),smoothstep(.8,3.,rr.z),rr.z,0);return;}
  else if(uK==5){int k=i/6,v=i%6;float fk=float(k);vec2 co=vec2(v==1||v==2||v==4?1.:-1.,v==2||v==4||v==5?1.:-1.);
   float dir=k%2==0?1.:-1.,R=k==3?6.5:7.2+fk*1.1,a=t*dir*(k==3?.14:.035+.008*fk)+fk*1.9;
   float sz=k==1?1.15:k==3?1.2:1.;p=vec3(cos(a)*R,k==3?4.6+.5*sin(t*.23):.76*sz,sin(a)*R);
@@ -53,7 +57,13 @@ float beast(vec2 q,float k,float ph){float s=sin(ph)*.13,c=cos(ph)*.13,d;
   for(int j=0;j<4;j++){float fj=float(j);d=min(d,cap(m,mix(el,tip,.3+fj*.2),tip+vec2(.06-fj*.07,-.10-fj*.045),.028,.004));}
   d=smin(d,cap(q,vec2(0,-.18),vec2(0,-.42),.06,.13));}
  return d;}
+float vnz(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=vec4(fract(sin(vec4(dot(i,vec2(41.3,289.1)),dot(i+vec2(1,0),vec2(41.3,289.1)),dot(i+vec2(0,1),vec2(41.3,289.1)),dot(i+1.,vec2(41.3,289.1))))*43758.5453));return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 void main(){gl_FragDepth=vB.x;
+ if(uK==6){float fi=vA.z,x=vA.x,y=vA.y,fl=.80+.32*vnz(vec2(uTime*3.1+fi*13.,fi))*vnz(vec2(uTime*1.3,fi*5.)),acc=0.;
+  for(int k=0;k<3;k++){float fk=float(k),H=(k==1?1.35:.85)*(.8+.3*fl),h=y/H;if(h<0.||h>1.)continue;
+   float sx=x-(fk-1.)*.22*(1.-h)+(vnz(vec2(y*3.6-uTime*2.9,fi*9.+fk*5.))-.5)*.42*h;
+   float w=.25*sqrt(h+.08)*(1.-h)*1.7;acc+=smoothstep(w,w*.15,abs(sx))*(1.-h*.55)*smoothstep(0.,.08,h)*(.7+.6*vnz(vec2(sx*9.,y*7.-uTime*5.+fk)));}
+  o=vec4(mix(vec3(1.5,.30,.02),vec3(2.4,1.45,.45),smoothstep(.55,1.5,acc))*min(acc,1.5)*.75*vB.y,0);return;}
  if(uK==5){float d=beast(vA.xy,vA.z,vA.w),px=fwidth(vA.x)*1.2;
   float body=smoothstep(px,-px,d),rim=exp(-abs(d)*38.),halo=exp(-max(d,0.)*13.)*(1.-body);
   float n=.72+.28*sin(vA.y*14.-uTime*1.7+sin(vA.x*9.+uTime))*sin(vA.x*11.+uTime*.6);
@@ -103,7 +113,7 @@ let P=null,Q=null;const strike={t:-9,n:0,next:0};
 const fx={BIT,
  // Zeitpunkt der Blitze; der Donner folgt dem Licht
  step(t){if(!(S.fx&BIT.bolt)||t<strike.next&&strike.next-t<12)return;if(strike.next){strike.t=t;strike.n++;Sound.thunder(.3+Math.random()*2)}strike.next=t+2.5+Math.random()*5},
- on:()=>S.fx>0||S.birds&&(S.scene===0||S.scene===5),
+ on:()=>S.fx>0||S.scene===6||S.birds&&(S.scene===0||S.scene===5),
  draw(c){if(!fx.on())return;if(!P){P=prog(VS,FS);Q=prog(VS_FULL,SKY)}
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.depthMask(false);gl.bindVertexArray(empty);
   if(S.fx&(BIT.aurora|BIT.bolt)){gl.blendFunc(gl.ONE,gl.ONE);common(Q,c);gl.uniform1i(Q.u('uAur'),S.fx&BIT.aurora?1:0);gl.uniform1i(Q.u('uBolt'),S.fx&BIT.bolt?1:0);
@@ -115,6 +125,7 @@ const fx={BIT,
   if(S.fx&BIT.dragon)run(0,lite?9:16,false);
   if(S.fx&BIT.petals)run(1,lite?170:400,false);
   if(S.fx&BIT.sparks)run(2,lite?260:650,true);
+  if(S.scene===6)run(6,18,true,gl.TRIANGLES);
   if(S.fx&BIT.spirit)run(5,24,true,gl.TRIANGLES);
   if(S.fx&BIT.rain)run(3,lite?1400:3600,true,gl.LINES);
   gl.disable(gl.BLEND);gl.depthMask(true)}};

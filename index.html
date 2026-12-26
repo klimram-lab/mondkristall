@@ -28,7 +28,7 @@ button[aria-pressed=true]{background:var(--acc);color:#20130a;border-color:var(-
 .panel{border-color:rgba(232,167,101,.55)}nav button{position:relative}
 nav button[aria-expanded=true]{background:var(--acc);color:#20130a;border-color:var(--acc);font-weight:600}
 nav button[aria-expanded=true]::before{content:"";position:absolute;left:50%;top:-9px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--acc)}
-.row{display:grid;grid-template-columns:92px minmax(0,1fr) 62px;gap:8px;align-items:center;min-height:36px}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) 58px;gap:8px;align-items:center;min-height:36px}
 .row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px}
 .row select+output{display:none}.row select{grid-column:2/4;width:100%;min-width:0;text-overflow:ellipsis}
 input[type=range]{width:100%;accent-color:var(--acc)}
@@ -99,6 +99,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #vpop{position:fixed;z-index:30;width:80px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:rgba(22,14,10,.96);font-size:12px;text-align:center}#vpop[hidden]{display:none}
 #vpop .vt{position:relative;width:30px;height:128px;border-radius:15px;background:rgba(255,255,255,.12);overflow:hidden;touch-action:none;cursor:ns-resize}#vpop .vt i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}
 .chips.world label{padding:6px 9px}
+.ticks{display:flex;gap:16px;align-items:center;font-size:12px;opacity:.75}.ticks label{display:flex;align-items:center;gap:5px;padding:3px 0}.ticks input{width:13px;height:13px;margin:0;accent-color:var(--acc)}
 .flip{display:flex;align-items:center;justify-content:center;gap:6px}.flip[hidden]{display:none}.flip span{min-width:13em;text-align:center}.flip button{min-width:44px}
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -192,7 +193,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Tempo<input type="range" id="speed" min="0" max="4" step="0.05"><output id="speedV"></output></label>
  </div>
  <h4>Masterfilter</h4>
- <label class="row">Effekt<select id="fmode"><option value="0">Aus</option><option value="1">Lichttunnel</option><option value="2">Spiralnebel</option><option value="3">Interferenz</option><option value="6">Kaleidoskop</option><option value="9">Flüssiges Licht</option><option value="4">Ölfilm</option><option value="7">Glutwind</option><option value="8">Glutkern (Nachbelichten)</option><option value="10">Prisma</option><option value="5">Neonzeichnung</option><option value="12">Farbzeit</option><option value="11">Wandel im Takt</option></select><output></output></label>
+ <label class="row">Effekt<select id="fmode"><option value="0">Aus</option><option value="1">Lichttunnel</option><option value="2">Spiralnebel</option><option value="3">Interferenz</option><option value="6">Kaleidoskop A (Spiegelkeile)</option><option value="13">Kaleidoskop B (Kreislimit nach Escher)</option><option value="14">Kaleidoskop C (Spiralgalerie)</option><option value="9">Flüssiges Licht</option><option value="4">Ölfilm</option><option value="7">Glutwind</option><option value="8">Glutkern (Nachbelichten)</option><option value="10">Prisma</option><option value="5">Neonzeichnung</option><option value="12">Farbzeit</option><option value="15">Chrom</option><option value="16">Wellengang</option><option value="17">Kupferstich</option><option value="11">Wandel im Takt</option></select><output></output></label>
+ <label class="row" id="rowKblend">Ebene<select id="kblend"><option value="0">Voll</option><option value="1">Sanft überblendet</option></select><output></output></label>
  <label class="row">Stärke<input type="range" id="fstr" min="0" max="100"><output id="fstrV"></output></label>
  <label class="row">Schmackes<input type="range" id="kick" min="0" max="100"><output id="kickV"></output></label>
  <label class="row">Bewegung<input type="range" id="fshift" min="0" max="100"><output id="fshiftV"></output></label>
@@ -203,17 +205,17 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pRoom" hidden>
  <h4>Welt</h4>
- <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
- <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option></select><output></output></label>
+ <label class="row">Szenerie<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option></select><output></output></label>
  <div class="chips world"><label><input type="checkbox" id="people" checked> Menschen</label><label><input type="checkbox" id="crowd"> Mehr Menschen</label><label><input type="checkbox" id="bugs"> Insekten</label><label><input type="checkbox" id="birds"> Vögel, Fische</label><label><input type="checkbox" data-fx="spirit"> Krafttiere</label><label><input type="checkbox" data-fx="dragon"> Libellen</label><label><input type="checkbox" data-fx="petals"> Kirschblüten</label><label><input type="checkbox" data-fx="sparks"> Funken</label><label><input type="checkbox" data-fx="rain"> Regen</label><label><input type="checkbox" data-fx="bolt"> Blitze</label><label><input type="checkbox" data-fx="aurora"> Nordlicht</label></div>
  <label class="row">Schwebehöhe<input type="range" id="hover" min="0" max="4" step="0.02"><output id="hoverV"></output></label>
+ <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
  <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="smaragd">Smaragdhimmel (hell, grün)</option><option value="blut">Blutrotes Firmament (Gewitterwolken)</option><option value="gold">Goldener Mittag (hell, gelb)</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
  <label class="row">Helligkeit<input type="range" id="ambl" min="-100" max="100" step="5"><output id="amblV"></output></label>
  <label class="row">Wechsel<span><input type="checkbox" id="ambosc"> sanft heller und dunkler</span><output></output></label>
  <label class="row">Darstellung<select id="quality"><option value="auto">Automatisch</option><option value="eco">Akku sparen</option><option value="lite">Flüssig (Handy)</option><option value="deep">Tiefe zuerst (Mathematik)</option><option value="full">Schön (starke Grafik)</option></select><output></output></label>
  <label class="row" id="rowRoom">Raumgröße<input type="range" id="room" min="0" max="1000" step="1"><output id="roomV"></output></label>
  <label class="row"><span></span><small id="roomV2"></small><output></output></label>
- <label class="row">Raumklang<span><input type="checkbox" id="sound"> einschalten</span><output></output></label>
+ <div class="ticks"><label><input type="checkbox" id="sound" checked> Raumklang</label></div>
  <label class="row">Hall<input type="range" id="hall" min="0" max="2.5" step="0.05" value="1"><output id="hallV">100 %</output></label>
  <label class="row">Vögel<input type="range" id="v_birds" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Bach<input type="range" id="v_stream" min="0" max="1.5" step="0.05"><output></output></label>
@@ -223,7 +225,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Lagerfeuer<input type="range" id="v_fire" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Geplauder<input type="range" id="v_chat" min="0" max="1.5" step="0.05"><output></output></label>
  <h4>Presets</h4>
- <div class="chips"><label><input type="checkbox" id="showGame" checked> Spiel-Presets zeigen</label><label><input type="checkbox" id="showWork" checked> Werk-Presets zeigen</label></div>
+ <div class="ticks"><label><input type="checkbox" id="showGame" checked> Spiel</label><label><input type="checkbox" id="showWork" checked> Werk</label></div>
  <div id="presets"></div>
  <div class="acts"><button id="save">Speichern</button><button id="sharePreset">Preset teilen</button><button id="pastePreset" aria-expanded="false" aria-controls="pasteBox">Preset einfügen</button></div>
  <div id="pasteBox" hidden><textarea id="pasteText" rows="3" aria-label="Preset-Text" aria-describedby="pasteInfo" placeholder="Hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></textarea>
@@ -272,7 +274,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <ul><li>Brandung: <a href="https://freesound.org/people/Luftrum/sounds/48412/">„oceanwavescrushing.wav“</a> von Luftrum, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</li>
  <li>Regen: <a href="https://freesound.org/people/alex36917/sounds/524605/">„rain ambience“</a> von alex36917, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet</li>
  <li>Vögel: <a href="https://freesound.org/people/kvgarlic/sounds/156826/">Aufnahme von kvgarlic</a>, CC0. Bach: <a href="https://freesound.org/people/gluckose/sounds/333987/">Aufnahme von gluckose</a>, CC0. Beide bearbeitet.</li>
- <li>Diese vier kamen über die App <a href="https://github.com/rafaelmardojai/blanket">Blanket</a>, teils von Porrumentzio bearbeitet.</li>
+ <li>Donner, Stimmengewirr und Lagerfeuer: Aufnahmen aus der Sammlung <a href="https://github.com/remvze/moodist">Moodist</a> (Paket „sounds-for-focus“), dort unter der <a href="https://pixabay.com/service/license-summary/">Pixabay-Inhaltslizenz</a> oder CC0, zugeschnitten.</li>
+ <li>Brandung, Regen, Vögel und Bach kamen über die App <a href="https://github.com/rafaelmardojai/blanket">Blanket</a>, teils von Porrumentzio bearbeitet.</li>
  <li>Ausgangsdaten der platonischen, archimedischen und Johnson-Körper: George W. Hart, <a href="https://georgehart.com/virtual-polyhedra/vp.html">Virtual Polyhedra</a>, nachgerechnet. Frei nur für nichtkommerzielle Nutzung.</li></ul>
  <h3>Gut zu wissen</h3>
  <p>Einige Muster und Effekte flackern und pulsieren. Wenn du auf Lichtreize empfindlich reagierst, stell den Masterfilter auf „Aus“ und das Muster auf „Weiß“. Am schönsten läuft die App auf einem Gerät mit guter Grafikleistung. Deine Einstellungen und Presets bleiben in deinem Browser.</p>
@@ -1309,51 +1312,65 @@ float firs(vec3 o,vec3 d,float R,float gap,float h0,float h1,float seed,out floa
  if(cover>.01)th=x;return cover;}
 float totemH(int i){return 3.5+2.1*h21(vec2(float(i),41.));}
 vec3 totemPos(int i){float a=(float(i)+.5)*.8975979+.25,r=8.8+1.4*h21(vec2(float(i),43.));return vec3(cos(a)*r,0,sin(a)*r);}
-// Treffer an Pfählen, Flügeln, Holzscheiten und Steinen; kind 1 Pfahl, 2 Schnauze, 3 Flügel, 4 Scheit, 5 Stein
+// Totempfähle nach Art der Haida: übereinander sitzende Wesen, tief eingeschnürt, schwere Brauen, ovale Augen
+void totemSeg(float y,float fi,out float y0,out float hk,out float k){y0=0.;k=0.;hk=1.;
+ for(int j=0;j<5;j++){hk=.85+.80*h21(vec2(fi,float(j)+61.));if(y<y0+hk||j==4)break;y0+=hk;k+=1.;}}
+float capsule(vec3 p,vec3 a,vec3 b,float r0,float r1){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(r0,r1,h);}
+float totemSDF(vec3 q,float fi,float H){
+ float y0,hk,k;totemSeg(min(q.y,H-.01),fi,y0,hk,k);
+ float v=clamp((q.y-y0)/hk,0.,1.),ty=h21(vec2(fi,k+51.)),th=atan(q.x,q.z),au=abs(th),front=smoothstep(1.55,.75,au);
+ float neck=min(v,1.-v)*hk,R=.23+.23*smoothstep(0.,.26,neck)+.035*sin(3.14159*v);
+ R+=.12*exp(-sq((v-.77-.06*cos(th*2.6))/.042))*front;
+ vec2 e=vec2((au-.50)*.40,(v-.61)*hk);float eye=length(e*vec2(.78,1.3));
+ R+=(-.075*smoothstep(.19,.10,eye)+.060*smoothstep(.095,.03,eye))*front;
+ float mo=length(vec2(th*.25,(v-.20)*hk*2.2));R+=(-.085*smoothstep(.23,.15,mo)+.055*exp(-sq((mo-.255)/.04)))*front;
+ R+=.055*exp(-sq((au-1.70)/.11))*smoothstep(.08,.22,v)*smoothstep(.78,.55,v);
+ float d=(length(q.xz)-R)*.62,yc=y0+hk*.47;
+ if(ty<.45)d=min(d,capsule(q,vec3(0,yc+.10,.30),vec3(0,yc-.24,.70),.125,.012));          // Rabenschnabel
+ else if(ty<.70)d=min(d,(length((q-vec3(0,yc-.02,.36))/vec3(1.55,.85,1.))-.11)*.85);      // Bärenschnauze
+ else d=min(d,capsule(q,vec3(0,yc+.16,.36),vec3(0,yc-.04,.50),.05,.085));                 // gebogene Nase
+ d=max(d,q.y-H);
+ if(mod(fi,3.)!=1.){float r=.19-.035*smoothstep(.34,.5,abs(fract((q.y-H)*5.)-.5))*1.6,hat=max(length(q.xz)-r,max(H-q.y,q.y-H-.85));d=min(d,hat*.8);} // Wächterhut
+ else d=min(d,capsule(q,vec3(-.62,H+.06,0),vec3(.62,H+.06,0),.035,.035));
+ return d;}
+vec3 totemLocal(vec3 p,int i){vec3 c=totemPos(i),f=-normalize(vec3(c.x,0,c.z)),r=p-c;return vec3(dot(r,vec3(f.z,0,-f.x)),r.y,dot(r,f));}
+// Treffer an Pfählen, Holzscheiten und Steinen; kind 1 Pfahl, 4 Scheit, 5 Stein
 void forestSolids(vec3 o,vec3 d,inout float best,inout vec3 bn,inout float kind,inout float id){
  float A=max(dot(d.xz,d.xz),1e-6);
- for(int i=0;i<7;i++){vec3 c=totemPos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>3.6)continue;
-  float H=totemH(i),R=.40,h=B*B-A*(dot(oc,oc)-R*R);
-  if(h>0.){float x=(-B-sqrt(h))/A,y=o.y+d.y*x;if(x>0.&&x<best&&y>0.&&y<H){best=x;kind=1.;id=float(i);bn=vec3((oc+d.xz*x)/R,0).xzy;}}
-  if(abs(d.y)>1e-4){float x=(H-o.y)/d.y;if(x>0.&&x<best&&length(oc+d.xz*x)<R){best=x;kind=1.;id=float(i);bn=vec3(0,1,0);}}
-  vec3 f=-normalize(vec3(c.x,0,c.z));
-  for(int k=0;k<5;k++){float y=float(k)*1.1;if(y+.9>H)break;float ty=h21(vec2(float(i),float(k)+51.));
-   if(ty>.75)continue; // Eule: flaches Gesicht
-   vec3 r=ty<.3?vec3(.20,.17,.20):ty<.55?vec3(.17,.34,.17):vec3(.15,.13,.15);float was=best;
-   vec3 ctr=c+f*(ty<.3?.42:.40)+vec3(0,y+(ty<.3?.46:.40),0);ellHit(o,d,ctr,r,ctr.y-r.y,ctr.y+r.y*.75,best,bn);
-   if(best<was){kind=2.;id=float(i)*8.+float(k);}}
-  if(i%2==0){float dn=dot(d,f);if(abs(dn)>1e-4){float x=dot(c+f*.1-o,f)/dn;if(x>0.&&x<best){vec3 p=o+d*x-c;float u=dot(p,vec3(f.z,0,-f.x)),a=abs(u)/1.75,v=p.y-(H-.25);
-     float top=.18+.42*a*a,low=-.42+.30*a+.11*abs(fract(a*5.5)-.5)*2.;
-     if(a<1.&&abs(u)>.3&&v<top&&v>low){best=x;kind=3.;id=float(i);bn=f*(dn<0.?1.:-1.);}}}}}
+ for(int i=0;i<7;i++){vec3 c=totemPos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz),h=B*B-A*(dot(oc,oc)-.62);if(h<0.)continue;h=sqrt(h);
+  float x=max((-B-h)/A,0.),x1=min((-B+h)/A,best),H=totemH(i),fi=float(i);if(x>=x1)continue;
+  vec3 ro=totemLocal(o,i),rd=totemLocal(o+d,i)-ro;bool hit=false;
+  for(int s=0;s<(LITE?34:56);s++){vec3 q=ro+rd*x;if(q.y>H+1.&&rd.y>0.)break;float sd=totemSDF(q,fi,H);if(sd<.0025+x*uPix0*.3){hit=true;break;}x+=max(sd,.006);if(x>x1)break;}
+  if(!hit||x>=best)continue;best=x;kind=1.;id=fi;
+  vec3 q=ro+rd*x;vec2 e=vec2(.008,-.008);
+  vec3 nl=normalize(e.xyy*totemSDF(q+e.xyy,fi,H)+e.yyx*totemSDF(q+e.yyx,fi,H)+e.yxy*totemSDF(q+e.yxy,fi,H)+e.xxx*totemSDF(q+e.xxx,fi,H));
+  vec3 f=-normalize(vec3(c.x,0,c.z));bn=vec3(f.z,0,-f.x)*nl.x+vec3(0,nl.y,0)+f*nl.z;}
  for(int i=0;i<3;i++){vec3 c=firePos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>1.5)continue;float was=best;
   ellHit(o,d,c+vec3(.05,.10,0),vec3(.55,.09,.10),0.,.3,best,bn);ellHit(o,d,c+vec3(0,.17,.04),vec3(.10,.09,.55),0.,.4,best,bn);if(best<was){kind=4.;id=float(i);}
   was=best;for(int k=0;k<9;k++){float a=float(k)*.698+float(i);ellHit(o,d,c+vec3(cos(a)*.72,.03,sin(a)*.72),vec3(.17,.12,.17),0.,.2,best,bn);}
   if(best<was){kind=5.;id=float(i);}}}
+// Verwittertes Zedernholz mit Resten der Formlinien: Schwarz führt, Rot begleitet, Blaugrün füllt
 vec3 totemPaint(vec3 p,float id,float fp){
- int i=int(id);vec3 c=totemPos(i),f=-normalize(vec3(c.x,0,c.z)),rel=p-c;
- float u=atan(dot(rel,vec3(f.z,0,-f.x)),dot(rel,f)),k=floor(p.y/1.1),v=fract(p.y/1.1),ty=h21(vec2(id,k+51.)),det=clamp(1.4-fp*14.,0.,1.);
- vec3 wood=vec3(.19,.105,.055)*(.65+.6*vn(vec2(u*9.+id*7.,p.y*1.3))+.25*vn(vec2(u*40.,p.y*5.))*det);
- vec3 red=vec3(.36,.045,.025),black=vec3(.012,.010,.012),teal=vec3(.030,.22,.22),ochre=vec3(.46,.27,.055),white=vec3(.55,.52,.44);
- vec3 main=ty<.3?ochre:ty<.55?black:ty<.75?red:teal,col=wood;float au=abs(u);
- vec2 e=vec2((au-.52)*.40,(v-.66)*1.1);float eye=length(e*vec2(1.,ty>.75?.8:1.35));
- col=mix(col,white,step(eye,ty>.75?.17:.12));col=mix(col,main,step(abs(eye-(ty>.75?.19:.14)),.028));col=mix(col,black,step(eye,ty>.75?.085:.052));
- col=mix(col,black,step(abs(v-.82-.05*cos(u*3.)),.035)*step(au,1.15));                  // Brauen
- if(ty>=.75){col=mix(col,ochre,step(au*.45+abs(v-.42)*.9,.13));}                          // Eulenschnabel
- else{float mouth=step(abs(v-.19),.085)*step(au,.95);col=mix(col,red,mouth);
-  col=mix(col,white,mouth*step(abs(fract(u*4.5)-.5),.36)*step(abs(v-.19),.045)*step(.3,ty));} // Zähne
- col=mix(col,teal,step(au,1.5)*step(1.15,au)*step(abs(v-.45),.28)*step(.5,fract(v*7.+au*2.))); // Wangen
- col=mix(col,red,step(v,.055));col=mix(col,black,step(.945,v));
- col=mix(col,main*.6,step(1.9,au)*step(abs(fract(v*3.+au)-.5),.18));
- return mix(wood,col,.88*(.75+.25*vn(vec2(u*14.,p.y*9.))));}
+ int i=int(id);vec3 q=totemLocal(p,i);float H=totemH(i),th=atan(q.x,q.z),au=abs(th),y0,hk,k;totemSeg(min(q.y,H-.01),id,y0,hk,k);
+ float v=clamp((q.y-y0)/hk,0.,1.),ty=h21(vec2(id,k+51.)),det=clamp(1.4-fp*14.,0.,1.);
+ float grain=vn(vec2(th*5.+id*7.,q.y*1.7)),crack=smoothstep(.74,.88,vn(vec2(th*13.+id*3.,q.y*1.6)));
+ vec3 wood=mix(vec3(.060,.040,.028),vec3(.150,.140,.128),smoothstep(.2,.9,grain*.45+vn(vec2(th*3.,q.y*.8))*.6))*(1.-.4*crack*det);
+ vec3 black=vec3(.008,.008,.010),red=vec3(.19,.022,.014),teal=vec3(.018,.095,.092),col=wood;
+ vec2 e=vec2((au-.50)*.40,(v-.61)*hk);float eye=length(e*vec2(.78,1.3)),front=step(au,1.45);
+ col=mix(col,teal,front*step(eye,.185)*step(.10,eye));col=mix(col,black,step(abs(eye-.20),.028));
+ col=mix(col,black,front*step(eye,.048));col=mix(col,black,front*step(abs(v-.77-.06*cos(th*2.6)),.040));
+ float mo=length(vec2(th*.25,(v-.20)*hk*2.2));col=mix(col,red,front*step(abs(mo-.255),.045));col=mix(col,black,front*step(mo,.15));
+ col=mix(col,wood*2.1,front*step(mo,.15)*step(abs(v-.20)*hk,.035)*step(abs(fract(th*5.)-.5),.34)*step(.45,ty));
+ // Ovoide an den Seiten
+ vec2 ov=vec2((au-2.15)*.40,(v-.45)*hk*.8);float o2=pow(pow(abs(ov.x)/.17,3.)+pow(abs(ov.y)/.22,3.),1./3.);
+ col=mix(col,black,step(abs(o2-1.),.14));col=mix(col,red,step(o2,.52));
+ if(q.z>.42&&abs(v-.47)<.22)col=ty<.45?mix(black,red,step(q.y,y0+hk*.40)*step(.5,fract(q.y*9.))):col;
+ col=mix(col,black,step(min(v,1.-v)*hk,.045));
+ if(q.y>H)col=mix(wood,black,step(.5,fract((q.y-H)*5.))*.8);
+ return mix(wood,col,.55+.35*vn(vec2(th*5.,q.y*3.+id)));}
 vec3 flames(vec3 o,vec3 d,float tmax){vec3 c=vec3(0);
- for(int i=0;i<3;i++){vec3 base=firePos(i)+vec3(0,.12,0),l=base-o;float t=dot(l.xz,d.xz)/max(dot(d.xz,d.xz),1e-5);if(t<=0.)continue;
-  vec3 q=d*t-l;float fi=float(i),x=(q.x*d.z-q.z*d.x)/max(length(d.xz),1e-4),f=flick(fi+2.);
-  c+=vec3(1.6,.46,.08)*.16*exp(-length(q*vec3(1,.8,1))*1.7)*f*step(t-.9,tmax);
-  if(t>tmax+.35||q.y<-.1||q.y>1.9||abs(x)>.8)continue;
-  float acc=0.;for(int k=0;k<3;k++){float fk=float(k),H=(k==1?1.35:.85)*(.8+.3*f),h=q.y/H;if(h<0.||h>1.)continue;
-   float sx=x-(fk-1.)*.22*(1.-h)+(vn(vec2(q.y*3.6-uTime*2.9,fi*9.+fk*5.))-.5)*.42*h;
-   float w=.25*sqrt(h+.08)*(1.-h)*1.7;acc+=smoothstep(w,w*.15,abs(sx))*(1.-h*.55)*smoothstep(0.,.08,h)*(.7+.6*vn(vec2(sx*9.,q.y*7.-uTime*5.+fk)));}
-  c+=mix(vec3(1.5,.30,.02),vec3(2.4,1.45,.45),smoothstep(.55,1.5,acc))*min(acc,1.5)*.75;}
+ for(int i=0;i<3;i++){vec3 l=firePos(i)+vec3(0,.12,0)-o;float t=dot(l.xz,d.xz)/max(dot(d.xz,d.xz),1e-5);if(t<=0.)continue;
+  vec3 q=d*t-l;c+=vec3(1.6,.46,.08)*.14*exp(-length(q*vec3(1,.8,1))*1.7)*flick(float(i)+2.)*step(t-.9,tmax);}
  return c;}
 vec3 forest(vec3 o,vec3 d,out float t){
  float best=900.,kind=0.,id=0.;vec3 n=vec3(0,1,0);
@@ -1371,16 +1388,11 @@ vec3 forest(vec3 o,vec3 d,out float t){
    for(int i=0;i<7;i++){float r=length(p.xz-totemPos(i).xz);ao*=mix(.35,1.,smoothstep(.3,1.3,r));}
    ao*=mix(.4,1.,smoothstep(uPedR*.6,uPedR*1.9,length(p.xz-uC.xz)));}
   else if(kind==1.){alb=totemPaint(p,id,fp);ao=.55+.45*smoothstep(0.,1.2,p.y);}
-  else if(kind==2.){float i=floor(id/8.),ty=h21(vec2(i,mod(id,8.)+51.));alb=ty<.3?vec3(.40,.23,.05):ty<.55?vec3(.045,.030,.022):vec3(.22,.14,.085);
-   alb*=.75+.5*vn(p.xz*30.+p.y*11.);}
-  else if(kind==3.){vec3 pc=totemPos(int(id)),f=-normalize(vec3(pc.x,0,pc.z)),r=p-pc;float a=abs(dot(r,vec3(f.z,0,-f.x))),v=p.y-totemH(int(id));
-   alb=mix(vec3(.17,.095,.05),vec3(.30,.04,.025),step(.5,fract(a*3.1-v*1.2)));alb=mix(alb,vec3(.03,.19,.19),step(.14,v));
-   alb=mix(alb,vec3(.50,.47,.40),step(abs(v-.05),.035));alb*=.7+.5*vn(vec2(a*6.,v*22.));}
   else if(kind==4.)alb=vec3(.050,.028,.016)*(.5+vn(p.xz*23.+p.y*31.));
   else alb=vec3(.085,.085,.09)*(.6+.8*vn(p.xz*13.+p.y*9.));
   if(kind==4.)emit+=vec3(2.2,.35,.03)*smoothstep(.55,.82,vn(p.xz*17.+p.y*23.-uTime*.2))*(1.-smoothstep(.1,.6,length(p.xz-firePos(int(id)).xz)))*flick(id);
   c=alb*lightAt(p,n)*ao+emit;
-  if(kind==1.||kind==2.)c+=vec3(.05,.08,.15)*pow(clamp(1.+dot(d,n),0.,1.),3.)*.6;}
+  if(kind==1.)c+=vec3(.035,.060,.115)*pow(clamp(1.+dot(d,n),0.,1.),3.)*.6;}
  // Waldrand, von nah nach fern
  for(int k=0;k<3;k++){float th,R=k==0?17.:k==1?27.:41.,cv_=firs(o,d,R,k==0?2.3:k==1?2.6:3.1,k==0?2.8:k==1?4.5:7.,k==0?5.8:k==1?9.:14.,7.+float(k)*13.,th);
   if(th>0.&&th<t){vec3 q=o+d*th;vec3 tc=vec3(.0022,.0042,.0055)*(1.+float(k)*.9)+vec3(.010,.020,.035)*float(k)*.5;
@@ -1818,7 +1830,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),e=textureSize(uPrev,0)-1;vec3 c=texel
 const MASTER_LIB=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D uImg,uFb,uNoise; uniform vec2 uRes; uniform int uMode;
-uniform float uTime,uStrength,uShift,uKick,uDrift,uBeat,uPulse,uStep,uBrake,uTop; out vec4 o;
+uniform float uTime,uStrength,uShift,uKick,uDrift,uBeat,uPulse,uStep,uBrake,uTop,uBlend; out vec4 o;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=texelFetch(uNoise,ivec2(i)&255,0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 float mx(vec3 c){return max(c.r,max(c.g,c.b));}
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -1849,6 +1861,7 @@ void main(){
  else if(m==9){vec2 c=curl(p*1.9,uTime*.07)+.55*curl(p*4.3+7.,-uTime*.09);q=p-c*.0042*go*dt;keep=mix(.90,.988,uKick);}
  else if(m==10){q=p*(1.-.007*go*dt);keep=mix(.78,.955,uKick);}
  else if(m==12){q=p-vec2(.0010,.0004)*go*dt;}
+ else if(m>=13){keep=mix(.55,.90,uKick);}
  vec2 e=q/A+.5;vec3 f;
  // Kanäle laufen minimal auseinander, dadurch zerlegt sich die Spur in Farben
  float ca=(m==10?.0038:m==1||m==2?.0011:.0004)*go*dt;
@@ -1866,22 +1879,105 @@ void main(){
  o=vec4(min(f,vec3(1.6)),1);}`;
 const FS_MASTER=MASTER_LIB+`
 vec3 scr(vec3 a,vec3 b){return 1.-(1.-a)*(1.-clamp(b,0.,1.));}
+// Kaleidoskop B: Eschers Kreislimit. Hyperbolisches Parkett {p,q} in der Kreisscheibe (Poincaré-Modell);
+// außerhalb geht es mit derselben Logik weiter, gespiegelt am Grenzkreis (Inversion).
+vec3 circleLimit(vec2 p,vec3 a,float V,float K,float h){
+ float R=.46,P=V<.34?6.:V<.67?8.:4.,Q=V<.34?4.:V<.67?3.:5.;
+ vec2 z=rot(uTime*.025)*p/R;float rr=dot(z,z),out_=step(1.,rr);if(rr>1.)z/=rr;
+ vec2 b=.34*vec2(cos(uTime*.071),sin(uTime*.053));                       // langsames Gleiten in der Ebene
+ vec2 nu=z+b,de=vec2(1.+dot(b,z),b.x*z.y-b.y*z.x);z=vec2(dot(nu,de),nu.y*de.x-nu.x*de.y)/dot(de,de);
+ float cq=cos(3.14159265/Q),sp=sin(3.14159265/P),n=sqrt(cq*cq-sp*sp),cx=cq/n,cr=sp/n,sec=3.14159265/P,flips=0.,depth=0.;
+ for(int i=0;i<28;i++){
+  float an=atan(z.y,z.x),k=floor((an+sec)/(2.*sec)),m=an-k*2.*sec;flips+=abs(k)*2.+step(m,0.);z=length(z)*vec2(cos(abs(m)),sin(abs(m)));
+  vec2 d=z-vec2(cx,0);float l=dot(d,d);if(l>=cr*cr)break;z=vec2(cx,0)+d*cr*cr/l;flips+=1.;depth+=1.;}
+ float zmax=cx-cr;vec2 t=rot(uTime*.05)*(z/zmax-vec2(.55,.22))*.34+vec2(.07*sin(uTime*.11),0.);
+ vec3 c=texture(uImg,t/asp()+.5).rgb,g=texture(uFb,t/asp()+.5).rgb;c=max(c,g*.75);
+ float par=mod(flips,2.),ed=min(length(z-vec2(cx,0))-cr,min(z.y,abs(z.x*sin(sec)-z.y*cos(sec))));
+ float line=smoothstep(.018,.002,ed)*smoothstep(1.02,.9,out_>.5?1./max(rr,1.):rr);
+ vec3 comp=sat(hue(c,3.14159),.8);                                      // Eschers Wechsel: jedes zweite Feld im Gegenton
+ c=mix(c,mix(c*.55,comp*.8,.5),par*(.45+.5*K));
+ c+=vec3(.80,.68,.46)*line*(.16+.22*h);
+ float edge=exp(-abs(length(p)-R)*260.);
+ return c*(1.-.28*out_)+vec3(.85,.72,.48)*edge*.45;}
+// Kaleidoskop C: Spiralgalerie nach Eschers Prinzip. Winkeltreue Abbildung über den Logarithmus:
+// jeder Ring ist das Spiegelbild des nächsten, das Ganze dreht sich spiralig in die Tiefe.
+vec3 droste(vec2 p,float V,float K,float h){
+ float r=max(length(p),1e-4),an=atan(p.y,p.x),k=log(2.6),arms=1.+floor(V*3.999);
+ float u=log(r)+an*arms*k/3.14159265-uTime*(.10+.18*K);
+ float m=mod(u,2.*k),ring=abs(m-k),v=an-log(r)*(.7+.9*V)+uTime*.03;
+ float sec=6.2831853/6.,w=abs(mod(v,sec)-sec*.5);
+ vec2 q=.11*exp(ring*1.25)*vec2(cos(w),sin(w));q=rot(uTime*.013)*q;
+ vec3 c=texture(uImg,q/asp()+.5).rgb,g=texture(uFb,q/asp()+.5).rgb;c=max(c,g*.7);
+ float seam=exp(-min(ring,k-ring)*34.);
+ c*=.62+.55*(ring/k);c+=vec3(.55,.70,.95)*seam*(.07+.16*h);
+ return c*smoothstep(.0,.05,r);}
+vec3 softlight(vec3 a,vec3 b){return mix(2.*a*b+a*a*(1.-2.*b),sqrt(max(a,0.))*(2.*b-1.)+2.*a*(1.-b),step(.5,b));}
+// „Sanft überblendet“: das Bild bleibt erkennbar, das Kaleidoskop liegt wie eine zweite Ebene darin
+vec3 layer(vec3 a,vec3 c){if(uBlend<.5)return c;
+ vec3 s=softlight(a,clamp(c*.9+.28,0.,1.));float l=mx(c);
+ return scr(mix(a,s,.75),c*smoothstep(.12,.85,l)*.42);}
 vec3 look(int m,vec2 uv,vec3 a){
  vec2 A=asp(),p=(uv-.5)*A;float r=length(p),h=hitAt(r*.6),K=uKick;vec3 f=texture(uFb,uv).rgb;float V=uShift;
  if(m==1)return scr(a,f*(.55+.55*K))+f*f*.18*h*K;
- if(m==2){vec3 g=texture(uFb,rot(3.14159)*p*.8/A+.5).rgb;return max(max(a,f*.95),hue(g,1.2)*.55*K);}
+ if(m==2){vec3 g=texture(uFb,rot(3.14159)*p*.8/A+.5).rgb;vec3 neon=max(max(a,f*.95),hue(g,1.2)*.55*K);
+  float s=smoothstep(.15,1.,uStrength),l=dot(neon,vec3(.3,.59,.11));
+  // Schmalband-Palette der Astrofotografie: Tiefen blaugrün, Mitten kupfern, Lichter elfenbein; dazu Lichthof und Korn
+  vec3 toned=mix(vec3(.004,.010,.022),vec3(.050,.135,.165),smoothstep(0.,.22,l));
+  toned=mix(toned,vec3(.56,.31,.17),smoothstep(.16,.55,l));toned=mix(toned,vec3(1.,.93,.80),smoothstep(.50,.98,l));
+  toned=mix(toned,sat(neon,.55),.30);
+  vec3 halo=textureLod(uImg,uv,4.).rgb;toned=scr(toned,vec3(.60,.22,.10)*smoothstep(.10,.60,mx(halo))*(.35+.35*h));
+  toned*=.90+.20*vn(gl_FragCoord.xy*.9+fract(uTime*7.)*61.);
+  return mix(neon,toned,s);}
  if(m==3){ // zwei gegenläufig gedrehte Echos löschen sich mit dem Bild gegenseitig aus
   float w=.02+.22*V+.02*h;vec3 g=texture(uFb,rot(w)*p*(1.-.10*V)/A+.5).rgb,j=texture(uFb,rot(-w)*p*(1.+.07*V)/A+.5).rgb;
   vec3 d=abs(abs(a-g)-j*.9);d=mix(d,abs(d-f*.5),.6*K);return sat(d,1.+.9*K)*(1.+.45*K);}
  if(m==4){ // Interferenzfarben dünner Schichten: Schichtdicke folgt der weichgezeichneten Helligkeit
   float th=mx(textureLod(uImg,uv,4.).rgb)*1.6+mx(f)*.7+vn(p*2.2+curl(p*1.3,uTime*.04)*.5+uTime*.03)*(.7+1.6*V)+uTime*.03+h*.18*K;
-  vec3 ir=.5+.5*cos(6.2831853*th*vec3(1.,1.24,1.52)+vec3(0.,.4,.9));float l=mx(a);
-  vec3 c=a*mix(vec3(1),ir*1.9,.55+.4*K);return scr(c,ir*ir*(.05+.26*K)*smoothstep(.02,.5,l+mx(f)*.8)+f*ir*.35*K);}
+  // Dünnschichtfarben wie auf Wasser: höhere Ordnungen bleichen aus, dadurch Perlmutt statt Neon
+  vec3 ir=.5+.5*cos(6.2831853*th*vec3(1.,1.21,1.47)+vec3(0.,.4,.9));
+  float wash=.5+.5*sin(th*2.1);ir=mix(ir,vec3(dot(ir,vec3(.3,.59,.11))),.48+.30*wash);
+  ir=mix(ir,ir*vec3(1.06,.96,.86)+vec3(.03,.02,.04),.6);float l=mx(a);
+  vec3 c=a*mix(vec3(1),ir*1.55,.60+.30*K);c=scr(c,ir*ir*(.02+.10*K)*smoothstep(.06,.6,l+mx(f)*.5)+sat(f,.25)*ir*.09*K);
+  c=mix(c,sat(c,.55),.45+.4*smoothstep(.5,.05,l));return c/(1.+.12*c*c)*1.08;}
  if(m==5){vec3 c=a*mix(.55,.12,K);return scr(c,f*(1.05+.4*K));}
  if(m==6){ // Spiegelkeile; die Kante atmet mit dem Takt
   float n=floor(4.+6.*V)*2.,sg=6.2831853/n,an=atan(p.y,p.x)+uTime*.035*(.4+V);an=abs(mod(an,sg)-sg*.5);
   float rr=abs(r*(1.-.10*h*K)-.0);rr=.62-abs(.62-rr);vec2 q=vec2(cos(an),sin(an))*rr;q=rot(uTime*.021)*q;
-  vec3 c=texture(uImg,q/A+.5).rgb,g=texture(uFb,q/A+.5).rgb;return scr(c,hue(g,.8+r*2.)*(.25+.55*K));}
+  vec3 c=texture(uImg,q/A+.5).rgb,g=texture(uFb,q/A+.5).rgb;return layer(a,scr(c,hue(g,.8+r*2.)*(.25+.55*K)));}
+ if(m==13)return layer(a,circleLimit(p,a,V,K,h));
+ if(m==14)return layer(a,droste(p,V,K,h));
+ if(m==15){ // Chrom: die Helligkeit wird zum Relief, darauf spiegelt sich ein Fotostudio
+  vec2 px=1./uRes;float L0=1.3+2.2*(1.-K);
+  #define HGT(o) (mx(textureLod(uImg,uv+(o)*px,L0).rgb)+.7*mx(textureLod(uImg,uv+(o)*px,L0+2.).rgb))
+  float st=pow(2.,L0);vec2 gr=vec2(HGT(vec2(st,0))-HGT(vec2(-st,0)),HGT(vec2(0,st))-HGT(vec2(0,-st)));
+  vec3 n=normalize(vec3(-gr*(2.6+2.*K)-p*.45,1.)),rd=reflect(vec3(0,0,-1),n);
+  rd.xy=rot(uTime*.07+V*6.2831853)*rd.xy;float y=rd.y+.12*sin(rd.x*4.+uTime*.2);
+  vec3 env=mix(vec3(.030,.028,.034),vec3(.30,.24,.20),smoothstep(-.9,-.08,y));       // Boden
+  env=mix(env,vec3(.96,.97,1.),smoothstep(-.06,.03,y));env=mix(env,vec3(.20,.27,.40),smoothstep(.06,.34,y));
+  env=mix(env,vec3(.62,.72,.88),smoothstep(.40,.90,y));env+=vec3(1.)*pow(max(dot(rd,normalize(vec3(-.5,.6,.6))),0.),40.)*.8;
+  vec3 tone=mix(vec3(.93,.96,1.),vec3(1.,.80,.46),smoothstep(.55,.95,V));            // Silber bis Gold
+  float ht=mx(a),body=smoothstep(.015,.20,ht+mx(f)*.4);
+  vec3 c=env*tone*(.08+.74*body)+a*.30+vec3(1.)*smoothstep(.7,1.,ht)*.12;return c/(1.+.30*c*c)*1.12;}
+ if(m==16){ // Wellengang: Ringwellen aus wandernden Quellen überlagern sich und brechen das Bild wie Wasser
+  vec2 gr=vec2(0);float hh=0.;
+  for(int i=0;i<4;i++){float fi=float(i);vec2 s=vec2(.55*sin(uTime*.09*(1.+fi*.31)+fi*2.4),.34*cos(uTime*.07*(1.+fi*.23)+fi*1.7));
+   if(i==3)s=vec2(0);vec2 d=p-s;float l=length(d)+1e-4,fr=18.+26.*V+fi*5.,ph=l*fr-uTime*(1.6+.3*fi)-(i==3?uBeat*6.2831853:0.);
+   float amp=(i==3?.35+1.2*h:1.)/(1.+l*3.2);hh+=amp*sin(ph);gr+=d/l*amp*cos(ph)*fr;}
+  vec2 off=gr*(.0005+.0015*K);
+  vec3 c=vec3(texture(uImg,uv+off*1.06/A).r,texture(uImg,uv+off/A).g,texture(uImg,uv+off*.94/A).b);
+  float crest=pow(max(0.,.5+.5*hh*.55),5.),slope=clamp(dot(gr,vec2(.5,.8))*.006,-1.,1.);
+  c*=1.+slope*(.45+.30*K);c=scr(c,vec3(.62,.80,.92)*crest*(.12+.30*mx(textureLod(uImg,uv,3.).rgb)));
+  return scr(c,texture(uFb,uv+off/A).rgb*.25*K);}
+ if(m==17){ // Kupferstich: helle Linien auf Nachtpapier, die Strichstärke folgt dem Licht
+  float l=dot(textureLod(uImg,uv,.7).rgb,vec3(.3,.59,.11)),soft=dot(textureLod(uImg,uv,3.5).rgb,vec3(.3,.59,.11));
+  float dens=uRes.y/(3.2+5.*(1.-V));
+  float wave=p.y+.022*sin(p.x*9.+uTime*.12+soft*7.)+soft*.085+.010*sin(r*31.-uTime*.3);  // Guilloche wie auf Banknoten
+  float tone=pow(clamp(l*1.35,0.,1.),1.15),aa=fwidth(wave*dens)*.8;
+  float ln=smoothstep(tone+aa,tone-aa,abs(fract(wave*dens)-.5)*2.);
+  float cross_=smoothstep(.55,.95,tone)*smoothstep(.5+aa,.5-aa,abs(fract((p.x*.8+p.y*.6+soft*.06)*dens)-.5)*2.);
+  vec3 ink=mix(vec3(.93,.86,.70),sat(a/max(mx(a),.05),.8),.25+.55*K);
+  vec3 c=mix(vec3(.022,.020,.030),ink*(.55+.55*tone),max(ln,cross_*.7));
+  return scr(c,f*.18*h);}
  if(m==7){vec3 g=f*(.55+.5*K);vec3 c=min(a/max(1.-g*.78,.12),1.4);return scr(min(c,1.),g*g*.55);}
  if(m==8){ // farbig nachbelichten gegen das gezoomte Echo, dazu ein nachglühender Kern
   float w=V*.07*(.45+.55*h);vec3 b=texture(uImg,rot(w)*p*(1.-V*.12*(.45+.55*h))/A+.5).rgb;
@@ -1972,7 +2068,7 @@ const Sound={ctx:null,on:false,buf:{},gain:{},vol:{birds:.6,stream:0,waves:.55,r
    try{await c.audioWorklet.addModule('reverb-worklet.js');this.rev=new AudioWorkletNode(c,'fdn',{outputChannelCount:[2]});
      this.send.connect(this.pre);this.pre.connect(this.rev);this.rev.connect(this.wet)}
    catch(e){toast('Hall wird von diesem Browser nicht unterstützt.')}
-   this.apply();for(const k in this.vol)k==='birds'?this.loadBirds():k==='thunder'?this.loadThunder():k==='fire'||k==='chat'?this.loadSynth(k):this.load(k)}
+   this.asked=new Set();this.apply()}
   this.ctx.resume();this.apply()},
  stop(){this.on=false;if(this.ctx)this.ctx.suspend()},
  async load(k){const c=this.ctx;try{const a=await(await fetch('snd/'+k+'.mp3')).arrayBuffer(),b=await c.decodeAudioData(a);
@@ -1985,8 +2081,8 @@ const Sound={ctx:null,on:false,buf:{},gain:{},vol:{birds:.6,stream:0,waves:.55,r
   catch(e){toast('Aufnahme „'+k+'“ konnte nicht geladen werden.')}},
  // Vögel: zwei Aufnahmen, Abschnitte in Zufallsfolge und -lage, gleichmäßig überblendet,
  // damit sich keine Schleife heraushören lässt
- async loadBirds(){const c=this.ctx,g=c.createGain();g.gain.value=this.vol.birds;g.connect(this.dry);g.connect(this.send);this.gain.birds=g;
-  const bufs=[];for(const f of['birds'])try{bufs.push(await c.decodeAudioData(await(await fetch('snd/'+f+'.mp3')).arrayBuffer()))}
+ async loadRandom(f){const c=this.ctx,g=this.channel(f);
+  const bufs=[];try{bufs.push(await c.decodeAudioData(await(await fetch('snd/'+f+'.mp3')).arrayBuffer()))}
    catch(e){toast('Aufnahme „'+f+'“ konnte nicht geladen werden.')}
   if(!bufs.length)return;
   const X=4,up=Float32Array.from({length:64},(_,i)=>Math.sin(i/63*Math.PI/2)),down=up.slice().reverse();
@@ -1995,57 +2091,30 @@ const Sound={ctx:null,on:false,buf:{},gain:{},vol:{birds:.6,stream:0,waves:.55,r
      src=c.createBufferSource(),e=c.createGain();src.buffer=b;src.connect(e);e.connect(g);
      const t=Math.max(next,c.currentTime);e.gain.setValueCurveAtTime(up,t,X);e.gain.setValueCurveAtTime(down,t+len-X,X-.01);
      src.start(t,Math.random()*(b.duration-len),len);next=t+len-X;which=(which+1)%bufs.length}};
-  plan();setInterval(plan,1000);this.plan=plan},
- // ── Selbst erzeugte Klänge (keine Aufnahmen): Donner, Lagerfeuer, Stimmengemurmel ──
+  plan();setInterval(plan,1000)},
+ // Vögel, Stimmen und Feuer laufen in zufälligen Abschnitten, Regen, Bach und Brandung als lange Schleife
+ fetchFor(k){if(this.asked.has(k))return;this.asked.add(k);k==='birds'||k==='chat'||k==='fire'?this.loadRandom(k):k==='thunder'?this.loadThunder():this.load(k)},
  channel(k){const g=this.ctx.createGain();g.gain.value=this.vol[k];g.connect(this.dry);g.connect(this.send);this.gain[k]=g;return g},
- loadSynth(k){const g=this.channel(k),b=k==='fire'?synthFire(this.ctx):synthChat(this.ctx),src=this.ctx.createBufferSource();
-  src.buffer=b;src.loop=true;src.connect(g);src.start()},
- loadThunder(){const c=this.ctx,g=this.channel('thunder');this.claps=[0,1,2].map(()=>synthThunder(c));
+ // Donner: drei aufgenommene Schläge, jedes Mal anders in Tonlage, Seite und Entfernung
+ async loadThunder(){const c=this.ctx;this.channel('thunder');
+  try{this.clap=await c.decodeAudioData(await(await fetch('snd/thunder.mp3')).arrayBuffer())}catch(e){toast('Aufnahme „thunder“ konnte nicht geladen werden.');return}
   // ohne Blitze im Bild grollt es von selbst ab und zu
-  let next=c.currentTime+1;setInterval(()=>{if(!this.on||!this.vol.thunder||S.fx&16||c.currentTime<next)return;this.thunder(0);next=c.currentTime+9+Math.random()*18},500)},
- thunder(delay){if(!this.on||!this.claps||!this.vol.thunder)return;const c=this.ctx,src=c.createBufferSource(),e=c.createGain();
-  src.buffer=this.claps[Math.random()*3|0];src.playbackRate.value=.8+Math.random()*.35;e.gain.value=Math.max(.35,1-delay*.25);
-  src.connect(e);e.connect(this.gain.thunder);src.start(c.currentTime+delay)},
+  let next=c.currentTime+1;setInterval(()=>{if(!this.on||!this.vol.thunder||S.fx&16||c.currentTime<next)return;this.thunder(0);next=c.currentTime+11+Math.random()*24},500)},
+ thunder(delay){if(!this.on||!this.clap||!this.vol.thunder)return;const c=this.ctx,src=c.createBufferSource(),e=c.createGain(),lp=c.createBiquadFilter(),t=c.currentTime+delay;
+  let n=Math.random()*3|0;if(n===this.lastClap)n=(n+1)%3;this.lastClap=n;const[from,len]=[[.6,10],[20.9,11.5],[41.6,21]][n],rate=.74+Math.random()*.4;
+  src.buffer=this.clap;src.playbackRate.value=rate;lp.type='lowpass';lp.frequency.value=600+9000*Math.random()**2/(1+delay);
+  const v=Math.max(.3,1-delay*.28)*(.7+Math.random()*.3);e.gain.setValueAtTime(v,t);e.gain.setValueAtTime(v,t+len/rate-1.5);e.gain.linearRampToValueAtTime(0,t+len/rate);
+  src.connect(lp);lp.connect(e);if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.random()*1.4-.7;e.connect(p);p.connect(this.gain.thunder)}else e.connect(this.gain.thunder);
+  src.start(t,from,len)},
  // Raummaße -> Hallparameter (mittlere freie Weglänge 4V/S, Nachhall nach Sabine)
  room(){const W=this.roomW,H=roomHeight(W),V=W*W*H,S=2*W*W+4*W*H;return{mfp:4*V/S,rt:Math.min(14,.161*V/(S*.12)*this.hall),pre:W/2/343}},
- apply(){if(!this.ctx)return;const t=this.ctx.currentTime,r=this.room();
+ apply(){if(!this.ctx)return;for(const k in this.vol)if(this.vol[k]>0)this.fetchFor(k);const t=this.ctx.currentTime,r=this.room();
   for(const k in this.gain)this.gain[k].gain.setTargetAtTime(this.vol[k],t,.1);
   this.wet.gain.setTargetAtTime(this.sea?.04:Math.min(.85,.22+Math.sqrt(this.roomW)/28)*Math.sqrt(this.hall),t,.15);
   this.dry.gain.setTargetAtTime(this.sea?.9:Math.max(.3,.85-this.roomW/450-this.hall*.1),t,.15);
   this.pre.delayTime.setTargetAtTime(r.pre,t,.3);
   if(this.rev){this.rev.parameters.get('mfp').setTargetAtTime(r.mfp,t,.4);this.rev.parameters.get('rt').setTargetAtTime(Math.max(.1,r.rt),t,.3)}}};
 
-const noiseBuf=(c,sec,rate)=>c.createBuffer(2,Math.floor(sec*rate),rate);
-// Donner: tiefes Rauschen, erst ein Schlag, dann rollende Nachschläge
-function synthThunder(c){const r=22050,b=noiseBuf(c,9,r),hits=[[0,1]];for(let i=0;i<7;i++)hits.push([.15+Math.random()*3.8,.25+Math.random()*.7]);
- for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let a=0,a2=0,br=0;
-  for(let i=0;i<d.length;i++){const t=i/r;let env=0;for(const[t0,h]of hits)if(t>t0)env+=h*Math.min(1,(t-t0)/.04)*Math.exp(-(t-t0)*1.4);
-   const w=Math.random()*2-1,cut=.012+.16*Math.exp(-t*3.5);br=br*.998+w*.05;a+=(br*.8+w*.2-a)*cut;a2+=(a-a2)*cut*1.6;
-   d[i]=Math.tanh(a2*env*9)*.9*Math.min(1,(9-t)/1.5)}}
- return b}
-// Lagerfeuer: leises Fauchen, dazu Knacken und Prasseln
-function synthFire(c){const r=22050,sec=23,b=noiseBuf(c,sec,r);
- for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0,lp2=0;
-  for(let i=0;i<d.length;i++){const w=Math.random()*2-1;lp+=(w-lp)*.035;lp2+=(lp-lp2)*.035;const t=i/r*2*Math.PI/sec;
-   d[i]=lp2*(.55+.2*Math.sin(t*9+ch)+.12*Math.sin(t*23))}
-  const crack=(n,amp,len)=>{for(let k=0;k<n;k++){const at=Math.random()*(d.length-r/4)|0,a=amp*Math.random()**2,L=r*len*(.3+Math.random())|0,tone=.25+Math.random()*.7;let p=0;
-    for(let i=0;i<L;i++){const w=Math.random()*2-1;d[at+i]+=(w-p*tone)*a*Math.exp(-i/L*6);p=w}}};
-  crack(sec*9,.22,.004);crack(sec*2,.55,.012);crack(sec>>2,.8,.03)}
- return b}
-// Geplauder: acht Stimmen aus Silben mit wandernden Vokalen, man versteht kein Wort
-function synthChat(c){const r=16000,sec=31,b=noiseBuf(c,sec,r),N=b.length,L=b.getChannelData(0),R=b.getChannelData(1);
- const VOW=[[730,1090],[530,1840],[270,2290],[570,840],[300,870],[490,1350]];
- const band=(f,q)=>{const w=2*Math.PI*f/r,al=Math.sin(w)/(2*q),a0=1+al;return[al/a0,-2*Math.cos(w)/a0,(1-al)/a0]};
- for(let v=0;v<8;v++){const base=v%2?185+Math.random()*60:100+Math.random()*40,pan=.15+.7*v/7,loud=.5+Math.random()*.5;let pos=Math.random()*r*3|0,ph=0;
-  while(pos<N){const syll=3+Math.random()*12|0;let pitch=base*(1+Math.random()*.25);
-   for(let s=0;s<syll&&pos<N;s++){const n=r*(.09+Math.random()*.16)|0,V=VOW[Math.random()*VOW.length|0],F=[band(V[0],7),band(V[1],10)],z=[[0,0,0,0],[0,0,0,0]],p0=pitch;pitch*=.94+Math.random()*.11;
-    for(let i=0;i<n;i++){const u=i/n,f=p0+(pitch-p0)*u;ph=(ph+f/r)%1;const x=(ph<.6?ph/.6:(1-ph)/.4)*2-1+(Math.random()-.5)*(u<.18?1.2:.12);let y=0;
-     F.forEach((k,j)=>{const m=z[j],o=k[0]*(x-m[1])-k[1]*m[2]-k[2]*m[3];m[1]=m[0];m[0]=x;m[3]=m[2];m[2]=o;y+=o*(j?.5:1)});
-     const a=y*Math.sin(Math.PI*u)*loud*.3,at=(pos+i)%N;L[at]+=a*(1-pan);R[at]+=a*pan}
-    pos+=n+(Math.random()<.3?r*.04:0)|0}
-   pos+=r*(.3+Math.random()*3.5)|0}}
- let max=0;for(let i=0;i<N;i++)max=Math.max(max,Math.abs(L[i]),Math.abs(R[i]));for(let i=0;i<N;i++){L[i]*=.6/max;R[i]*=.6/max}
- return b}
 // ═══ BEREICH 4: APP (Zustand, Kamera, Rendern) ══════════════════════
 const $=id=>document.getElementById(id);
 const FAM=families(DATA);
@@ -2055,7 +2124,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',crowd:0,hover:-1,snd:-1,mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',crowd:0,hover:-1,snd:1,kblend:0,mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -2313,7 +2382,7 @@ function master(inside){const brake=inside&&flight?S.brake/100*Math.min(1,flight
  gl.bindTexture(gl.TEXTURE_2D,mtex.t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);gl.generateMipmap(gl.TEXTURE_2D);
  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(empty);
  const set=P=>{gl.useProgram(P);gl.uniform1i(P.u('uImg'),5);gl.uniform1i(P.u('uFb'),7);gl.uniform1i(P.u('uNoise'),6);gl.uniform1i(P.u('uMode'),S.fmode);gl.uniform1f(P.u('uTime'),time);
-  gl.uniform1f(P.u('uStrength'),S.fstr/100);gl.uniform1f(P.u('uShift'),S.fshift/100);gl.uniform1f(P.u('uKick'),S.kick/100);gl.uniform1f(P.u('uDrift'),S.drift/100);
+  gl.uniform1f(P.u('uStrength'),S.fstr/100);gl.uniform1f(P.u('uBlend'),S.kblend);gl.uniform1f(P.u('uShift'),S.fshift/100);gl.uniform1f(P.u('uKick'),S.kick/100);gl.uniform1f(P.u('uDrift'),S.drift/100);
   gl.uniform1f(P.u('uBeat'),beat);gl.uniform1f(P.u('uPulse'),S.bpm?1:0);gl.uniform1f(P.u('uStep'),Math.max(.1,Math.min(4,stepT*60)))};
  if(S.fmode){const f=feedTargets();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,f.a.t);gl.bindFramebuffer(gl.FRAMEBUFFER,f.b.fb);gl.viewport(0,0,f.w,f.h);
   set(PF);gl.uniform2f(PF.u('uRes'),f.w,f.h);gl.drawArrays(gl.TRIANGLES,0,3);[f.a,f.b]=[f.b,f.a];gl.bindTexture(gl.TEXTURE_2D,f.a.t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)}
@@ -3235,6 +3304,10 @@ void main(){int i=gl_VertexID;float f=float(uK==3?i/2:i),t=uTime;vec3 p;float si
   vA=vec4(life,.6+.4*sin(t*13.+f*7.),h(f+6.),0);size=.022+.035*h(f+7.)*(1.-life);}
  else if(uK==3){float W=11.,v=9.+4.*h(f+1.);vec3 c=uCam+uBas[2]*6.;p=vec3(c.x+(mod(h(f+2.)*2.*W-c.x,2.*W)-W),0.,c.z+(mod(h(f+3.)*2.*W-c.z,2.*W)-W));
   p.y=mod(h(f+4.)*16.-t*v,16.);if(i%2==1){p.y+=.22+.12*h(f+5.);p.x+=.03;}vA=vec4(float(i%2),h(f+6.),0,0);}
+ else if(uK==6){int k=i/6,v=i%6;vec2 co=vec2(v==1||v==2||v==4?1.:-1.,v==2||v==4||v==5?1.:-1.);
+  vec3 base=k==0?vec3(-6.0,.12,-4.8):k==1?vec3(7.4,.12,-7.6):vec3(3.2,.12,10.6);vec3 rt=normalize(vec3(uBas[0].x,0,uBas[0].z));
+  vec3 to=normalize(vec3(uCam.x-base.x,0,uCam.z-base.z));vec3 w=base+to*.35+rt*co.x*.85+vec3(0,(co.y*.5+.5)*1.9-.1,0);
+  vA=vec4(co.x*.85,(co.y*.5+.5)*1.9-.1,float(k),0);gl_Position=proj(w);vec3 rr=(w-uCam)*uBas;vB=vec4(depthOf(rr.z),smoothstep(.8,3.,rr.z),rr.z,0);return;}
  else if(uK==5){int k=i/6,v=i%6;float fk=float(k);vec2 co=vec2(v==1||v==2||v==4?1.:-1.,v==2||v==4||v==5?1.:-1.);
   float dir=k%2==0?1.:-1.,R=k==3?6.5:7.2+fk*1.1,a=t*dir*(k==3?.14:.035+.008*fk)+fk*1.9;
   float sz=k==1?1.15:k==3?1.2:1.;p=vec3(cos(a)*R,k==3?4.6+.5*sin(t*.23):.76*sz,sin(a)*R);
@@ -3269,7 +3342,13 @@ float beast(vec2 q,float k,float ph){float s=sin(ph)*.13,c=cos(ph)*.13,d;
   for(int j=0;j<4;j++){float fj=float(j);d=min(d,cap(m,mix(el,tip,.3+fj*.2),tip+vec2(.06-fj*.07,-.10-fj*.045),.028,.004));}
   d=smin(d,cap(q,vec2(0,-.18),vec2(0,-.42),.06,.13));}
  return d;}
+float vnz(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=vec4(fract(sin(vec4(dot(i,vec2(41.3,289.1)),dot(i+vec2(1,0),vec2(41.3,289.1)),dot(i+vec2(0,1),vec2(41.3,289.1)),dot(i+1.,vec2(41.3,289.1))))*43758.5453));return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 void main(){gl_FragDepth=vB.x;
+ if(uK==6){float fi=vA.z,x=vA.x,y=vA.y,fl=.80+.32*vnz(vec2(uTime*3.1+fi*13.,fi))*vnz(vec2(uTime*1.3,fi*5.)),acc=0.;
+  for(int k=0;k<3;k++){float fk=float(k),H=(k==1?1.35:.85)*(.8+.3*fl),h=y/H;if(h<0.||h>1.)continue;
+   float sx=x-(fk-1.)*.22*(1.-h)+(vnz(vec2(y*3.6-uTime*2.9,fi*9.+fk*5.))-.5)*.42*h;
+   float w=.25*sqrt(h+.08)*(1.-h)*1.7;acc+=smoothstep(w,w*.15,abs(sx))*(1.-h*.55)*smoothstep(0.,.08,h)*(.7+.6*vnz(vec2(sx*9.,y*7.-uTime*5.+fk)));}
+  o=vec4(mix(vec3(1.5,.30,.02),vec3(2.4,1.45,.45),smoothstep(.55,1.5,acc))*min(acc,1.5)*.75*vB.y,0);return;}
  if(uK==5){float d=beast(vA.xy,vA.z,vA.w),px=fwidth(vA.x)*1.2;
   float body=smoothstep(px,-px,d),rim=exp(-abs(d)*38.),halo=exp(-max(d,0.)*13.)*(1.-body);
   float n=.72+.28*sin(vA.y*14.-uTime*1.7+sin(vA.x*9.+uTime))*sin(vA.x*11.+uTime*.6);
@@ -3319,7 +3398,7 @@ let P=null,Q=null;const strike={t:-9,n:0,next:0};
 const fx={BIT,
  // Zeitpunkt der Blitze; der Donner folgt dem Licht
  step(t){if(!(S.fx&BIT.bolt)||t<strike.next&&strike.next-t<12)return;if(strike.next){strike.t=t;strike.n++;Sound.thunder(.3+Math.random()*2)}strike.next=t+2.5+Math.random()*5},
- on:()=>S.fx>0||S.birds&&(S.scene===0||S.scene===5),
+ on:()=>S.fx>0||S.scene===6||S.birds&&(S.scene===0||S.scene===5),
  draw(c){if(!fx.on())return;if(!P){P=prog(VS,FS);Q=prog(VS_FULL,SKY)}
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.depthMask(false);gl.bindVertexArray(empty);
   if(S.fx&(BIT.aurora|BIT.bolt)){gl.blendFunc(gl.ONE,gl.ONE);common(Q,c);gl.uniform1i(Q.u('uAur'),S.fx&BIT.aurora?1:0);gl.uniform1i(Q.u('uBolt'),S.fx&BIT.bolt?1:0);
@@ -3331,6 +3410,7 @@ const fx={BIT,
   if(S.fx&BIT.dragon)run(0,lite?9:16,false);
   if(S.fx&BIT.petals)run(1,lite?170:400,false);
   if(S.fx&BIT.sparks)run(2,lite?260:650,true);
+  if(S.scene===6)run(6,18,true,gl.TRIANGLES);
   if(S.fx&BIT.spirit)run(5,24,true,gl.TRIANGLES);
   if(S.fx&BIT.rain)run(3,lite?1400:3600,true,gl.LINES);
   gl.disable(gl.BLEND);gl.depthMask(true)}};
@@ -3588,7 +3668,9 @@ $('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
 $('pickCube').onclick=()=>pickBody('platonisch',1);$('pickTri').onclick=()=>pickBody('prisma',0);$('pickHex').onclick=()=>pickBody('prisma',3);
 $('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(liteFor(quality));q=lite?.35:.5;dirty=true};
-$('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
+const kblendUI=()=>{$('kblend').value=S.kblend;$('rowKblend').hidden=![6,13,14].includes(S.fmode)};
+$('fmode').onchange=e=>{S.fmode=+e.target.value;kblendUI();dirty=true};
+$('kblend').onchange=e=>{S.kblend=+e.target.value;dirty=true};
 $('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}S.osc=0;$('osc').value=0;oscUI();dirty=true};
 $('mark').onchange=e=>{S.mark=+e.target.value;dirty=true};
 const oscUI=()=>$('oscRows').hidden=!S.osc;
@@ -3611,6 +3693,12 @@ $('crowd').onchange=e=>{S.crowd=e.target.checked?1:0;if(S.crowd){S.people=true;$
 $('people').onchange=e=>{S.people=e.target.checked;dirty=true};
 const soundSet=on=>{$('sound').checked=on;on?Sound.start():Sound.stop()};
 $('sound').onchange=e=>{S.snd=e.target.checked?1:0;soundSet(e.target.checked)};
+$('sound').checked=S.snd!==0;
+// Browser lassen Ton erst nach der ersten Berührung zu
+const firstTouch=e=>{if(e.target===$('sound')||e.target.closest?.('label')?.contains($('sound')))return;
+ if(S.snd!==0&&!Sound.on)soundSet(true);for(const k of['pointerup','keydown'])removeEventListener(k,firstTouch,true)};
+for(const k of['pointerup','keydown'])addEventListener(k,firstTouch,true);
+document.addEventListener('visibilitychange',()=>{if(!Sound.ctx||!Sound.on)return;document.hidden?Sound.ctx.suspend():Sound.ctx.resume()});
 addEventListener('pointerdown',()=>{if(Sound.on&&Sound.ctx&&Sound.ctx.state==='suspended')Sound.ctx.resume()},true);
 
 $('reset').onclick=()=>restart('');
@@ -3651,8 +3739,8 @@ function syncUI(){
  Fx.sync();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
- oscUI();waveUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
-function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));if(S.snd>=0)soundSet(!!S.snd);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
+ oscUI();waveUI();kblendUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
+function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));soundSet(S.snd!==0);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 const shown=id=>$(id).checked;
 for(const id of['showGame','showWork']){try{$(id).checked=localStorage.getItem(STORE+'-'+id)!=='0'}catch(e){}
@@ -3670,7 +3758,7 @@ function askDelete(p){doomed=p;$('delT').textContent=`Preset ${p.nr} wirklich l�
 $('delNo').onclick=()=>$('del').close();
 $('delYes').onclick=()=>{presets=presets.filter(p=>p!==doomed);storePresets();presetUI();$('del').close()};
 $('del').addEventListener('close',()=>{doomed=null;showControls()});
-$('save').onclick=()=>{S.snd=Sound.on?1:0;const nr=presets.reduce((m,p)=>Math.max(m,p.nr),0)+1;
+$('save').onclick=()=>{S.snd=$('sound').checked?1:0;const nr=presets.reduce((m,p)=>Math.max(m,p.nr),0)+1;
  presets.push({nr,data:JSON.parse(JSON.stringify(snapshot()))});storePresets();presetUI();toast('Als Preset '+nr+' gespeichert')};
 presetUI();
 // ── 5d: Teilen und Einfügen ────────────────────────────────────────
@@ -3683,7 +3771,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain','thunder','fire','chat'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue','paint','hover','snd','crowd'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue','paint','hover','snd','crowd','kblend'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -3706,8 +3794,8 @@ function cleanPreset(d){
  o.S.shut=typeof d.S.shut==='string'&&d.S.shut.length<1400&&/^[^|<>]{1,200}\|\d{1,3}(,\d{1,3}){0,255}$/.test(d.S.shut)?d.S.shut:'';o.S.wallcol=d.S.wallcol===0?0:1;
  o.S.mod=typeof d.S.mod==='string'&&d.S.mod.length<500&&/^([a-z]+,\d{1,3},\d{1,4},\d{1,4}(;|$)){0,24}$/.test(d.S.mod)?d.S.mod:'';
  o.S.paint=typeof d.S.paint==='string'&&/^[0-8](,[0-8]){0,3}$/.test(d.S.paint)?d.S.paint:'';
- for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint'||k==='hover'||k==='snd')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,127],crowd:[0,1],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
- o.S.hover=num(d.S.hover,-1,4,-1);o.S.snd=d.S.snd===1||d.S.snd===0?d.S.snd:-1;
+ for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint'||k==='hover'||k==='snd')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,127],crowd:[0,1],kblend:[0,1],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ o.S.hover=num(d.S.hover,-1,4,-1);o.S.snd=d.S.snd===0?0:1;
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]??0);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
@@ -3728,7 +3816,7 @@ function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d
 function copyText(t,ok){const fallback=()=>{const a=$('code');a.hidden=false;a.value=t;a.focus();a.select();let done=false;try{done=document.execCommand('copy')}catch(e){}
   if(done){a.hidden=true;toast(ok)}else{a.scrollIntoView({block:'nearest'});toast('Bitte den markierten Text kopieren.')}};
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>{$('code').hidden=true;toast(ok)},fallback);else fallback()}
-$('sharePreset').onclick=()=>{S.snd=Sound.on?1:0;const d=snapshot();if(HOSTED){send(`Mondkristall-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
+$('sharePreset').onclick=()=>{S.snd=$('sound').checked?1:0;const d=snapshot();if(HOSTED){send(`Mondkristall-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
  copyText(`Mondkristall-Preset: ${describe(d)}\n\n${encodePreset(d)}\n\nSo geht’s: ${APP_URL} öffnen, „Raum“ und „Preset einfügen“ wählen, diese Nachricht hineinkopieren.`,'Preset kopiert. Jetzt in eine Nachricht einfügen.')};
 $('shareApp').onclick=()=>send('Mondkristall: ein Flug durch einen Kristall, der unendlich scheint.',APP_URL,'Link zur App kopiert. Jetzt in eine Nachricht einfügen.');
 const readPaste=()=>{const t=$('pasteText').value.trim(),r=t?decodePreset(t):{};$('pasteGo').disabled=!r.data;
@@ -3744,7 +3832,7 @@ $('aboutBtn').onclick=()=>{about.showModal();about.scrollTop=0;if(!source)fetch(
 $('aboutClose').onclick=()=>about.close();about.addEventListener('close',()=>showControls());about.onclick=e=>{if(e.target===about)about.close()};
 $('copySource').onclick=()=>navigator.clipboard?.writeText(source).then(()=>{$('copySource').textContent='Quelltext kopiert'},()=>{$('copySource').textContent='Kopieren ist hier gesperrt'});
 // ── 5e: Start ──────────────────────────────────────────────────────
-People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;hoverUI();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
+People.init();kblendUI();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;hoverUI();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
 $('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);Mod.load();painting=true;Paint.sync();
 buildSolid();roomChanged();requestAnimationFrame(loop);showControls();
 // Preset aus dem Link übernehmen (nur unter eigener Adresse)

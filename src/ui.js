@@ -196,7 +196,9 @@ $('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
 $('pickCube').onclick=()=>pickBody('platonisch',1);$('pickTri').onclick=()=>pickBody('prisma',0);$('pickHex').onclick=()=>pickBody('prisma',3);
 $('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(liteFor(quality));q=lite?.35:.5;dirty=true};
-$('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
+const kblendUI=()=>{$('kblend').value=S.kblend;$('rowKblend').hidden=![6,13,14].includes(S.fmode)};
+$('fmode').onchange=e=>{S.fmode=+e.target.value;kblendUI();dirty=true};
+$('kblend').onchange=e=>{S.kblend=+e.target.value;dirty=true};
 $('straight').onclick=()=>{for(const k of['kx','ky','kz']){S[k]=0;$(k).value=0;label(k)}S.osc=0;$('osc').value=0;oscUI();dirty=true};
 $('mark').onchange=e=>{S.mark=+e.target.value;dirty=true};
 const oscUI=()=>$('oscRows').hidden=!S.osc;
@@ -219,6 +221,12 @@ $('crowd').onchange=e=>{S.crowd=e.target.checked?1:0;if(S.crowd){S.people=true;$
 $('people').onchange=e=>{S.people=e.target.checked;dirty=true};
 const soundSet=on=>{$('sound').checked=on;on?Sound.start():Sound.stop()};
 $('sound').onchange=e=>{S.snd=e.target.checked?1:0;soundSet(e.target.checked)};
+$('sound').checked=S.snd!==0;
+// Browser lassen Ton erst nach der ersten Berührung zu
+const firstTouch=e=>{if(e.target===$('sound')||e.target.closest?.('label')?.contains($('sound')))return;
+ if(S.snd!==0&&!Sound.on)soundSet(true);for(const k of['pointerup','keydown'])removeEventListener(k,firstTouch,true)};
+for(const k of['pointerup','keydown'])addEventListener(k,firstTouch,true);
+document.addEventListener('visibilitychange',()=>{if(!Sound.ctx||!Sound.on)return;document.hidden?Sound.ctx.suspend():Sound.ctx.resume()});
 addEventListener('pointerdown',()=>{if(Sound.on&&Sound.ctx&&Sound.ctx.state==='suspended')Sound.ctx.resume()},true);
 
 $('reset').onclick=()=>restart('');
@@ -259,8 +267,8 @@ function syncUI(){
  Fx.sync();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
- oscUI();waveUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
-function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));if(S.snd>=0)soundSet(!!S.snd);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
+ oscUI();waveUI();kblendUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
+function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */for(const k of['thunder','fire','chat'])Sound.vol[k]=0;restore(JSON.parse(JSON.stringify(p)));soundSet(S.snd!==0);syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 const shown=id=>$(id).checked;
 for(const id of['showGame','showWork']){try{$(id).checked=localStorage.getItem(STORE+'-'+id)!=='0'}catch(e){}
@@ -278,7 +286,7 @@ function askDelete(p){doomed=p;$('delT').textContent=`Preset ${p.nr} wirklich l�
 $('delNo').onclick=()=>$('del').close();
 $('delYes').onclick=()=>{presets=presets.filter(p=>p!==doomed);storePresets();presetUI();$('del').close()};
 $('del').addEventListener('close',()=>{doomed=null;showControls()});
-$('save').onclick=()=>{S.snd=Sound.on?1:0;const nr=presets.reduce((m,p)=>Math.max(m,p.nr),0)+1;
+$('save').onclick=()=>{S.snd=$('sound').checked?1:0;const nr=presets.reduce((m,p)=>Math.max(m,p.nr),0)+1;
  presets.push({nr,data:JSON.parse(JSON.stringify(snapshot()))});storePresets();presetUI();toast('Als Preset '+nr+' gespeichert')};
 presetUI();
 // ── 5d: Teilen und Einfügen ────────────────────────────────────────
@@ -291,7 +299,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain','thunder','fire','chat'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue','paint','hover','snd','crowd'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue','paint','hover','snd','crowd','kblend'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -314,8 +322,8 @@ function cleanPreset(d){
  o.S.shut=typeof d.S.shut==='string'&&d.S.shut.length<1400&&/^[^|<>]{1,200}\|\d{1,3}(,\d{1,3}){0,255}$/.test(d.S.shut)?d.S.shut:'';o.S.wallcol=d.S.wallcol===0?0:1;
  o.S.mod=typeof d.S.mod==='string'&&d.S.mod.length<500&&/^([a-z]+,\d{1,3},\d{1,4},\d{1,4}(;|$)){0,24}$/.test(d.S.mod)?d.S.mod:'';
  o.S.paint=typeof d.S.paint==='string'&&/^[0-8](,[0-8]){0,3}$/.test(d.S.paint)?d.S.paint:'';
- for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint'||k==='hover'||k==='snd')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,127],crowd:[0,1],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
- o.S.hover=num(d.S.hover,-1,4,-1);o.S.snd=d.S.snd===1||d.S.snd===0?d.S.snd:-1;
+ for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint'||k==='hover'||k==='snd')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,127],crowd:[0,1],kblend:[0,1],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ o.S.hover=num(d.S.hover,-1,4,-1);o.S.snd=d.S.snd===0?0:1;
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]??0);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
@@ -336,7 +344,7 @@ function describe(d){const f=FAM[d.S.fam];return[f.mn?`${f.label} (${d.S.m}, ${d
 function copyText(t,ok){const fallback=()=>{const a=$('code');a.hidden=false;a.value=t;a.focus();a.select();let done=false;try{done=document.execCommand('copy')}catch(e){}
   if(done){a.hidden=true;toast(ok)}else{a.scrollIntoView({block:'nearest'});toast('Bitte den markierten Text kopieren.')}};
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>{$('code').hidden=true;toast(ok)},fallback);else fallback()}
-$('sharePreset').onclick=()=>{S.snd=Sound.on?1:0;const d=snapshot();if(HOSTED){send(`Mondkristall-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
+$('sharePreset').onclick=()=>{S.snd=$('sound').checked?1:0;const d=snapshot();if(HOSTED){send(`Mondkristall-Preset: ${describe(d)}`,APP_URL+'#'+encodePreset(d),'Link kopiert. Er öffnet die App gleich mit deinem Preset.');return}
  copyText(`Mondkristall-Preset: ${describe(d)}\n\n${encodePreset(d)}\n\nSo geht’s: ${APP_URL} öffnen, „Raum“ und „Preset einfügen“ wählen, diese Nachricht hineinkopieren.`,'Preset kopiert. Jetzt in eine Nachricht einfügen.')};
 $('shareApp').onclick=()=>send('Mondkristall: ein Flug durch einen Kristall, der unendlich scheint.',APP_URL,'Link zur App kopiert. Jetzt in eine Nachricht einfügen.');
 const readPaste=()=>{const t=$('pasteText').value.trim(),r=t?decodePreset(t):{};$('pasteGo').disabled=!r.data;
@@ -352,7 +360,7 @@ $('aboutBtn').onclick=()=>{about.showModal();about.scrollTop=0;if(!source)fetch(
 $('aboutClose').onclick=()=>about.close();about.addEventListener('close',()=>showControls());about.onclick=e=>{if(e.target===about)about.close()};
 $('copySource').onclick=()=>navigator.clipboard?.writeText(source).then(()=>{$('copySource').textContent='Quelltext kopiert'},()=>{$('copySource').textContent='Kopieren ist hier gesperrt'});
 // ── 5e: Start ──────────────────────────────────────────────────────
-People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;hoverUI();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
+People.init();kblendUI();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;hoverUI();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
 $('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);Mod.load();painting=true;Paint.sync();
 buildSolid();roomChanged();requestAnimationFrame(loop);showControls();
 // Preset aus dem Link übernehmen (nur unter eigener Adresse)

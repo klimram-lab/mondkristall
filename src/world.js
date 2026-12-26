@@ -749,51 +749,65 @@ float firs(vec3 o,vec3 d,float R,float gap,float h0,float h1,float seed,out floa
  if(cover>.01)th=x;return cover;}
 float totemH(int i){return 3.5+2.1*h21(vec2(float(i),41.));}
 vec3 totemPos(int i){float a=(float(i)+.5)*.8975979+.25,r=8.8+1.4*h21(vec2(float(i),43.));return vec3(cos(a)*r,0,sin(a)*r);}
-// Treffer an Pfählen, Flügeln, Holzscheiten und Steinen; kind 1 Pfahl, 2 Schnauze, 3 Flügel, 4 Scheit, 5 Stein
+// Totempfähle nach Art der Haida: übereinander sitzende Wesen, tief eingeschnürt, schwere Brauen, ovale Augen
+void totemSeg(float y,float fi,out float y0,out float hk,out float k){y0=0.;k=0.;hk=1.;
+ for(int j=0;j<5;j++){hk=.85+.80*h21(vec2(fi,float(j)+61.));if(y<y0+hk||j==4)break;y0+=hk;k+=1.;}}
+float capsule(vec3 p,vec3 a,vec3 b,float r0,float r1){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(r0,r1,h);}
+float totemSDF(vec3 q,float fi,float H){
+ float y0,hk,k;totemSeg(min(q.y,H-.01),fi,y0,hk,k);
+ float v=clamp((q.y-y0)/hk,0.,1.),ty=h21(vec2(fi,k+51.)),th=atan(q.x,q.z),au=abs(th),front=smoothstep(1.55,.75,au);
+ float neck=min(v,1.-v)*hk,R=.23+.23*smoothstep(0.,.26,neck)+.035*sin(3.14159*v);
+ R+=.12*exp(-sq((v-.77-.06*cos(th*2.6))/.042))*front;
+ vec2 e=vec2((au-.50)*.40,(v-.61)*hk);float eye=length(e*vec2(.78,1.3));
+ R+=(-.075*smoothstep(.19,.10,eye)+.060*smoothstep(.095,.03,eye))*front;
+ float mo=length(vec2(th*.25,(v-.20)*hk*2.2));R+=(-.085*smoothstep(.23,.15,mo)+.055*exp(-sq((mo-.255)/.04)))*front;
+ R+=.055*exp(-sq((au-1.70)/.11))*smoothstep(.08,.22,v)*smoothstep(.78,.55,v);
+ float d=(length(q.xz)-R)*.62,yc=y0+hk*.47;
+ if(ty<.45)d=min(d,capsule(q,vec3(0,yc+.10,.30),vec3(0,yc-.24,.70),.125,.012));          // Rabenschnabel
+ else if(ty<.70)d=min(d,(length((q-vec3(0,yc-.02,.36))/vec3(1.55,.85,1.))-.11)*.85);      // Bärenschnauze
+ else d=min(d,capsule(q,vec3(0,yc+.16,.36),vec3(0,yc-.04,.50),.05,.085));                 // gebogene Nase
+ d=max(d,q.y-H);
+ if(mod(fi,3.)!=1.){float r=.19-.035*smoothstep(.34,.5,abs(fract((q.y-H)*5.)-.5))*1.6,hat=max(length(q.xz)-r,max(H-q.y,q.y-H-.85));d=min(d,hat*.8);} // Wächterhut
+ else d=min(d,capsule(q,vec3(-.62,H+.06,0),vec3(.62,H+.06,0),.035,.035));
+ return d;}
+vec3 totemLocal(vec3 p,int i){vec3 c=totemPos(i),f=-normalize(vec3(c.x,0,c.z)),r=p-c;return vec3(dot(r,vec3(f.z,0,-f.x)),r.y,dot(r,f));}
+// Treffer an Pfählen, Holzscheiten und Steinen; kind 1 Pfahl, 4 Scheit, 5 Stein
 void forestSolids(vec3 o,vec3 d,inout float best,inout vec3 bn,inout float kind,inout float id){
  float A=max(dot(d.xz,d.xz),1e-6);
- for(int i=0;i<7;i++){vec3 c=totemPos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>3.6)continue;
-  float H=totemH(i),R=.40,h=B*B-A*(dot(oc,oc)-R*R);
-  if(h>0.){float x=(-B-sqrt(h))/A,y=o.y+d.y*x;if(x>0.&&x<best&&y>0.&&y<H){best=x;kind=1.;id=float(i);bn=vec3((oc+d.xz*x)/R,0).xzy;}}
-  if(abs(d.y)>1e-4){float x=(H-o.y)/d.y;if(x>0.&&x<best&&length(oc+d.xz*x)<R){best=x;kind=1.;id=float(i);bn=vec3(0,1,0);}}
-  vec3 f=-normalize(vec3(c.x,0,c.z));
-  for(int k=0;k<5;k++){float y=float(k)*1.1;if(y+.9>H)break;float ty=h21(vec2(float(i),float(k)+51.));
-   if(ty>.75)continue; // Eule: flaches Gesicht
-   vec3 r=ty<.3?vec3(.20,.17,.20):ty<.55?vec3(.17,.34,.17):vec3(.15,.13,.15);float was=best;
-   vec3 ctr=c+f*(ty<.3?.42:.40)+vec3(0,y+(ty<.3?.46:.40),0);ellHit(o,d,ctr,r,ctr.y-r.y,ctr.y+r.y*.75,best,bn);
-   if(best<was){kind=2.;id=float(i)*8.+float(k);}}
-  if(i%2==0){float dn=dot(d,f);if(abs(dn)>1e-4){float x=dot(c+f*.1-o,f)/dn;if(x>0.&&x<best){vec3 p=o+d*x-c;float u=dot(p,vec3(f.z,0,-f.x)),a=abs(u)/1.75,v=p.y-(H-.25);
-     float top=.18+.42*a*a,low=-.42+.30*a+.11*abs(fract(a*5.5)-.5)*2.;
-     if(a<1.&&abs(u)>.3&&v<top&&v>low){best=x;kind=3.;id=float(i);bn=f*(dn<0.?1.:-1.);}}}}}
+ for(int i=0;i<7;i++){vec3 c=totemPos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz),h=B*B-A*(dot(oc,oc)-.62);if(h<0.)continue;h=sqrt(h);
+  float x=max((-B-h)/A,0.),x1=min((-B+h)/A,best),H=totemH(i),fi=float(i);if(x>=x1)continue;
+  vec3 ro=totemLocal(o,i),rd=totemLocal(o+d,i)-ro;bool hit=false;
+  for(int s=0;s<(LITE?34:56);s++){vec3 q=ro+rd*x;if(q.y>H+1.&&rd.y>0.)break;float sd=totemSDF(q,fi,H);if(sd<.0025+x*uPix0*.3){hit=true;break;}x+=max(sd,.006);if(x>x1)break;}
+  if(!hit||x>=best)continue;best=x;kind=1.;id=fi;
+  vec3 q=ro+rd*x;vec2 e=vec2(.008,-.008);
+  vec3 nl=normalize(e.xyy*totemSDF(q+e.xyy,fi,H)+e.yyx*totemSDF(q+e.yyx,fi,H)+e.yxy*totemSDF(q+e.yxy,fi,H)+e.xxx*totemSDF(q+e.xxx,fi,H));
+  vec3 f=-normalize(vec3(c.x,0,c.z));bn=vec3(f.z,0,-f.x)*nl.x+vec3(0,nl.y,0)+f*nl.z;}
  for(int i=0;i<3;i++){vec3 c=firePos(i);vec2 oc=o.xz-c.xz;float B=dot(oc,d.xz);if(dot(oc,oc)-B*B/A>1.5)continue;float was=best;
   ellHit(o,d,c+vec3(.05,.10,0),vec3(.55,.09,.10),0.,.3,best,bn);ellHit(o,d,c+vec3(0,.17,.04),vec3(.10,.09,.55),0.,.4,best,bn);if(best<was){kind=4.;id=float(i);}
   was=best;for(int k=0;k<9;k++){float a=float(k)*.698+float(i);ellHit(o,d,c+vec3(cos(a)*.72,.03,sin(a)*.72),vec3(.17,.12,.17),0.,.2,best,bn);}
   if(best<was){kind=5.;id=float(i);}}}
+// Verwittertes Zedernholz mit Resten der Formlinien: Schwarz führt, Rot begleitet, Blaugrün füllt
 vec3 totemPaint(vec3 p,float id,float fp){
- int i=int(id);vec3 c=totemPos(i),f=-normalize(vec3(c.x,0,c.z)),rel=p-c;
- float u=atan(dot(rel,vec3(f.z,0,-f.x)),dot(rel,f)),k=floor(p.y/1.1),v=fract(p.y/1.1),ty=h21(vec2(id,k+51.)),det=clamp(1.4-fp*14.,0.,1.);
- vec3 wood=vec3(.19,.105,.055)*(.65+.6*vn(vec2(u*9.+id*7.,p.y*1.3))+.25*vn(vec2(u*40.,p.y*5.))*det);
- vec3 red=vec3(.36,.045,.025),black=vec3(.012,.010,.012),teal=vec3(.030,.22,.22),ochre=vec3(.46,.27,.055),white=vec3(.55,.52,.44);
- vec3 main=ty<.3?ochre:ty<.55?black:ty<.75?red:teal,col=wood;float au=abs(u);
- vec2 e=vec2((au-.52)*.40,(v-.66)*1.1);float eye=length(e*vec2(1.,ty>.75?.8:1.35));
- col=mix(col,white,step(eye,ty>.75?.17:.12));col=mix(col,main,step(abs(eye-(ty>.75?.19:.14)),.028));col=mix(col,black,step(eye,ty>.75?.085:.052));
- col=mix(col,black,step(abs(v-.82-.05*cos(u*3.)),.035)*step(au,1.15));                  // Brauen
- if(ty>=.75){col=mix(col,ochre,step(au*.45+abs(v-.42)*.9,.13));}                          // Eulenschnabel
- else{float mouth=step(abs(v-.19),.085)*step(au,.95);col=mix(col,red,mouth);
-  col=mix(col,white,mouth*step(abs(fract(u*4.5)-.5),.36)*step(abs(v-.19),.045)*step(.3,ty));} // Zähne
- col=mix(col,teal,step(au,1.5)*step(1.15,au)*step(abs(v-.45),.28)*step(.5,fract(v*7.+au*2.))); // Wangen
- col=mix(col,red,step(v,.055));col=mix(col,black,step(.945,v));
- col=mix(col,main*.6,step(1.9,au)*step(abs(fract(v*3.+au)-.5),.18));
- return mix(wood,col,.88*(.75+.25*vn(vec2(u*14.,p.y*9.))));}
+ int i=int(id);vec3 q=totemLocal(p,i);float H=totemH(i),th=atan(q.x,q.z),au=abs(th),y0,hk,k;totemSeg(min(q.y,H-.01),id,y0,hk,k);
+ float v=clamp((q.y-y0)/hk,0.,1.),ty=h21(vec2(id,k+51.)),det=clamp(1.4-fp*14.,0.,1.);
+ float grain=vn(vec2(th*5.+id*7.,q.y*1.7)),crack=smoothstep(.74,.88,vn(vec2(th*13.+id*3.,q.y*1.6)));
+ vec3 wood=mix(vec3(.060,.040,.028),vec3(.150,.140,.128),smoothstep(.2,.9,grain*.45+vn(vec2(th*3.,q.y*.8))*.6))*(1.-.4*crack*det);
+ vec3 black=vec3(.008,.008,.010),red=vec3(.19,.022,.014),teal=vec3(.018,.095,.092),col=wood;
+ vec2 e=vec2((au-.50)*.40,(v-.61)*hk);float eye=length(e*vec2(.78,1.3)),front=step(au,1.45);
+ col=mix(col,teal,front*step(eye,.185)*step(.10,eye));col=mix(col,black,step(abs(eye-.20),.028));
+ col=mix(col,black,front*step(eye,.048));col=mix(col,black,front*step(abs(v-.77-.06*cos(th*2.6)),.040));
+ float mo=length(vec2(th*.25,(v-.20)*hk*2.2));col=mix(col,red,front*step(abs(mo-.255),.045));col=mix(col,black,front*step(mo,.15));
+ col=mix(col,wood*2.1,front*step(mo,.15)*step(abs(v-.20)*hk,.035)*step(abs(fract(th*5.)-.5),.34)*step(.45,ty));
+ // Ovoide an den Seiten
+ vec2 ov=vec2((au-2.15)*.40,(v-.45)*hk*.8);float o2=pow(pow(abs(ov.x)/.17,3.)+pow(abs(ov.y)/.22,3.),1./3.);
+ col=mix(col,black,step(abs(o2-1.),.14));col=mix(col,red,step(o2,.52));
+ if(q.z>.42&&abs(v-.47)<.22)col=ty<.45?mix(black,red,step(q.y,y0+hk*.40)*step(.5,fract(q.y*9.))):col;
+ col=mix(col,black,step(min(v,1.-v)*hk,.045));
+ if(q.y>H)col=mix(wood,black,step(.5,fract((q.y-H)*5.))*.8);
+ return mix(wood,col,.55+.35*vn(vec2(th*5.,q.y*3.+id)));}
 vec3 flames(vec3 o,vec3 d,float tmax){vec3 c=vec3(0);
- for(int i=0;i<3;i++){vec3 base=firePos(i)+vec3(0,.12,0),l=base-o;float t=dot(l.xz,d.xz)/max(dot(d.xz,d.xz),1e-5);if(t<=0.)continue;
-  vec3 q=d*t-l;float fi=float(i),x=(q.x*d.z-q.z*d.x)/max(length(d.xz),1e-4),f=flick(fi+2.);
-  c+=vec3(1.6,.46,.08)*.16*exp(-length(q*vec3(1,.8,1))*1.7)*f*step(t-.9,tmax);
-  if(t>tmax+.35||q.y<-.1||q.y>1.9||abs(x)>.8)continue;
-  float acc=0.;for(int k=0;k<3;k++){float fk=float(k),H=(k==1?1.35:.85)*(.8+.3*f),h=q.y/H;if(h<0.||h>1.)continue;
-   float sx=x-(fk-1.)*.22*(1.-h)+(vn(vec2(q.y*3.6-uTime*2.9,fi*9.+fk*5.))-.5)*.42*h;
-   float w=.25*sqrt(h+.08)*(1.-h)*1.7;acc+=smoothstep(w,w*.15,abs(sx))*(1.-h*.55)*smoothstep(0.,.08,h)*(.7+.6*vn(vec2(sx*9.,q.y*7.-uTime*5.+fk)));}
-  c+=mix(vec3(1.5,.30,.02),vec3(2.4,1.45,.45),smoothstep(.55,1.5,acc))*min(acc,1.5)*.75;}
+ for(int i=0;i<3;i++){vec3 l=firePos(i)+vec3(0,.12,0)-o;float t=dot(l.xz,d.xz)/max(dot(d.xz,d.xz),1e-5);if(t<=0.)continue;
+  vec3 q=d*t-l;c+=vec3(1.6,.46,.08)*.14*exp(-length(q*vec3(1,.8,1))*1.7)*flick(float(i)+2.)*step(t-.9,tmax);}
  return c;}
 vec3 forest(vec3 o,vec3 d,out float t){
  float best=900.,kind=0.,id=0.;vec3 n=vec3(0,1,0);
@@ -811,16 +825,11 @@ vec3 forest(vec3 o,vec3 d,out float t){
    for(int i=0;i<7;i++){float r=length(p.xz-totemPos(i).xz);ao*=mix(.35,1.,smoothstep(.3,1.3,r));}
    ao*=mix(.4,1.,smoothstep(uPedR*.6,uPedR*1.9,length(p.xz-uC.xz)));}
   else if(kind==1.){alb=totemPaint(p,id,fp);ao=.55+.45*smoothstep(0.,1.2,p.y);}
-  else if(kind==2.){float i=floor(id/8.),ty=h21(vec2(i,mod(id,8.)+51.));alb=ty<.3?vec3(.40,.23,.05):ty<.55?vec3(.045,.030,.022):vec3(.22,.14,.085);
-   alb*=.75+.5*vn(p.xz*30.+p.y*11.);}
-  else if(kind==3.){vec3 pc=totemPos(int(id)),f=-normalize(vec3(pc.x,0,pc.z)),r=p-pc;float a=abs(dot(r,vec3(f.z,0,-f.x))),v=p.y-totemH(int(id));
-   alb=mix(vec3(.17,.095,.05),vec3(.30,.04,.025),step(.5,fract(a*3.1-v*1.2)));alb=mix(alb,vec3(.03,.19,.19),step(.14,v));
-   alb=mix(alb,vec3(.50,.47,.40),step(abs(v-.05),.035));alb*=.7+.5*vn(vec2(a*6.,v*22.));}
   else if(kind==4.)alb=vec3(.050,.028,.016)*(.5+vn(p.xz*23.+p.y*31.));
   else alb=vec3(.085,.085,.09)*(.6+.8*vn(p.xz*13.+p.y*9.));
   if(kind==4.)emit+=vec3(2.2,.35,.03)*smoothstep(.55,.82,vn(p.xz*17.+p.y*23.-uTime*.2))*(1.-smoothstep(.1,.6,length(p.xz-firePos(int(id)).xz)))*flick(id);
   c=alb*lightAt(p,n)*ao+emit;
-  if(kind==1.||kind==2.)c+=vec3(.05,.08,.15)*pow(clamp(1.+dot(d,n),0.,1.),3.)*.6;}
+  if(kind==1.)c+=vec3(.035,.060,.115)*pow(clamp(1.+dot(d,n),0.,1.),3.)*.6;}
  // Waldrand, von nah nach fern
  for(int k=0;k<3;k++){float th,R=k==0?17.:k==1?27.:41.,cv_=firs(o,d,R,k==0?2.3:k==1?2.6:3.1,k==0?2.8:k==1?4.5:7.,k==0?5.8:k==1?9.:14.,7.+float(k)*13.,th);
   if(th>0.&&th<t){vec3 q=o+d*th;vec3 tc=vec3(.0022,.0042,.0055)*(1.+float(k)*.9)+vec3(.010,.020,.035)*float(k)*.5;

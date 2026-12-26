@@ -35,7 +35,7 @@ open(P+'/quelltext.txt','w',encoding='utf-8').write(lic+'\n\n'+note+'\n\n===== i
 open(P+'/.nojekyll','w').close()
 for f in('reverb-worklet.js','manifest.webmanifest'):shutil.copy('src/'+f,P+'/'+f)
 for n in(32,180,192,512):shutil.copy(f'src/icon/icon-{n}.png',f'{P}/icon-{n}.png')
-for f in('birds','rain','stream','waves'):
+for f in('birds','rain','stream','waves','thunder','chat','fire'):
     q=f'site/snd/{f}.mp3'
     if os.path.exists(q):shutil.copy(q,f'{P}/snd/{f}.mp3')
 ver=hashlib.sha256(b''.join(open(P+'/'+f,'rb').read() for f in('index.html','reverb-worklet.js','manifest.webmanifest','icon-192.png','icon-512.png'))).hexdigest()[:10]

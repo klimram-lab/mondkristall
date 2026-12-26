@@ -387,7 +387,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),e=textureSize(uPrev,0)-1;vec3 c=texel
 const MASTER_LIB=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D uImg,uFb,uNoise; uniform vec2 uRes; uniform int uMode;
-uniform float uTime,uStrength,uShift,uKick,uDrift,uBeat,uPulse,uStep,uBrake,uTop; out vec4 o;
+uniform float uTime,uStrength,uShift,uKick,uDrift,uBeat,uPulse,uStep,uBrake,uTop,uBlend; out vec4 o;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=texelFetch(uNoise,ivec2(i)&255,0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 float mx(vec3 c){return max(c.r,max(c.g,c.b));}
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -418,6 +418,7 @@ void main(){
  else if(m==9){vec2 c=curl(p*1.9,uTime*.07)+.55*curl(p*4.3+7.,-uTime*.09);q=p-c*.0042*go*dt;keep=mix(.90,.988,uKick);}
  else if(m==10){q=p*(1.-.007*go*dt);keep=mix(.78,.955,uKick);}
  else if(m==12){q=p-vec2(.0010,.0004)*go*dt;}
+ else if(m>=13){keep=mix(.55,.90,uKick);}
  vec2 e=q/A+.5;vec3 f;
  // Kanäle laufen minimal auseinander, dadurch zerlegt sich die Spur in Farben
  float ca=(m==10?.0038:m==1||m==2?.0011:.0004)*go*dt;
@@ -435,22 +436,105 @@ void main(){
  o=vec4(min(f,vec3(1.6)),1);}`;
 const FS_MASTER=MASTER_LIB+`
 vec3 scr(vec3 a,vec3 b){return 1.-(1.-a)*(1.-clamp(b,0.,1.));}
+// Kaleidoskop B: Eschers Kreislimit. Hyperbolisches Parkett {p,q} in der Kreisscheibe (Poincaré-Modell);
+// außerhalb geht es mit derselben Logik weiter, gespiegelt am Grenzkreis (Inversion).
+vec3 circleLimit(vec2 p,vec3 a,float V,float K,float h){
+ float R=.46,P=V<.34?6.:V<.67?8.:4.,Q=V<.34?4.:V<.67?3.:5.;
+ vec2 z=rot(uTime*.025)*p/R;float rr=dot(z,z),out_=step(1.,rr);if(rr>1.)z/=rr;
+ vec2 b=.34*vec2(cos(uTime*.071),sin(uTime*.053));                       // langsames Gleiten in der Ebene
+ vec2 nu=z+b,de=vec2(1.+dot(b,z),b.x*z.y-b.y*z.x);z=vec2(dot(nu,de),nu.y*de.x-nu.x*de.y)/dot(de,de);
+ float cq=cos(3.14159265/Q),sp=sin(3.14159265/P),n=sqrt(cq*cq-sp*sp),cx=cq/n,cr=sp/n,sec=3.14159265/P,flips=0.,depth=0.;
+ for(int i=0;i<28;i++){
+  float an=atan(z.y,z.x),k=floor((an+sec)/(2.*sec)),m=an-k*2.*sec;flips+=abs(k)*2.+step(m,0.);z=length(z)*vec2(cos(abs(m)),sin(abs(m)));
+  vec2 d=z-vec2(cx,0);float l=dot(d,d);if(l>=cr*cr)break;z=vec2(cx,0)+d*cr*cr/l;flips+=1.;depth+=1.;}
+ float zmax=cx-cr;vec2 t=rot(uTime*.05)*(z/zmax-vec2(.55,.22))*.34+vec2(.07*sin(uTime*.11),0.);
+ vec3 c=texture(uImg,t/asp()+.5).rgb,g=texture(uFb,t/asp()+.5).rgb;c=max(c,g*.75);
+ float par=mod(flips,2.),ed=min(length(z-vec2(cx,0))-cr,min(z.y,abs(z.x*sin(sec)-z.y*cos(sec))));
+ float line=smoothstep(.018,.002,ed)*smoothstep(1.02,.9,out_>.5?1./max(rr,1.):rr);
+ vec3 comp=sat(hue(c,3.14159),.8);                                      // Eschers Wechsel: jedes zweite Feld im Gegenton
+ c=mix(c,mix(c*.55,comp*.8,.5),par*(.45+.5*K));
+ c+=vec3(.80,.68,.46)*line*(.16+.22*h);
+ float edge=exp(-abs(length(p)-R)*260.);
+ return c*(1.-.28*out_)+vec3(.85,.72,.48)*edge*.45;}
+// Kaleidoskop C: Spiralgalerie nach Eschers Prinzip. Winkeltreue Abbildung über den Logarithmus:
+// jeder Ring ist das Spiegelbild des nächsten, das Ganze dreht sich spiralig in die Tiefe.
+vec3 droste(vec2 p,float V,float K,float h){
+ float r=max(length(p),1e-4),an=atan(p.y,p.x),k=log(2.6),arms=1.+floor(V*3.999);
+ float u=log(r)+an*arms*k/3.14159265-uTime*(.10+.18*K);
+ float m=mod(u,2.*k),ring=abs(m-k),v=an-log(r)*(.7+.9*V)+uTime*.03;
+ float sec=6.2831853/6.,w=abs(mod(v,sec)-sec*.5);
+ vec2 q=.11*exp(ring*1.25)*vec2(cos(w),sin(w));q=rot(uTime*.013)*q;
+ vec3 c=texture(uImg,q/asp()+.5).rgb,g=texture(uFb,q/asp()+.5).rgb;c=max(c,g*.7);
+ float seam=exp(-min(ring,k-ring)*34.);
+ c*=.62+.55*(ring/k);c+=vec3(.55,.70,.95)*seam*(.07+.16*h);
+ return c*smoothstep(.0,.05,r);}
+vec3 softlight(vec3 a,vec3 b){return mix(2.*a*b+a*a*(1.-2.*b),sqrt(max(a,0.))*(2.*b-1.)+2.*a*(1.-b),step(.5,b));}
+// „Sanft überblendet“: das Bild bleibt erkennbar, das Kaleidoskop liegt wie eine zweite Ebene darin
+vec3 layer(vec3 a,vec3 c){if(uBlend<.5)return c;
+ vec3 s=softlight(a,clamp(c*.9+.28,0.,1.));float l=mx(c);
+ return scr(mix(a,s,.75),c*smoothstep(.12,.85,l)*.42);}
 vec3 look(int m,vec2 uv,vec3 a){
  vec2 A=asp(),p=(uv-.5)*A;float r=length(p),h=hitAt(r*.6),K=uKick;vec3 f=texture(uFb,uv).rgb;float V=uShift;
  if(m==1)return scr(a,f*(.55+.55*K))+f*f*.18*h*K;
- if(m==2){vec3 g=texture(uFb,rot(3.14159)*p*.8/A+.5).rgb;return max(max(a,f*.95),hue(g,1.2)*.55*K);}
+ if(m==2){vec3 g=texture(uFb,rot(3.14159)*p*.8/A+.5).rgb;vec3 neon=max(max(a,f*.95),hue(g,1.2)*.55*K);
+  float s=smoothstep(.15,1.,uStrength),l=dot(neon,vec3(.3,.59,.11));
+  // Schmalband-Palette der Astrofotografie: Tiefen blaugrün, Mitten kupfern, Lichter elfenbein; dazu Lichthof und Korn
+  vec3 toned=mix(vec3(.004,.010,.022),vec3(.050,.135,.165),smoothstep(0.,.22,l));
+  toned=mix(toned,vec3(.56,.31,.17),smoothstep(.16,.55,l));toned=mix(toned,vec3(1.,.93,.80),smoothstep(.50,.98,l));
+  toned=mix(toned,sat(neon,.55),.30);
+  vec3 halo=textureLod(uImg,uv,4.).rgb;toned=scr(toned,vec3(.60,.22,.10)*smoothstep(.10,.60,mx(halo))*(.35+.35*h));
+  toned*=.90+.20*vn(gl_FragCoord.xy*.9+fract(uTime*7.)*61.);
+  return mix(neon,toned,s);}
  if(m==3){ // zwei gegenläufig gedrehte Echos löschen sich mit dem Bild gegenseitig aus
   float w=.02+.22*V+.02*h;vec3 g=texture(uFb,rot(w)*p*(1.-.10*V)/A+.5).rgb,j=texture(uFb,rot(-w)*p*(1.+.07*V)/A+.5).rgb;
   vec3 d=abs(abs(a-g)-j*.9);d=mix(d,abs(d-f*.5),.6*K);return sat(d,1.+.9*K)*(1.+.45*K);}
  if(m==4){ // Interferenzfarben dünner Schichten: Schichtdicke folgt der weichgezeichneten Helligkeit
   float th=mx(textureLod(uImg,uv,4.).rgb)*1.6+mx(f)*.7+vn(p*2.2+curl(p*1.3,uTime*.04)*.5+uTime*.03)*(.7+1.6*V)+uTime*.03+h*.18*K;
-  vec3 ir=.5+.5*cos(6.2831853*th*vec3(1.,1.24,1.52)+vec3(0.,.4,.9));float l=mx(a);
-  vec3 c=a*mix(vec3(1),ir*1.9,.55+.4*K);return scr(c,ir*ir*(.05+.26*K)*smoothstep(.02,.5,l+mx(f)*.8)+f*ir*.35*K);}
+  // Dünnschichtfarben wie auf Wasser: höhere Ordnungen bleichen aus, dadurch Perlmutt statt Neon
+  vec3 ir=.5+.5*cos(6.2831853*th*vec3(1.,1.21,1.47)+vec3(0.,.4,.9));
+  float wash=.5+.5*sin(th*2.1);ir=mix(ir,vec3(dot(ir,vec3(.3,.59,.11))),.48+.30*wash);
+  ir=mix(ir,ir*vec3(1.06,.96,.86)+vec3(.03,.02,.04),.6);float l=mx(a);
+  vec3 c=a*mix(vec3(1),ir*1.55,.60+.30*K);c=scr(c,ir*ir*(.02+.10*K)*smoothstep(.06,.6,l+mx(f)*.5)+sat(f,.25)*ir*.09*K);
+  c=mix(c,sat(c,.55),.45+.4*smoothstep(.5,.05,l));return c/(1.+.12*c*c)*1.08;}
  if(m==5){vec3 c=a*mix(.55,.12,K);return scr(c,f*(1.05+.4*K));}
  if(m==6){ // Spiegelkeile; die Kante atmet mit dem Takt
   float n=floor(4.+6.*V)*2.,sg=6.2831853/n,an=atan(p.y,p.x)+uTime*.035*(.4+V);an=abs(mod(an,sg)-sg*.5);
   float rr=abs(r*(1.-.10*h*K)-.0);rr=.62-abs(.62-rr);vec2 q=vec2(cos(an),sin(an))*rr;q=rot(uTime*.021)*q;
-  vec3 c=texture(uImg,q/A+.5).rgb,g=texture(uFb,q/A+.5).rgb;return scr(c,hue(g,.8+r*2.)*(.25+.55*K));}
+  vec3 c=texture(uImg,q/A+.5).rgb,g=texture(uFb,q/A+.5).rgb;return layer(a,scr(c,hue(g,.8+r*2.)*(.25+.55*K)));}
+ if(m==13)return layer(a,circleLimit(p,a,V,K,h));
+ if(m==14)return layer(a,droste(p,V,K,h));
+ if(m==15){ // Chrom: die Helligkeit wird zum Relief, darauf spiegelt sich ein Fotostudio
+  vec2 px=1./uRes;float L0=1.3+2.2*(1.-K);
+  #define HGT(o) (mx(textureLod(uImg,uv+(o)*px,L0).rgb)+.7*mx(textureLod(uImg,uv+(o)*px,L0+2.).rgb))
+  float st=pow(2.,L0);vec2 gr=vec2(HGT(vec2(st,0))-HGT(vec2(-st,0)),HGT(vec2(0,st))-HGT(vec2(0,-st)));
+  vec3 n=normalize(vec3(-gr*(2.6+2.*K)-p*.45,1.)),rd=reflect(vec3(0,0,-1),n);
+  rd.xy=rot(uTime*.07+V*6.2831853)*rd.xy;float y=rd.y+.12*sin(rd.x*4.+uTime*.2);
+  vec3 env=mix(vec3(.030,.028,.034),vec3(.30,.24,.20),smoothstep(-.9,-.08,y));       // Boden
+  env=mix(env,vec3(.96,.97,1.),smoothstep(-.06,.03,y));env=mix(env,vec3(.20,.27,.40),smoothstep(.06,.34,y));
+  env=mix(env,vec3(.62,.72,.88),smoothstep(.40,.90,y));env+=vec3(1.)*pow(max(dot(rd,normalize(vec3(-.5,.6,.6))),0.),40.)*.8;
+  vec3 tone=mix(vec3(.93,.96,1.),vec3(1.,.80,.46),smoothstep(.55,.95,V));            // Silber bis Gold
+  float ht=mx(a),body=smoothstep(.015,.20,ht+mx(f)*.4);
+  vec3 c=env*tone*(.08+.74*body)+a*.30+vec3(1.)*smoothstep(.7,1.,ht)*.12;return c/(1.+.30*c*c)*1.12;}
+ if(m==16){ // Wellengang: Ringwellen aus wandernden Quellen überlagern sich und brechen das Bild wie Wasser
+  vec2 gr=vec2(0);float hh=0.;
+  for(int i=0;i<4;i++){float fi=float(i);vec2 s=vec2(.55*sin(uTime*.09*(1.+fi*.31)+fi*2.4),.34*cos(uTime*.07*(1.+fi*.23)+fi*1.7));
+   if(i==3)s=vec2(0);vec2 d=p-s;float l=length(d)+1e-4,fr=18.+26.*V+fi*5.,ph=l*fr-uTime*(1.6+.3*fi)-(i==3?uBeat*6.2831853:0.);
+   float amp=(i==3?.35+1.2*h:1.)/(1.+l*3.2);hh+=amp*sin(ph);gr+=d/l*amp*cos(ph)*fr;}
+  vec2 off=gr*(.0005+.0015*K);
+  vec3 c=vec3(texture(uImg,uv+off*1.06/A).r,texture(uImg,uv+off/A).g,texture(uImg,uv+off*.94/A).b);
+  float crest=pow(max(0.,.5+.5*hh*.55),5.),slope=clamp(dot(gr,vec2(.5,.8))*.006,-1.,1.);
+  c*=1.+slope*(.45+.30*K);c=scr(c,vec3(.62,.80,.92)*crest*(.12+.30*mx(textureLod(uImg,uv,3.).rgb)));
+  return scr(c,texture(uFb,uv+off/A).rgb*.25*K);}
+ if(m==17){ // Kupferstich: helle Linien auf Nachtpapier, die Strichstärke folgt dem Licht
+  float l=dot(textureLod(uImg,uv,.7).rgb,vec3(.3,.59,.11)),soft=dot(textureLod(uImg,uv,3.5).rgb,vec3(.3,.59,.11));
+  float dens=uRes.y/(3.2+5.*(1.-V));
+  float wave=p.y+.022*sin(p.x*9.+uTime*.12+soft*7.)+soft*.085+.010*sin(r*31.-uTime*.3);  // Guilloche wie auf Banknoten
+  float tone=pow(clamp(l*1.35,0.,1.),1.15),aa=fwidth(wave*dens)*.8;
+  float ln=smoothstep(tone+aa,tone-aa,abs(fract(wave*dens)-.5)*2.);
+  float cross_=smoothstep(.55,.95,tone)*smoothstep(.5+aa,.5-aa,abs(fract((p.x*.8+p.y*.6+soft*.06)*dens)-.5)*2.);
+  vec3 ink=mix(vec3(.93,.86,.70),sat(a/max(mx(a),.05),.8),.25+.55*K);
+  vec3 c=mix(vec3(.022,.020,.030),ink*(.55+.55*tone),max(ln,cross_*.7));
+  return scr(c,f*.18*h);}
  if(m==7){vec3 g=f*(.55+.5*K);vec3 c=min(a/max(1.-g*.78,.12),1.4);return scr(min(c,1.),g*g*.55);}
  if(m==8){ // farbig nachbelichten gegen das gezoomte Echo, dazu ein nachglühender Kern
   float w=V*.07*(.45+.55*h);vec3 b=texture(uImg,rot(w)*p*(1.-V*.12*(.45+.55*h))/A+.5).rgb;
