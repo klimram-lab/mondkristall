@@ -38,7 +38,7 @@ function say(){const r=count(solid.P,P.open),g=task(),$n=id=>$(id);let line;
  $n('pickName').textContent=solid.name;$n('pickCount').textContent=line;
  $n('pickTask').textContent=(g!==g2&&g!==undefined?'Geschafft! ':'')+(g2===undefined?'Alle Größen dieses Körpers gefunden. Nimm einen anderen.':'Aufgabe: Baue '+(g2===Infinity?'eine Welt ohne Ende':'genau '+g2+' Räume'))+(done.length?' · gefunden: '+done.map(x=>x===Infinity?'∞':x).join(', '):'')}
 P.reset=()=>{P.open=new Set();P.found=new Set();P.goals=sizes(solid.P,solid.f);P.r0=Math.min(...solid.P.map(p=>p.d));say();dirty=true};
-P.start=()=>{leaveViews();showPanel('');outside=null;if(solid.f.length>256){S.fam='platonisch';S.idx=1;famUI();buildSolid()}P.on=true;document.body.classList.add('pick');$('pick').hidden=false;P.reset()};
+P.start=()=>{if(Chain.on)Chain.stop();leaveViews();showPanel('');outside=null;if(solid.f.length>256){S.fam='platonisch';S.idx=1;famUI();buildSolid()}P.on=true;document.body.classList.add('pick');$('pick').hidden=false;P.reset()};
 P.stop=()=>{P.on=false;document.body.classList.remove('pick');$('pick').hidden=true;dirty=true};
 P.fwd=()=>[Math.sin(P.yaw)*Math.cos(P.pit),Math.sin(P.pit),Math.cos(P.yaw)*Math.cos(P.pit)];
 P.eye=()=>V3.mul(P.fwd(),-.82*P.r0); // im Körpermaß, nahe an der Wand im Rücken

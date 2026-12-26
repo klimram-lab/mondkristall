@@ -2,7 +2,7 @@ import os
 os.makedirs('site',exist_ok=True)
 # Fügt die Bereiche zu einer einzigen HTML-Datei zusammen
 r=lambda p:open(p,encoding='utf-8').read()
-js='const DATA='+r('src/data.json')+';\n'+''.join(r('src/'+f) for f in ('geo.js','world.js','shader.js','extras.js','audio.js','app.js','flight.js','moon.js','pick.js','ui.js'))
+js='const DATA='+r('src/data.json')+';\n'+''.join(r('src/'+f) for f in ('geo.js','world.js','shader.js','extras.js','audio.js','app.js','flight.js','moon.js','pick.js','chain.js','ui.js'))
 lic=r('LICENSE').strip()
 page=r('src/ui.html').replace('/*LICENSE*/','\n'.join('<p>'+p+'</p>' for p in lic.split('\n\n'))).replace('/*SCRIPT*/',js)
 open('site/index.html','w',encoding='utf-8').write(page)
