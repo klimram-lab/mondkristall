@@ -50,10 +50,10 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible
 #toast.on{opacity:1}
 #err{position:fixed;inset:20% 16px auto;background:var(--pane);padding:16px;border-radius:12px}
 body:not(.calm) #hud{opacity:0}
-/* Ruhe: nur das Bild, keine Worte. Ein Tippen rechts oben holt alles zurück. */
+/* Ruhe: nur das Bild, keine Worte. Unten tippen holt die Reiter, rechts oben „Aufwachen“. */
 header,nav,#corner{transition:opacity .5s,visibility 0s}
-.calm header,.calm nav,.calm #corner{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
-@media(prefers-reduced-motion:reduce){header,nav,#corner,.calm header,.calm nav,.calm #corner{transition:none}}
+.calm header,.calm nav,.calmc #corner{opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+@media(prefers-reduced-motion:reduce){header,nav,#corner,.calm header,.calm nav,.calmc #corner{transition:none}}
 [hidden]{display:none!important}
 #fade{position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 #ring i{position:fixed;left:50%;top:50%;width:34vmin;height:34vmin;margin:-17vmin;border:1px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none;box-shadow:0 0 8px #000}
@@ -62,12 +62,11 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 .diving #ring{display:none}
 /* Menü offen: Das Bild macht Platz, der Kristall bleibt ganz sichtbar */
 .menu #cv,.menu #fade{height:calc(54vh - 58px)}
-/* Ab Tablet-Breite steht alles in einer Spalte rechts, die Hand verdeckt das Bild nicht */
+/* Ab Tablet-Breite stehen Reiter (unten) und Menü (darüber) rechts, die Hand verdeckt das Bild nicht */
 @media(min-width:600px){
  #corner{flex-direction:row}
- nav{left:auto;right:8px;bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 42px);width:360px}
- .panel{left:auto;right:8px;width:360px;margin:0;bottom:max(8px,env(safe-area-inset-bottom));top:calc(max(8px,env(safe-area-inset-top)) + 96px);max-height:none}
- nav button[aria-expanded=true]::before{top:auto;bottom:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--acc)}
+ nav{left:auto;right:8px;width:360px}
+ .panel{left:auto;right:8px;width:360px;margin:0;top:calc(max(8px,env(safe-area-inset-top)) + 50px);max-height:none}
  header{right:390px}
  .menu #cv,.menu #fade{width:calc(100% - 376px);height:100%}.menu #ring div,.menu #hud{right:384px}}
 #brief{align-self:center;font-size:12px;text-align:center;flex:1}
@@ -75,7 +74,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #allRows button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:6px 4px;font-size:13px}#allRows button[aria-pressed=true]{background:var(--acc);color:#20130a}#allRows button[aria-pressed=true] small{color:#20130a}
 #chain b{font-size:15px}#chainEdit[hidden]{display:none}#chainPick{max-width:200px}
 #pick,#chain{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
-#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
+#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
 #pick[hidden],#chain[hidden]{display:none}#pick b{font-size:20px}#pick small{opacity:.7}#pick div,#chain div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto}
 .pick header,.pick nav,.pick #corner,.pick #toast,.pick #hud{display:none}.pick.menu #pick,.pick.menu #chain{display:none}
 </style></head><body>
@@ -86,7 +85,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <b id="pickCount"></b>
  <div id="pickList"></div>
  <small><span id="pickName"></span> · <span id="pickHelp"></span></small>
- <div><button id="pickRound" hidden>Rundflug</button><button id="pickFly">Fliegen</button></div>
+ <div><button id="pickRound" hidden>Rundflug</button><button id="pickHalt" hidden>Halt</button><button id="pickFly">Fliegen</button></div>
  <div><button id="pickCube">Würfel</button><button id="pickTri">3er-Prisma</button><button id="pickHex">6er-Prisma</button><button id="pickPrev" aria-label="voriger Körper">‹</button><button id="pickNext" aria-label="nächster Körper">›</button><button id="pickShuffle" hidden>Shuffle</button><button id="pickBuild" hidden>Umbauen</button><button id="pickClose">Alle zu</button><button id="pickEnd">Fertig</button></div>
 </div>
 <div id="chain" class="bar" hidden>

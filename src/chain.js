@@ -151,7 +151,7 @@ void main(){
   col+=thr*led*uBright*(smoothstep(w*1.5,w*.5,e)*part+.10*exp(-e/(uB*4.)));
   if(door){body=int(h.x);p=q+v*1e-4;continue;} // Tor: nichts spiegelt, dahinter der nächste Kristall
   // im Rätsel: blinde Wand, matt
-  if(uPick>0&&h.w<.5){col+=thr*(vec3(.10,.085,.11)+.075*pl.xyz+.03*TINT[body])*(.45+.75*abs(dot(v,pl.xyz)));break;}
+  if(uPick>0&&h.w<.5){col+=thr*(vec3(.10,.085,.11)+.075*pl.xyz+.03*TINT[body]+(h.w>.1?vec3(.20,.03,.0):vec3(0)))*(.45+.75*abs(dot(v,pl.xyz)));break;}
   col+=thr*TINT[body]*.012;
   thr*=.87*vec3(.93,.97,.98);if(max(thr.r,max(thr.g,thr.b))<.02)break;
   v=reflect(v,pl.xyz);p=q;}

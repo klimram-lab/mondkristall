@@ -115,7 +115,8 @@ function frameState(dt){
 
 // ── 6c: Tippen ─────────────────────────────────────────────────────
 function tap(x,y){
- if(!openPanel()&&atCorner(x,y)){showControls();return}
+ if(!openPanel()&&atCorner(x,y)){showCorner();return}
+ if(!openPanel()&&atBottom(x,y)){showControls();return}
  if(outside){if(!anim)comeBack();return}
  if(Pick.on){Pick.tap(x,y);return}
  if(Chain.on){Chain.tap(x,y);return}

@@ -1,7 +1,7 @@
 // ── „Spiegel öffnen“: ein geschlossener Raum. Jede angetippte Fläche wird zum Spiegel oder wieder blind.
 // Die Welt ist dann genau das, was die Spiegelungen an den offenen Flächen erzeugen (Spiegelungsgruppe).
 const Pick=(()=>{
-const P={on:false,open:new Set(),yaw:.6,pit:-.25,found:new Set(),goals:[],flight:null,compound:false};
+const P={on:false,open:new Set(),yaw:.6,pit:-.25,found:new Set(),goals:[],flight:null,compound:false,seen:new Set()};
 // bodies: Liste von Körpern {faces:[{n,d,c,door,plane}]}; planes: alle verschiedenen Spiegelebenen
 let bodies=[],planes=[],c0=[0,0,0],title='';
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -53,14 +53,21 @@ const keep=()=>{try{localStorage.setItem(STORE+'-raeume',JSON.stringify(store))}
 function collect(){bodies=[];planes=[];
  const list=P.compound?Chain.list:[{name:solid.name,c:[0,0,0],faces:solid.P.map(p=>({n:p.n,d:p.d,c:p.c,door:-1}))}];
  const all=P.compound?list.flatMap(B=>B.v):solid.v;
- for(const B of list)bodies.push({faces:B.faces.map(f=>{let k=planes.findIndex(q=>dot(q.n,f.n)>.99999&&Math.abs(q.d-f.d)<1e-4);
+ for(const B of list)bodies.push({faces:B.faces.map(f=>{// im Verbund zählt jede Wand für sich
+   let k=P.compound?-1:planes.findIndex(q=>dot(q.n,f.n)>.99999&&Math.abs(q.d-f.d)<1e-4);
    if(k<0&&f.door<0){k=planes.length;planes.push({n:f.n,d:f.d,c:f.c,cut:all.some(v=>dot(f.n,v)>f.d+1e-3)})}
    return{n:f.n,d:f.d,c:f.c,ids:f.ids,door:f.door,plane:f.door<0?k:-1,src:f}})});
  c0=list[0].c;title=list.map(B=>B.name).join(' + ');P.r0=Math.min(...bodies[0].faces.map(f=>f.d-dot(f.n,c0)))}
 // Ein Spiegel, der mitten durch den Verbund schneidet, lässt die Spiegelbilder überlappen
 const rooms=set=>[...set].some(k=>planes[k].cut)?{cut:true}:count(planes,set);
-function marks(){if(P.compound)Chain.marks(bodies.map(B=>B.faces.map(f=>f.plane>=0&&P.open.has(f.plane)?1:0)))}
-function say(){const r=rooms(P.open),k=keyOf(r);let line;
+// .3 = schon gefunden, wieder zu
+function marks(){if(P.compound)Chain.marks(bodies.map(B=>B.faces.map(f=>f.plane<0?0:P.open.has(f.plane)?1:P.seen.has(f.plane)?.3:0)))}
+function sayWalls(){const n=planes.length,k=P.seen.size;
+ $('pickName').textContent=title;$('pickCount').textContent=k===n?'Alle '+n+' Flächen gefunden!':'Flächen gefunden: '+k+' von '+n;
+ $('pickList').hidden=true;$('pickRound').hidden=true;$('pickFly').hidden=false;$('pickFly').textContent=P.flight?'Zurück zum Start':'Fliegen';
+ $('pickHalt').hidden=!P.flight;$('pickHalt').textContent=P.flight&&!P.flight.speed?'Weiter':'Halt';
+ $('pickHelp').textContent='Fläche antippen: Spiegel auf oder zu · Ziehen: '+(P.flight&&P.flight.speed?'lenken':'umsehen')}
+function say(){if(P.compound)return sayWalls();$('pickList').hidden=false;$('pickHalt').hidden=true;$('pickFly').textContent='Fliegen';const r=rooms(P.open),k=keyOf(r);let line;
  if(r.cut)line='Dieser Spiegel schneidet durch den Verbund: die Bilder überlappen';
  else if(r.bad)line='Zersplittert: zwei Spiegel stehen im Winkel '+r.bad.toFixed(1).replace('.',',')+'°, der geht nicht auf';
  else line=r===1?'Alles zu: 1 Raum':k[0]==='e'?['Ein Gang ohne Ende','Eine Ebene ohne Ende','Räume ohne Ende in alle Richtungen'][r.dim-1]:'Räume: '+r;
@@ -69,7 +76,7 @@ function say(){const r=rooms(P.open),k=keyOf(r);let line;
  $('pickList').replaceChildren(...P.goals.map(g=>{const e=document.createElement('span');e.textContent=label(g);e.className=(P.found.has(g)?'got':'')+(g===k?' now':'');return e}));
  $('pickRound').hidden=!P.flight&&!(typeof r==='number'&&r>1);$('pickRound').textContent=P.flight?'Landen':'Rundflug';
  $('pickFly').hidden=!!P.flight;$('pickHelp').textContent=P.flight?(P.flight.round?'Ziehen: umsehen':'Ziehen: lenken')+' · Tippen: schneller oder langsamer':'Fläche antippen: Spiegel auf oder zu · Ziehen: umsehen'}
-P.reset=()=>{P.open=new Set();P.flight=null;collect();P.goals=sizes(planes.filter(q=>!q.cut));P.found=new Set((store[title]||[]).filter(k=>P.goals.includes(k)));marks();
+P.reset=()=>{P.open=new Set();P.seen=new Set();P.flight=null;collect();P.goals=P.compound?[]:sizes(planes.filter(q=>!q.cut));P.found=new Set((store[title]||[]).filter(k=>P.goals.includes(k)));marks();
  for(const id of['pickCube','pickTri','pickHex','pickPrev','pickNext'])$(id).hidden=P.compound;for(const id of['pickShuffle','pickBuild'])$(id).hidden=!P.compound;say();dirty=true};
 P.start=compound=>{if(Chain.on&&!compound)Chain.stop();leaveViews();showPanel('');outside=null;P.compound=!!compound;
  if(!compound&&solid.f.length>256){S.fam='platonisch';S.idx=1;famUI();buildSolid()}
@@ -82,7 +89,8 @@ P.eye=()=>V3.add(c0,V3.mul(P.fwd(),-.82*P.r0)); // im Körpermaß, nahe an der W
 // ── Fliegen: an offenen Spiegeln klappt Blick und Kurs um, an blinden Wänden gleitet man entlang ──
 const mirror=(v,n)=>V3.sub(v,V3.mul(n,2*dot(v,n))),turn=(a,b,w)=>V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w)));
 function rot(G,a,b,w){const x=turn(G[a],G[b],w),y=turn(G[b],V3.mul(G[a],-1),w);G[a]=x;G[b]=y}
-P.fly=()=>{const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));P.flight={b:0,p:c0.slice(),f,r,u:V3.cross(r,f),speed:.7};say();dirty=true};
+P.halt=()=>{const F=P.flight;if(F){F.speed=F.speed?0:.7;say();dirty=true}};
+P.fly=()=>{if(P.compound&&P.flight)return P.land();const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));P.flight={b:0,p:c0.slice(),f,r,u:V3.cross(r,f),speed:.7};say();dirty=true};
 P.land=()=>{P.flight=null;say();dirty=true};
 // Rundflug: ein Kreis um die Stelle, an der sich zwei Spiegel schneiden (bei einem Spiegel: um einen Punkt darauf),
 // in die eine Zelle zurückgefaltet. Der Halbmesser wird so klein, dass er überall im Körper bleibt.
@@ -120,12 +128,12 @@ P.step=dt=>{const F=P.flight;if(!F)return;dt=Math.min(.1,dt||0);
 P.cam=()=>{const F=P.flight;return F?{pos:V3.add(center,V3.mul(F.p,rad)),r:F.r,u:F.u,f:F.f}:basis(V3.add(center,V3.mul(P.eye(),rad)),P.fwd(),[0,1,0])};
 P.drag=(dx,dy)=>{const F=P.flight;if(F&&F.round){F.look+=dx*.005;F.tilt=Math.max(-1.3,Math.min(1.3,F.tilt-dy*.005))}
  else if(F){rot(F,'f','r',-dx*.004);rot(F,'f','u',dy*.004)}else{P.yaw+=dx*.005;P.pit=Math.max(-1.45,Math.min(1.45,P.pit+dy*.005))}dirty=true};
-P.tap=(x,y)=>{if(P.flight){P.flight.speed=P.flight.speed>1.3?.35:P.flight.speed*1.45;return}
- const b=cv.getBoundingClientRect(),c=P.cam(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
+P.tap=(x,y)=>{if(P.flight&&!P.compound){P.flight.speed=P.flight.speed>1.3?.35:P.flight.speed*1.45;return}
+ const b=cv.getBoundingClientRect(),F=P.flight,c=P.cam(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1])))),o=P.eye();let best=1e9,f=-1;
- let body=0,face=null,p=o;for(let i=0;i<6;i++){let t=1e9;face=null;for(const f of bodies[body].faces){const den=dot(f.n,d);if(den>1e-9){const x=(f.d-dot(f.n,p))/den;if(x<t){t=x;face=f}}}
+ let body=F?F.b:0,face=null,p=F?F.p:o;for(let i=0;i<6;i++){let t=1e9;face=null;for(const f of bodies[body].faces){const den=dot(f.n,d);if(den>1e-9){const x=(f.d-dot(f.n,p))/den;if(x<t){t=x;face=f}}}
   if(!face||face.door<0)break;p=V3.add(p,V3.mul(d,t));body=face.door}
- if(!face||face.plane<0)return;const k=face.plane;P.open.has(k)?P.open.delete(k):P.open.add(k);marks();say();dirty=true};
+ if(!face||face.plane<0)return;const k=face.plane;P.open.has(k)?P.open.delete(k):P.open.add(k);P.seen.add(k);marks();say();dirty=true};
 // die beiden Kugeln zum Zählen, im ersten Körper
 P.balls=()=>({a:V3.add(c0,[.30*P.r0,-.34*P.r0,.22*P.r0]),r:.09*P.r0});
 P.uniforms=p=>{gl.uniform1i(p.u('uPick'),P.on&&!P.compound?1:0);if(!P.on||P.compound)return;const bits=new Uint32Array(8);for(const f of P.open)if(f<256)bits[f>>5]|=1<<(f&31);

@@ -168,7 +168,7 @@ $('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};
 for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEventListener('dblclick',()=>{const id=el.id;if(id==='idx')return;
  const v=id.startsWith('v_')?FACTORY.vol[id.slice(2)]:id==='hall'?FACTORY.hall:FACTORY.S[id];if(v==null)return;
  el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
-$('pickRound').onclick=()=>Pick.flight?Pick.land():Pick.round();$('pickFly').onclick=()=>Pick.fly();$('pickGo').onclick=()=>Pick.start();$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
+$('pickRound').onclick=()=>Pick.flight?Pick.land():Pick.round();$('pickFly').onclick=()=>Pick.fly();$('pickHalt').onclick=()=>Pick.halt();$('pickGo').onclick=()=>Pick.start();$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
 const pickBody=(fam,idx)=>{S.fam=fam;S.idx=idx;famUI();switchBody()};
 const pickStep=d=>{const f=FAM[S.fam];f.mn?pickBody('platonisch',1):pickBody(S.fam,(S.idx+d+f.count)%f.count)};
 $('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
@@ -205,14 +205,18 @@ let idleT=0;const active=()=>{document.body.classList.remove('idle');clearTimeou
 // Zurück kommen sie nur durch Tippen in die obersten oder untersten rund 2 cm (oder mit der Tabulatortaste).
 const about=$('about');let calmT=0;const hinted={flight:false};
 const EDGE=touchDevice?120:80,atCorner=(x,y)=>x>innerWidth-Math.max(EDGE*2,innerWidth*.25)&&y<Math.max(EDGE,innerHeight*.22);
-function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)return;document.body.classList.add('calm');
- try{if(!localStorage.getItem(STORE+'-rand')){localStorage.setItem(STORE+'-rand','1');toast('Menü: rechts oben tippen oder mit zwei Fingern')}}catch(e){}}
+const atBottom=(x,y)=>y>innerHeight-Math.max(EDGE,innerHeight*.16);
+let cornerT=0;
+function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)return;document.body.classList.add('calm','calmc');
+ try{if(!localStorage.getItem(STORE+'-unten')){localStorage.setItem(STORE+'-unten','1');toast('Menü: unten tippen oder mit zwei Fingern')}}catch(e){}}
 // Dasselbe Tippen, das die Knöpfe zurückholt, darf keinen davon auslösen.
 let shownAt=-1e9;
 document.addEventListener('click',e=>{if(e.detail&&performance.now()-shownAt<450&&e.target.closest('nav,#corner')){e.preventDefault();e.stopPropagation()}},true);
+// Reiter (unten) und die Knöpfe rechts oben kommen getrennt
 function showControls(){if(document.body.classList.contains('calm'))shownAt=performance.now();document.body.classList.remove('calm');clearTimeout(calmT);calmT=setTimeout(calm,4000)}
-addEventListener('keydown',e=>{if(e.key==='Tab')showControls()},true);
-for(const e of[document.querySelector('nav'),$('fs'),$('wakeUp')])for(const k of['pointerdown','focusin'])e.addEventListener(k,()=>showControls());
+function showCorner(){const c=document.body.classList;if(c.contains('calmc'))shownAt=performance.now();c.remove('calmc');clearTimeout(cornerT);cornerT=setTimeout(()=>{if(!openPanel())c.add('calmc')},4000)}
+addEventListener('keydown',e=>{if(e.key==='Tab'){showControls();showCorner()}},true);
+for(const k of['pointerdown','focusin']){document.querySelector('nav').addEventListener(k,()=>showControls());for(const e of[$('fs'),$('wakeUp')])e.addEventListener(k,()=>showCorner())}
 // Am iPad und iPhone bringt Vollbild nichts: Die Statusleiste bleibt dort immer stehen
 if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)$('fs').hidden=true;
 // Vollbild (nicht jeder Browser und nicht jede Einbettung erlaubt es)
