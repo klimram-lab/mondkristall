@@ -98,7 +98,7 @@ function buildSolid(){
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tri),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,16,12);meshCount=tri.length/4;
- leaveViews();place();updateInfo();dirty=true}
+ leaveViews();place();updateInfo();if(Pick.on)Pick.reset();dirty=true}
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
 const pedType=()=>S.ped<0||S.ped>8?[1,4,3,2,5][S.scene]:S.ped;
@@ -120,7 +120,8 @@ function orbitCamera(){
  const fw=[Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)];
  return basis(pos,fw,[0,1,0])}
 function basis(pos,fw,up){const r=V3.norm(V3.cross(fw,up)),u=V3.cross(r,fw);return{pos,r,u,f:fw}}
-function tans(){const a=cv.width/cv.height,t=Math.tan(26*Math.PI/180);return a<1?[t*1.25*a,t*1.25]:[t*a,t]}
+function tans(){const a=cv.width/cv.height,t=Math.tan((Pick.on?36:26)*Math.PI/180); // im Spiegelrätsel weiter Blick
+ return a<1?[t*1.25*a,t*1.25]:[t*a,t]}
 
 // ── 4d: Tippen: Strahl gegen Körper ─────────────────
 function hit(o,d){let t0=-1e9,t1=1e9,f=-1;for(let i=0;i<solid.P.length;i++){const p=solid.P[i],den=V3.dot(p.n,d),num=p.d-V3.dot(p.n,o);
@@ -220,7 +221,7 @@ function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEd
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
  gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
- gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
+ gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);Pick.uniforms(p);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
 // danach werden Bild und Puffer je Effekt miteinander verrechnet. Der Puffer hat eine feste Größe,
@@ -270,7 +271,7 @@ function eyeOutside(c){const F=flight;if(!F)return c.pos;const w=V3.mul(V3.add(m
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
  if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
-  common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),S.see/100*.85); /* nur von innen */gl.uniform3fv(PD.u('uEye'),eyeOutside(c));gl.uniform1f(PD.u('uPedR'),0);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
+  common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),Pick.on?0:S.see/100*.85); /* nur von innen */gl.uniform3fv(PD.u('uEye'),eyeOutside(c));gl.uniform1f(PD.u('uPedR'),0);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   if(t)blendTrail(t);return}
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.depthFunc(gl.ALWAYS);

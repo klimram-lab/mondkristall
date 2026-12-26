@@ -184,6 +184,8 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
  return mix(vec3(1.,.20,.06),vec3(1.,.80,.50),exp(-age/9.))*best*2.4;}
 // Durchsicht: Wo der Strahl zum ersten Mal auf eine Wand trifft, liegt dahinter die Welt. Er merkt sich die Stelle,
 // der Aufrufer rechnet die Welt dort und legt sie nur in die Schwärze zwischen den Linien.
+// „Spiegel öffnen“: nur die angetippten Flächen spiegeln; zwei Kugeln im Raum zum Zählen
+uniform int uPick; uniform highp uint uOpenBits[8]; uniform vec3 uBallA; uniform float uBallR;
 uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
@@ -201,6 +203,10 @@ vec3 traceInner(vec3 p,vec3 v,float len){
    if(d1>1e-7){float t2=max((M1.w-dot(M1.xyz,p))/d1,0.);if(t2<=t+1e-5){t=t2;f=uEnd.y;pl=M1;mir=true;}}
    q=p+v*t;}
   if(uMoon>0){float aw=awake(len);if(aw>0.&&uThread.y>uThread.x&&max(thr.r,max(thr.g,thr.b))>uCut*4.)col+=thr*aw*thread(p,v,t,len);if(b>0||uEcho==0.)moonHit(Q,es*Q,p,v,t,len,uEcho==0.,col,thr);}
+  if(uPick>0){float best=t;vec3 nb,cb;bool hb=false;
+   for(int k=0;k<2;k++){vec3 c=uBallA+(k==1?vec3(1.9,1.3,.2)*uBallR:vec3(0)),o=p-c;float r=k==0?uBallR:uBallR*.55,pv2=dot(o,v),h=pv2*pv2-dot(o,o)+r*r;
+    if(h>0.){float s=-pv2-sqrt(h);if(s>0.&&s<best){best=s;hb=true;nb=(o+v*s)/r;cb=k==0?vec3(1.,.66,.20):vec3(.25,.65,1.);}}}
+   if(hb){col+=thr*cb*(.25+.75*max(dot(nb,normalize(vec3(.4,.8,.3))),0.));break;}}
   len+=t;
   int edge;float e=edgeDist(q,f,edge);e=mir?abs(e):max(e,0.); // der gekippte Spiegel ragt über die Fläche hinaus
   float fp=len*uPix/max(abs(dot(v,pl.xyz)),.25);
@@ -210,6 +216,8 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   float mk=uMark>0?tx(uFace,f*2+1).z:0.;
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
+  // blinde Wand: matt, jede Richtung etwas anders getönt, damit man die Form liest
+  if(uPick>0&&(uOpenBits[f>>5]&(1u<<uint(f&31)))==0u){col+=thr*(vec3(.10,.085,.11)+.075*pl.xyz)*(.45+.75*abs(dot(v,pl.xyz)))*(1.-cov*part);break;}
   if(uGrid>0){
    // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
    if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);

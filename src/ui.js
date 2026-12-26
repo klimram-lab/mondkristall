@@ -84,6 +84,7 @@ cv.addEventListener('pointerdown',e=>{if(outside)outside.held=true;if(e.pointerT
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];
  ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
  // Nach zwei Fingern schaut der übrig gebliebene nicht um, sonst kippt am Ende die Richtung
+ if(Pick.on){if(ptr.size===1&&!multi&&moved>8){Pick.drag(dx,dy)}dirty=true;return}
  if(ptr.size===1&&!multi&&moved>8){
   if(flight&&e.pointerType!=='mouse'&&!trace.length&&!coasting()&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<TOL.look)return;
   if(!flight&&(view>=0||anim))leaveViews();
@@ -98,7 +99,7 @@ const up=e=>{if(!ptr.has(e.pointerId))return;
  ptr.delete(e.pointerId)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // Maus: Rad = Tempo bzw. Zoom, Umschalt+Rad = Drall
-cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY||e.deltaX;
+cv.addEventListener('wheel',e=>{e.preventDefault();if(Pick.on)return;const d=e.deltaY||e.deltaX;
  const s=clamp(d,-120,120); // das Mausrad sanft, ein einzelner Ruck zählt nur begrenzt
  if(flight){e.shiftKey?throttle(0,s*.001):throttle(-s*.0009,0)}else{if(view>=0)leaveViews();zoom(Math.exp(d*.001))}},{passive:false});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -145,7 +146,7 @@ addEventListener('resize',placeRing);
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else goOut()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else if(Pick.on)Pick.stop();else goOut()}});
 // Tastatur im Flug: Leertaste hält an und fliegt weiter, Pfeile rauf und runter ändern das Tempo
 addEventListener('keydown',e=>{if(!flight||flight.done||flight.leaving!=null||e.target.closest('input,select,textarea,button,summary,dialog'))return;
  if(e.key===' '){if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
@@ -166,6 +167,11 @@ $('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};
 for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEventListener('dblclick',()=>{const id=el.id;if(id==='idx')return;
  const v=id.startsWith('v_')?FACTORY.vol[id.slice(2)]:id==='hall'?FACTORY.hall:FACTORY.S[id];if(v==null)return;
  el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
+$('pickGo').onclick=()=>Pick.start();$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
+const pickBody=(fam,idx)=>{S.fam=fam;S.idx=idx;famUI();switchBody()};
+const pickStep=d=>{const f=FAM[S.fam];f.mn?pickBody('platonisch',1):pickBody(S.fam,(S.idx+d+f.count)%f.count)};
+$('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
+$('pickCube').onclick=()=>pickBody('platonisch',1);$('pickTri').onclick=()=>pickBody('prisma',0);$('pickHex').onclick=()=>pickBody('prisma',3);
 $('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
