@@ -225,7 +225,7 @@ let before=null; // Zustand vor dem letzten Einfügen
 function presetUI(){const box=$('presets');box.textContent='';
  const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p);toast(name+' geladen')};w.appendChild(b);
   if(del){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label',name+' löschen');x.onclick=del;w.appendChild(x)}box.appendChild(w)};
- chip('Spiel 1',GAME1);chip('Spiel 2',GAME2);chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);chip('Werk 5',FACTORY5);chip('Werk 6',FACTORY6);
+ chip('Spiel 1',GAME1);chip('Spiel 2',GAME2);chip('Spiel 3',GAME3);chip('Werk 1',FACTORY);chip('Werk 2',FACTORY2);chip('Werk 3',FACTORY3);chip('Werk 4',FACTORY4);chip('Werk 5',FACTORY5);chip('Werk 6',FACTORY6);
  if(before)chip('↶ Vorheriges',before);
  presets.forEach(p=>chip('Preset '+p.nr,p.data,()=>askDelete(p)))}
 // Löschen erst nach Rückfrage, das ✕ sitzt dicht neben dem Namen
