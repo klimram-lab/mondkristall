@@ -34,3 +34,8 @@ Nicht unter MIT:
 - `snd/rain.mp3`: „rain ambience“ von alex36917, CC BY 4.0, bearbeitet (https://freesound.org/people/alex36917/sounds/524605/)
 - `snd/birds.mp3`: kvgarlic, CC0 (https://freesound.org/people/kvgarlic/sounds/156826/)
 - `snd/stream.mp3`: gluckose, CC0 (https://freesound.org/people/gluckose/sounds/333987/)
+
+## Zusätzliche Spiele (Menü „Körper“)
+
+- **Spiegel öffnen:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; baue so viele Räume, wie die Aufgabe verlangt.
+- **Kristalle andocken:** Bis zu vier Körper mit gleich großen regelmäßigen Flächen hängen aneinander; die Berührfläche ist ein Tor statt eines Spiegels.
