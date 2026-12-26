@@ -187,6 +187,19 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
 uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 // Angedockte Kristalle: je Teil ein Flächenbereich; wo zwei sich berühren, geht der Strahl ungespiegelt durchs Tor
 uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
+// Zugedeckte Flächen: dort endet das Licht, dunkel oder in einer eigenen Farbe je Richtung
+uniform int uShutOn,uShutLook; uniform highp uint uShut[8];
+bool shutFace(int f){return uShutOn>0&&f<256&&(uShut[f>>5]&(1u<<uint(f&31)))!=0u;}
+vec3 shutColor(vec3 n,vec3 v){return uShutLook==1?(vec3(.10,.085,.11)+.075*n)*(.45+.75*abs(dot(v,n))):vec3(.0035,.003,.004)*(1.+abs(dot(v,n)));}
+// Nabelschnur im aufgeklappten Raum: dort ist jeder Sehstrahl eine Gerade, die Schnur liegt genau einmal da
+uniform int uCordN; uniform vec3 uCord[64],uCordO; uniform mat3 uCordM;
+vec3 cord(vec3 o,vec3 d,float far){float best=0.,home=0.;
+ for(int i=0;i+1<uCordN;i++){vec3 a=uCord[i],e=uCord[i+1]-a,r=o-a;float ee=dot(e,e),b=dot(d,e),c=dot(d,r),f=dot(e,r),q=ee-b*b;if(ee<1e-8)continue;
+  float s=q>1e-9?clamp((b*f-c*ee)/q,0.,far):0.,u=clamp((b*s+f)/ee,0.,1.);s=clamp(b*u-c,0.,far);
+  float dist=length(r+d*s-e*u),w=max(.006,s*uPix*1.2);
+  if(s>.12)best=max(best,(smoothstep(w*1.7,w*.4,dist)+.16*exp(-dist/(w*2.5)))*exp(-s*.045)*smoothstep(.12,.5,s));}
+ vec3 h=uCord[0]-o;float s=dot(h,d);if(s>.2&&s<far)home=exp(-length(h-d*s)/max(.035,s*uPix*4.))*exp(-s*.02);
+ return vec3(.95,.012,.006)*best*1.1+vec3(1.,.72,.35)*home*1.6;}
 void enterPart(int f){for(int k=0;k<uParts;k++)if(f>=uPart[k].x&&f<uPart[k].x+uPart[k].y)gPart=k;}
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
@@ -215,6 +228,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
+  if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}
   if(uGrid>0){
    // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
    if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);
@@ -238,6 +252,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
   if(max(thr.r,max(thr.g,thr.b))<uCut)break;
   v=bounceDir(v,pl.xyz);p=q;}
+ if(uCordN>1)col+=cord(uCordM*p0+uCordO,uCordM*v0,len);
  if(uGrid>0){if(uLine.y>uLine.x)col+=lead*lone(uTurn*p0+uShiftW,uTurn*v0,L1,link,L2);col+=vec3(.5,.7,1.)*.008*uFlash;if(uRing>0.)col+=ring(v0);if(uArc>0.)col+=arc(v0);}
  return col;}
 `;
@@ -281,7 +296,7 @@ void main(){
  float inFrame=smoothstep(uB+fp,uB-fp,e)*min(1.,uB/max(fp,1e-6))*(1.-uOpen);
  vec3 glass=vec3(0);
  if(inFrame<.999){float fr=.06+.94*pow(1.-abs(dot(v,n)),5.);
-   fr=mix(fr,.06,uOpen);if(uParts>0)enterPart(vF);glass=traceInner(vP,v,len);
+   fr=mix(fr,.06,uOpen);if(uParts>0)enterPart(vF);glass=shutFace(vF)?shutColor(n,v):traceInner(vP,v,len);
    // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
    glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
@@ -329,7 +344,7 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
  vec4 pl=tx(uFace,vF*2);vec3 v2=normalize(v+vec3(k.x,0,k.y));if(dot(v2,pl.xyz)>-.01)v2=v;
  int ed_;float e=max(edgeDist(vP,vF,ed_),0.),fr=.06+.94*pow(1.-abs(dot(v,pl.xyz)),5.),len=length(vP-cam);
  if(uParts>0)enterPart(vF);
- vec3 c=traceInner(vP,v2,len)*(1.-fr)*smoothstep(uB-.004,uB+.004,e);
+ vec3 c=(shutFace(vF)?shutColor(pl.xyz,v):traceInner(vP,v2,len))*(1.-fr)*smoothstep(uB-.004,uB+.004,e);
  o=vec4(tone(c*exp(-wp.y*.30)),1);}`;
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────

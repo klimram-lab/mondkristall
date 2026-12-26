@@ -82,6 +82,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #pickBodies span{border:2px solid;border-radius:10px;padding:4px 10px;background:var(--pane)}#pickBodies span.now{background:var(--acc);color:#20130a}#pickBodies[hidden]{display:none}#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
 #pick[hidden],#chain[hidden]{display:none}#pick b{font-size:20px}#pick small{opacity:.7}#pick div,#chain div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto}
 .pick header,.pick nav,.pick #corner,.pick #toast,.pick #hud{display:none}.pick.menu #pick,.pick.menu #chain{display:none}
+#shutBar{position:fixed;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 48px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font-size:12px;text-shadow:0 1px 5px #000}
+#shutBar[hidden],#shutList[hidden],#shutTools[hidden]{display:none}#shutList,#shutTools{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}#shutTools{pointer-events:auto}#shutTools button{font-size:12px;padding:6px 10px;opacity:.85}
+#shutList span{min-width:2em;text-align:center;padding:2px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.2);opacity:.6}#shutList span.now{opacity:1;background:#b4452f;border-color:#ffb08a;font-weight:700}
+.calm #shutList{opacity:.55}.menu #shutBar,.pick #shutBar{display:none}
 </style></head><body>
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
@@ -98,6 +102,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <b id="chainName"></b><span id="chainNote"></span>
  <div id="chainEdit"><select id="chainPick" hidden></select><button id="chainAdd">Anhängen</button><button id="chainTurn">Drehen</button><button id="chainUndo">Zurück</button><button id="chainShuffle">Shuffle</button></div>
  <div><button id="chainPuzzle">Rätsel</button><button id="chainFly">Durchfliegen</button><button id="chainEnd">Fertig</button></div>
+</div>
+<div id="shutBar" hidden>
+ <div id="shutList" hidden></div>
+ <div id="shutTools" hidden><button id="shutAll">Alle zudecken</button><button id="shutNone">Alle aufdecken</button><button id="shutDone">Antippen beenden</button></div>
 </div>
 <div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: lenken · Tippen: schneller · Festhalten: bremsen · Zwei Finger tippen: Menü</div>
 <canvas id="fade"></canvas>
@@ -119,8 +127,11 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <section class="panel" id="pGame" hidden>
  <div class="duo"><button id="pickGo">Spiegel öffnen</button><button id="chainGo">Kristalle andocken</button></div>
  <div class="step" id="dockRow1" hidden><button id="dockOff1">Anbauten abnehmen</button></div>
+ <h4>Der Stein</h4>
+ <div class="chips"><label><input type="checkbox" id="shutMode"> Flächen antippen</label><label><input type="checkbox" id="shutInfo"> Räume ablesen</label></div>
+ <label class="row">Zugedeckt<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
  <h4>Zuschalten</h4>
- <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Spur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
+ <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Nabelschnur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
  <h4>Tunnel und Kurven</h4>
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
@@ -219,6 +230,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Spiegel öffnen“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
  <li>„Kristalle andocken“ (Reiter Spiel): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund mit in die normale Ansicht, mit allen Lichtern, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper und Spiel.</li>
+ <li>„Flächen antippen“ (Reiter Spiel): Eine angetippte Fläche wird zugedeckt oder wieder zum Spiegel, draußen wie im Flug. Die rote Nabelschnur führt zum Ausgangspunkt zurück.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ spiegelt die Umgebung außen auf den Facetten.</p>
@@ -1267,6 +1279,19 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
 uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 // Angedockte Kristalle: je Teil ein Flächenbereich; wo zwei sich berühren, geht der Strahl ungespiegelt durchs Tor
 uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
+// Zugedeckte Flächen: dort endet das Licht, dunkel oder in einer eigenen Farbe je Richtung
+uniform int uShutOn,uShutLook; uniform highp uint uShut[8];
+bool shutFace(int f){return uShutOn>0&&f<256&&(uShut[f>>5]&(1u<<uint(f&31)))!=0u;}
+vec3 shutColor(vec3 n,vec3 v){return uShutLook==1?(vec3(.10,.085,.11)+.075*n)*(.45+.75*abs(dot(v,n))):vec3(.0035,.003,.004)*(1.+abs(dot(v,n)));}
+// Nabelschnur im aufgeklappten Raum: dort ist jeder Sehstrahl eine Gerade, die Schnur liegt genau einmal da
+uniform int uCordN; uniform vec3 uCord[64],uCordO; uniform mat3 uCordM;
+vec3 cord(vec3 o,vec3 d,float far){float best=0.,home=0.;
+ for(int i=0;i+1<uCordN;i++){vec3 a=uCord[i],e=uCord[i+1]-a,r=o-a;float ee=dot(e,e),b=dot(d,e),c=dot(d,r),f=dot(e,r),q=ee-b*b;if(ee<1e-8)continue;
+  float s=q>1e-9?clamp((b*f-c*ee)/q,0.,far):0.,u=clamp((b*s+f)/ee,0.,1.);s=clamp(b*u-c,0.,far);
+  float dist=length(r+d*s-e*u),w=max(.006,s*uPix*1.2);
+  if(s>.12)best=max(best,(smoothstep(w*1.7,w*.4,dist)+.16*exp(-dist/(w*2.5)))*exp(-s*.045)*smoothstep(.12,.5,s));}
+ vec3 h=uCord[0]-o;float s=dot(h,d);if(s>.2&&s<far)home=exp(-length(h-d*s)/max(.035,s*uPix*4.))*exp(-s*.02);
+ return vec3(.95,.012,.006)*best*1.1+vec3(1.,.72,.35)*home*1.6;}
 void enterPart(int f){for(int k=0;k<uParts;k++)if(f>=uPart[k].x&&f<uPart[k].x+uPart[k].y)gPart=k;}
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
@@ -1295,6 +1320,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
+  if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}
   if(uGrid>0){
    // Hilfe: Die gesuchte Fläche der eigenen Zelle leuchtet, mit hellem Rahmen
    if(tris==0&&tx(uFace,f*2+1).w<.5&&abs(dot(Q*pl.xyz,uNext))>.9999)col+=thr*vec3(1.,.62,.18)*(.07+.55*exp(-e/.035))*(.8+.2*sin(uTime*2.2))*exp(-max(len-1.6,0.)*2.5);
@@ -1318,6 +1344,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
   if(max(thr.r,max(thr.g,thr.b))<uCut)break;
   v=bounceDir(v,pl.xyz);p=q;}
+ if(uCordN>1)col+=cord(uCordM*p0+uCordO,uCordM*v0,len);
  if(uGrid>0){if(uLine.y>uLine.x)col+=lead*lone(uTurn*p0+uShiftW,uTurn*v0,L1,link,L2);col+=vec3(.5,.7,1.)*.008*uFlash;if(uRing>0.)col+=ring(v0);if(uArc>0.)col+=arc(v0);}
  return col;}
 `;
@@ -1361,7 +1388,7 @@ void main(){
  float inFrame=smoothstep(uB+fp,uB-fp,e)*min(1.,uB/max(fp,1e-6))*(1.-uOpen);
  vec3 glass=vec3(0);
  if(inFrame<.999){float fr=.06+.94*pow(1.-abs(dot(v,n)),5.);
-   fr=mix(fr,.06,uOpen);if(uParts>0)enterPart(vF);glass=traceInner(vP,v,len);
+   fr=mix(fr,.06,uOpen);if(uParts>0)enterPart(vF);glass=shutFace(vF)?shutColor(n,v):traceInner(vP,v,len);
    // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
    glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
@@ -1409,7 +1436,7 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
  vec4 pl=tx(uFace,vF*2);vec3 v2=normalize(v+vec3(k.x,0,k.y));if(dot(v2,pl.xyz)>-.01)v2=v;
  int ed_;float e=max(edgeDist(vP,vF,ed_),0.),fr=.06+.94*pow(1.-abs(dot(v,pl.xyz)),5.),len=length(vP-cam);
  if(uParts>0)enterPart(vF);
- vec3 c=traceInner(vP,v2,len)*(1.-fr)*smoothstep(uB-.004,uB+.004,e);
+ vec3 c=(shutFace(vF)?shutColor(pl.xyz,v):traceInner(vP,v2,len))*(1.-fr)*smoothstep(uB-.004,uB+.004,e);
  o=vec4(tone(c*exp(-wp.y*.30)),1);}`;
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
@@ -1623,7 +1650,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',shut:'',wallcol:1,ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -1717,7 +1744,7 @@ function buildSolid(){
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tri),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,16,12);meshCount=tri.length/4;
- leaveViews();place();updateInfo();if(Pick.on)Pick.reset();if(Chain.on)Chain.reset();dirty=true}
+ leaveViews();place();updateInfo();Shut.build();if(Pick.on)Pick.reset();if(Chain.on)Chain.reset();dirty=true}
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
 const pedType=()=>S.ped<0||S.ped>8?[1,4,3,2,5][S.scene]:S.ped;
@@ -1846,7 +1873,8 @@ function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEd
  gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);
  const C=solid.parts;gl.uniform1i(p.u('uParts'),C?C.length:0);if(C){const a=new Int32Array(8);C.forEach((q,i)=>a.set([q.first,q.count],i*2));gl.uniform2iv(p.u('uPart[0]'),a);
-  gl.uniform1i(p.u('uStartPart'),flight?flight.b||0:0);gl.uniform1i(p.u('uRule'),0)}}
+  gl.uniform1i(p.u('uStartPart'),flight?flight.b||0:0);gl.uniform1i(p.u('uRule'),0)}
+ Shut.uniforms(p);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
 // danach werden Bild und Puffer je Effekt miteinander verrechnet. Der Puffer hat eine feste Größe,
@@ -2011,7 +2039,7 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
 function enter(){const c=anim.to,P=solid.P[c.face];
  flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,b:solid.parts?solid.part[c.face]:0,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
  flight.cell=0;flight.lost=false;flight.tunnel=!solid.parts&&tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
- anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
+ anim=null;clearTrail();Shut.restart();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
 // Mitten im Flug den Körper wechseln: gleich im neuen weiterfliegen
 function plunge(){views=listViews();if(!views.length)return;view=0;const c=viewCamera(views[0].face);entryCam=c;anim={type:'dive',t:0,from:c,to:c};$('ring').hidden=true;document.body.classList.add('diving');enter()}
 function switchBody(){const on=flight&&flight.leaving==null;if(on)fadeCut();buildSolid();if(on)plunge()}
@@ -2046,7 +2074,10 @@ function fly(dt,F=flight){
   for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-(P.door>=0?0:.0004/rad)-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
   F.p=V3.add(F.p,V3.mul(v,t));rest-=t;
-  if(h.door>=0){F.b=h.door;continue} // durchs Tor: nichts spiegeltif(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
+  if(h.door>=0){F.b=h.door;continue} // durchs Tor: nichts spiegelt
+  // zugedeckt: kein Spiegel, man gleitet an der Wand entlang
+  if(Shut.has(h)){const n=h.n,f0=V3.mul(F.h,sg);let g=V3.sub(f0,V3.mul(n,V3.dot(f0,n)));if(V3.len(g)<.06)g=V3.sub(F.u,V3.mul(n,V3.dot(F.u,n)));g=V3.norm(V3.sub(g,V3.mul(n,.04)));
+   const k=V3.cross(f0,g),s=V3.len(k),c=V3.dot(f0,g);if(s>1e-6){const a=V3.mul(k,1/s),q=v=>V3.add(V3.add(V3.mul(v,c),V3.mul(V3.cross(a,v),s)),V3.mul(a,V3.dot(a,v)*(1-c)));F.f=q(F.f);F.r=q(F.r);F.u=q(F.u);F.h=q(F.h)}continue}if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
   // der Flug spiegelt genau wie das Licht (siehe bounceDir im Shader)
   let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[K[0]*BEND,K[1]*BEND,K[2]*BEND]));
   const mir=M?M.indexOf(h):-1;
@@ -2070,7 +2101,7 @@ function pilot(dt){const F=flight;if(!F.done&&!F.halt&&braking())brake(dt);F.age
   if(F.turn>0){F.turn-=dt;const a=turnBack(F.M,F.aim),c=clamp(V3.dot(F.f,a),-1,1),w=Math.acos(c)*(1-Math.exp(-dt*1.7));let k=V3.cross(F.f,a);k=V3.len(k)<1e-4?F.u:V3.norm(k);
    const R=x=>V3.add(V3.add(V3.mul(x,Math.cos(w)),V3.mul(V3.cross(k,x),Math.sin(w))),V3.mul(k,V3.dot(k,x)*(1-Math.cos(w))));F.f=R(F.f);F.r=R(F.r);F.u=R(F.u)}}
  F.soft=Math.min(1,F.soft+dt/.9);F.flash*=Math.exp(-dt*4);
- Moon.clear(F,dt)}
+ Moon.clear(F,dt);Shut.follow(F)}
 // Strecke: Vorn ist Nacht. Wer die Wand durchbricht, steht im geraden Kristall, und dort geht die Sonne auf.
 function backstage(F){if(S.wall!==3||!!F.lost===F.behind)return;F.behind=!!F.lost;F.awake=0;
  if(F.behind){F.sheet=newSheet();F.soft=0;setGoal(F,{f:F.f,r:F.r,u:F.u})}else F.goal=F.done=false}
@@ -2095,6 +2126,7 @@ function tap(x,y){
  if(outside){if(!anim)comeBack();return}
  if(Pick.on){Pick.tap(x,y);return}
  if(Chain.on){Chain.tap(x,y);return}
+ if(Shut.mode&&!anim&&(!flight||flight.leaving==null&&!flight.done)){Shut.tap(x,y);return}
  // Im Flug gibt Tippen Schub. Erst nach dem Sieg führt es hinaus.
  if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else thrust();return}
  if(anim)return;
@@ -2133,7 +2165,7 @@ let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
 let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
 const Moon={on:false,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
  veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
- start(F){if(solid.parts){this.on=false;return}Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
+ start(F){if(solid.parts||Shut.any()){this.on=false;return}Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
  // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
  history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
   for(let i=n;i>=0;i--){q[i]={p:G.p,...this.body(G),g:this.shade(G.p)};fly(1/RATE,G)}
@@ -2192,7 +2224,7 @@ function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEa
 // ── Das unendliche Gitter ──
 // Die Gitterflächen (gridFaces in geo.js) lassen sich lückenlos auffalten, beim J15 sind es die vier Quadrate. Jede andere
 // Fläche kippt das ganze Gitter samt Stern. Jede solche Lage ist ein „Blatt“. Zurück ins vorige führt nur dieselbe Fläche.
-const gridOn=()=>!play||solid.parts?false:S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
+const gridOn=()=>!play||solid.parts||Shut.any()?false:S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
 const isFlip=i=>!solid.grid.has(i);
 // Aufgefaltete Lage: Welt = M·Zelle + o. Beim Spiegeln ändert sich die Zelle, der Weg in der Welt bleibt gerade.
 const mulM=(M,x)=>[0,1,2].map(k=>M[0][k]*x[0]+M[1][k]*x[1]+M[2][k]*x[2]);
@@ -2219,7 +2251,7 @@ let help=true;try{help=localStorage.getItem(STORE+'-hilfe')!=='0'}catch(e){}
 let play=true;try{play=localStorage.getItem(STORE+'-spiel')!=='0'}catch(e){}
 let level=1;try{level=clampLevel(+localStorage.getItem(STORE+'-stufe'))}catch(e){}
 function clampLevel(x){return Math.max(1,Math.min(4,x|0))}
-function setGoal(F,c){if(solid.parts){F.goal=F.done=false;F.won=0;F.todo=[];F.aim=F.star=[1,0,0];return}
+function setGoal(F,c){if(solid.parts||Shut.any()){F.goal=F.done=false;F.won=0;F.todo=[];F.aim=F.star=[1,0,0];return}
  let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}
@@ -2643,6 +2675,62 @@ $('chainPuzzle').onclick=()=>Pick.start(true);$('chainShuffle').onclick=()=>C.sh
 C.single=()=>{const s=solid.base||solid;C.list=[body(s.name,s.v,s.f)];data()};
 C.attach=attach;C.variant=variant;C.supply=supply;C.state=()=>F;
 return C})();
+// ── Zugedeckte Flächen und Nabelschnur, mitten in der gewohnten Ansicht ──
+const Shut=(()=>{
+const T={mode:false,cord:false,info:false,set:new Set(),pts:[]};
+try{T.cord=localStorage.getItem(STORE+'-schnur')==='1';T.info=localStorage.getItem(STORE+'-info')==='1'}catch(e){}
+const dot=V3.dot;
+// Gemerkt wird „Name|Flächen“; gehört es zu einem anderen Stein, gilt es nicht
+const read=()=>{const i=S.shut.lastIndexOf('|');T.set=new Set(i>0&&S.shut.slice(0,i)===solid.name?S.shut.slice(i+1).split(',').map(Number).filter(f=>f<solid.f.length&&!(solid.P[f].door>=0)):[])};
+const write=()=>{S.shut=T.set.size?solid.name+'|'+[...T.set].join(','):''};
+let sizes=null;
+T.build=()=>{read();if(!T.set.size)S.shut='';sizes=null;info();say()};
+const info=()=>{if(!T.set.size)return;$('world').textContent=`${T.set.size} von ${solid.f.length} Flächen zugedeckt.`;$('sunny').textContent='Sonne und Monde ruhen, solange etwas zugedeckt ist.';$('lanes').textContent=''};
+T.any=()=>T.set.size>0;
+T.has=P=>T.set.size>0&&T.set.has(solid.P.indexOf(P));
+function changed(){write();if(flight){flight.goal=flight.done=false;Moon.on=false}updateInfo();info();say();dirty=true}
+T.toggle=f=>{if(f>=256||solid.P[f].door>=0)return;T.set.has(f)?T.set.delete(f):T.set.add(f);changed()};
+T.all=shut=>{T.set=new Set(shut?solid.P.map((p,i)=>i).filter(i=>i<256&&!(solid.P[i].door>=0)):[]);changed()};
+// Welche Fläche liegt unter dem Finger? Drinnen geht der Blick durch die Tore.
+T.tap=(x,y)=>{const b=cv.getBoundingClientRect(),c=flight?{pos:V3.add(center,V3.mul(flight.p,rad)),r:flight.r,u:flight.u,f:flight.f}:camera(),tn=tans(),
+  nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2,d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1]))));
+ let p=V3.mul(V3.sub(c.pos,center),1/rad);
+ if(!flight){const h=hit(p,d);if(h)T.toggle(h.f);return}
+ let part=flight.b||0;for(let i=0;i<8;i++){const q=solid.parts?solid.parts[part]:{first:0,count:solid.P.length};let t=1e9,face=-1;
+  for(let k=q.first;k<q.first+q.count;k++){const P=solid.P[k],den=dot(P.n,d);if(den>1e-9){const s=(P.d-dot(P.n,p))/den;if(s<t){t=s;face=k}}}
+  if(face<0)return;const door=solid.P[face].door;if(!(door>=0)){T.toggle(face);return}p=V3.add(p,V3.mul(d,t));part=door}};
+// ── Nabelschnur: der eigene Weg im aufgeklappten Raum. Ein gerader Flug ist dort ein einziger Strich. ──
+T.restart=()=>{T.pts=[]};
+// daheim ist die Mitte des ersten Kristalls
+const home=()=>{const q=solid.parts?solid.parts[0]:{first:0,count:solid.P.length};let m=[0,0,0];for(let k=q.first;k<q.first+q.count;k++)m=V3.add(m,solid.P[k].c);return V3.mul(m,1/q.count)};
+T.follow=F=>{if(S.wall||S.osc||S.kx||S.ky||S.kz){T.pts=[];return}
+ const w=V3.add(F.o,mulM(F.M,F.p)),P=T.pts,n=P.length;
+ if(n<2){if(!n)P.push(home());P.push(w);return}
+ const a=P[n-2],b=P[n-1],u=V3.sub(b,a),v=V3.sub(w,b),lu=V3.len(u),lv=V3.len(v);
+ if(lv<1e-6)return;
+ if(lu<.05||dot(u,v)/(lu*lv)>.9995)P[n-1]=w;else if(lv>.06)P.push(w);
+ // zu viele Knicke: den unscheinbarsten glätten, Anfang und Ende bleiben, so reicht die Schnur immer bis daheim
+ if(P.length>64){let best=1e9,at=1;for(let i=1;i<P.length-1;i++){const area=V3.len(V3.cross(V3.sub(P[i],P[i-1]),V3.sub(P[i+1],P[i-1])));if(area<best){best=area;at=i}}P.splice(at,1)}};
+T.uniforms=p=>{const bits=new Uint32Array(8);for(const f of T.set)bits[f>>5]|=1<<(f&31);gl.uniform1i(p.u('uShutOn'),T.set.size?1:0);gl.uniform1uiv(p.u('uShut[0]'),bits);gl.uniform1i(p.u('uShutLook'),S.wallcol);
+ const F=flight,n=T.cord&&F&&T.pts.length>1?T.pts.length:0;gl.uniform1i(p.u('uCordN'),n);if(!n)return;
+ const a=new Float32Array(192);T.pts.forEach((q,i)=>a.set(q,i*3));gl.uniform3fv(p.u('uCord[0]'),a);gl.uniformMatrix3fv(p.u('uCordM'),false,F.M.flat());gl.uniform3fv(p.u('uCordO'),V3.add(F.o,mulM(F.M,V3.mul(F.u,.055))))};
+// ── Leise Anzeige, nur wenn man sie will: was dieser Stein an Räumen hergibt ──
+const key=r=>typeof r==='number'?String(r):r.dim?'e'+r.dim:'',label=k=>k[0]==='e'?'∞ '+['Gang','Ebene','Raum'][k[1]-1]:k;
+function say(){const bar=$('shutBar');bar.hidden=!(T.mode||T.info&&!solid.parts);$('shutTools').hidden=!T.mode;const box=$('shutList');box.hidden=!T.info||!!solid.parts||solid.f.length>62;
+ if(box.hidden)return;
+ if(!sizes){sizes={of:solid,list:Pick.sizes(solid.P)}}
+ const open=new Set(solid.P.map((p,i)=>i).filter(i=>!T.set.has(i))),r=open.size?Pick.count(solid.P,open):1,now=key(r);
+ box.replaceChildren(...sizes.list.map(k=>{const e=document.createElement('span');e.textContent=label(k);if(k===now)e.className='now';return e}),
+  ...(r.bad?[Object.assign(document.createElement('i'),{textContent:'jetzt zersplittert'})]:[]))}
+T.say=say;
+T.setMode=v=>{T.mode=v;$('shutMode').checked=v;if(v){showPanel('');let s=null;try{s=localStorage.getItem(STORE+'-schnur')}catch(e){}if(s==null)T.setCord(true)}say();dirty=true};
+T.setCord=v=>{T.cord=v;$('gameTrail').checked=v;try{localStorage.setItem(STORE+'-schnur',v?'1':'0')}catch(e){}dirty=true};
+T.setInfo=v=>{T.info=v;$('shutInfo').checked=v;try{localStorage.setItem(STORE+'-info',v?'1':'0')}catch(e){}say()};
+$('shutMode').onchange=e=>T.setMode(e.target.checked);$('shutInfo').onchange=e=>T.setInfo(e.target.checked);$('shutInfo').checked=T.info;
+$('shutDone').onclick=()=>T.setMode(false);$('shutAll').onclick=()=>T.all(true);$('shutNone').onclick=()=>T.all(false);
+$('gameTrail').checked=T.cord;
+$('wallcol').onchange=e=>{S.wallcol=+e.target.value;dirty=true};
+return T})();
 // ═══ BEREICH 5: BEDIENUNG UND MATERIALLISTE ═════════════════════════
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.h);e.h=setTimeout(()=>e.classList.remove('on'),3200)}
 function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
@@ -2818,8 +2906,8 @@ for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEven
  const v=id.startsWith('v_')?FACTORY.vol[id.slice(2)]:id==='hall'?FACTORY.hall:FACTORY.S[id];if(v==null)return;
  el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
 $('pickRound').onclick=()=>Pick.flight?Pick.land():Pick.round();$('pickFly').onclick=()=>Pick.fly();$('pickHalt').onclick=()=>Pick.halt();$('pickMoon').onclick=()=>Pick.toggle('mond');$('pickTrail').onclick=()=>Pick.toggle('spur');
-$('gameMoon').onchange=e=>Pick.toggle('mond',e.target.checked);$('gameTrail').onchange=e=>Pick.toggle('spur',e.target.checked);
-try{$('gameMoon').checked=localStorage.getItem(STORE+'-mond')!=='0';$('gameTrail').checked=localStorage.getItem(STORE+'-spur')!=='0'}catch(e){}$('pickGo').onclick=()=>Pick.start();$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
+$('gameMoon').onchange=e=>Pick.toggle('mond',e.target.checked);$('gameTrail').onchange=e=>{Pick.toggle('spur',e.target.checked);Shut.setCord(e.target.checked)};
+try{$('gameMoon').checked=localStorage.getItem(STORE+'-mond')!=='0'}catch(e){}$('pickGo').onclick=()=>Pick.start();$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
 const pickBody=(fam,idx)=>{S.fam=fam;S.idx=idx;famUI();switchBody()};
 const pickStep=d=>{const f=FAM[S.fam];f.mn?pickBody('platonisch',1):pickBody(S.fam,(S.idx+d+f.count)%f.count)};
 $('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
@@ -2882,7 +2970,7 @@ const storePresets=()=>{try{localStorage.setItem(PKEY,JSON.stringify(presets))}c
 function syncUI(){
  for(const id of Object.keys(FMT)){$(id).value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id]}
  for(const id of['col','rule','dir','wave','amb','scene','ped','fmode','mark','wall','osc'])$(id).value=S[id];
- $('people').checked=S.people;$('bugs').checked=!!S.bugs;ambUI();$('birds').checked=S.birds;
+ $('people').checked=S.people;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  oscUI();waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
@@ -2913,7 +3001,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -2933,7 +3021,8 @@ function cleanPreset(d){
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
  o.S.dock=typeof d.S.dock==='string'&&d.S.dock.length<200&&/^[a-z]+:\d+:\d+:\d+(\|\d+(,\d+){5}(;\d+(,\d+){5}){0,2})$/.test(d.S.dock)?d.S.dock:'';
- for(const k of CODE_MORE){if(k==='dock')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ o.S.shut=typeof d.S.shut==='string'&&d.S.shut.length<1400&&/^[^|<>]{1,200}\|\d{1,3}(,\d{1,3}){0,255}$/.test(d.S.shut)?d.S.shut:'';o.S.wallcol=d.S.wallcol===0?0:1;
+ for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat

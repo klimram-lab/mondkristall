@@ -35,6 +35,10 @@ Nicht unter MIT:
 - `snd/birds.mp3`: kvgarlic, CC0 (https://freesound.org/people/kvgarlic/sounds/156826/)
 - `snd/stream.mp3`: gluckose, CC0 (https://freesound.org/people/gluckose/sounds/333987/)
 
+## Der Stein
+
+Unter „Spiel“: „Flächen antippen“ deckt Flächen der gewohnten Ansicht zu oder wieder auf (farbig oder dunkel), „Räume ablesen“ zeigt leise, wie viele Spiegelräume der Körper hergibt, die rote Nabelschnur führt im Flug zum Ausgangspunkt. Zugedecktes wird mit Presets gespeichert.
+
 ## Zusätzliche Spiele (Menü „Spiel“)
 
 - **Spiegel öffnen:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; die Liste zeigt alle Raumzahlen des Körpers zum Abhaken. Mit Rundflug und Fliegen geht es durch die Räume.

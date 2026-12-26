@@ -9,7 +9,7 @@ let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
 let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
 const Moon={on:false,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
  veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
- start(F){if(solid.parts){this.on=false;return}Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
+ start(F){if(solid.parts||Shut.any()){this.on=false;return}Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
  // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
  history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
   for(let i=n;i>=0;i--){q[i]={p:G.p,...this.body(G),g:this.shade(G.p)};fly(1/RATE,G)}
@@ -68,7 +68,7 @@ function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEa
 // ── Das unendliche Gitter ──
 // Die Gitterflächen (gridFaces in geo.js) lassen sich lückenlos auffalten, beim J15 sind es die vier Quadrate. Jede andere
 // Fläche kippt das ganze Gitter samt Stern. Jede solche Lage ist ein „Blatt“. Zurück ins vorige führt nur dieselbe Fläche.
-const gridOn=()=>!play||solid.parts?false:S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
+const gridOn=()=>!play||solid.parts||Shut.any()?false:S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
 const isFlip=i=>!solid.grid.has(i);
 // Aufgefaltete Lage: Welt = M·Zelle + o. Beim Spiegeln ändert sich die Zelle, der Weg in der Welt bleibt gerade.
 const mulM=(M,x)=>[0,1,2].map(k=>M[0][k]*x[0]+M[1][k]*x[1]+M[2][k]*x[2]);
@@ -95,7 +95,7 @@ let help=true;try{help=localStorage.getItem(STORE+'-hilfe')!=='0'}catch(e){}
 let play=true;try{play=localStorage.getItem(STORE+'-spiel')!=='0'}catch(e){}
 let level=1;try{level=clampLevel(+localStorage.getItem(STORE+'-stufe'))}catch(e){}
 function clampLevel(x){return Math.max(1,Math.min(4,x|0))}
-function setGoal(F,c){if(solid.parts){F.goal=F.done=false;F.won=0;F.todo=[];F.aim=F.star=[1,0,0];return}
+function setGoal(F,c){if(solid.parts||Shut.any()){F.goal=F.done=false;F.won=0;F.todo=[];F.aim=F.star=[1,0,0];return}
  let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}

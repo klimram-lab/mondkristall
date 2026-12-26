@@ -37,7 +37,7 @@ function startDive(){fadeCut();const c=camera(),n=solid.P[c.face].n,fc=V3.add(ce
 function enter(){const c=anim.to,P=solid.P[c.face];
  flight={p:V3.add(P.c,V3.mul(P.n,-.0004/rad)),r:c.r,u:c.u,f:c.f,b:solid.parts?solid.part[c.face]:0,speed:.3*rad,spin:0,age:0,run:1,halt:false,still:0,steered:false,h:c.f,awake:0,soft:1,flash:0,flips:0,sheet:null,behind:false};unfold(flight);flight.sheet=newSheet();setGoal(flight,c);if(S.wall)flight.goal=false;
  flight.cell=0;flight.lost=false;flight.tunnel=!solid.parts&&tunnelStrength(c.face)?[c.face,partner(c.face)]:tunnelFor(c.f);
- anim=null;clearTrail();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
+ anim=null;clearTrail();Shut.restart();Moon.start(flight);if(!hinted.flight){hinted.flight=true;hud(9)}}
 // Mitten im Flug den Körper wechseln: gleich im neuen weiterfliegen
 function plunge(){views=listViews();if(!views.length)return;view=0;const c=viewCamera(views[0].face);entryCam=c;anim={type:'dive',t:0,from:c,to:c};$('ring').hidden=true;document.body.classList.add('diving');enter()}
 function switchBody(){const on=flight&&flight.leaving==null;if(on)fadeCut();buildSolid();if(on)plunge()}
@@ -72,7 +72,10 @@ function fly(dt,F=flight){
   for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-(P.door>=0?0:.0004/rad)-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
   F.p=V3.add(F.p,V3.mul(v,t));rest-=t;
-  if(h.door>=0){F.b=h.door;continue} // durchs Tor: nichts spiegeltif(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
+  if(h.door>=0){F.b=h.door;continue} // durchs Tor: nichts spiegelt
+  // zugedeckt: kein Spiegel, man gleitet an der Wand entlang
+  if(Shut.has(h)){const n=h.n,f0=V3.mul(F.h,sg);let g=V3.sub(f0,V3.mul(n,V3.dot(f0,n)));if(V3.len(g)<.06)g=V3.sub(F.u,V3.mul(n,V3.dot(F.u,n)));g=V3.norm(V3.sub(g,V3.mul(n,.04)));
+   const k=V3.cross(f0,g),s=V3.len(k),c=V3.dot(f0,g);if(s>1e-6){const a=V3.mul(k,1/s),q=v=>V3.add(V3.add(V3.mul(v,c),V3.mul(V3.cross(a,v),s)),V3.mul(a,V3.dot(a,v)*(1-c)));F.f=q(F.f);F.r=q(F.r);F.u=q(F.u);F.h=q(F.h)}continue}if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
   // der Flug spiegelt genau wie das Licht (siehe bounceDir im Shader)
   let N=W||F.lost?h.n:V3.norm(V3.add(h.n,[K[0]*BEND,K[1]*BEND,K[2]*BEND]));
   const mir=M?M.indexOf(h):-1;
@@ -96,7 +99,7 @@ function pilot(dt){const F=flight;if(!F.done&&!F.halt&&braking())brake(dt);F.age
   if(F.turn>0){F.turn-=dt;const a=turnBack(F.M,F.aim),c=clamp(V3.dot(F.f,a),-1,1),w=Math.acos(c)*(1-Math.exp(-dt*1.7));let k=V3.cross(F.f,a);k=V3.len(k)<1e-4?F.u:V3.norm(k);
    const R=x=>V3.add(V3.add(V3.mul(x,Math.cos(w)),V3.mul(V3.cross(k,x),Math.sin(w))),V3.mul(k,V3.dot(k,x)*(1-Math.cos(w))));F.f=R(F.f);F.r=R(F.r);F.u=R(F.u)}}
  F.soft=Math.min(1,F.soft+dt/.9);F.flash*=Math.exp(-dt*4);
- Moon.clear(F,dt)}
+ Moon.clear(F,dt);Shut.follow(F)}
 // Strecke: Vorn ist Nacht. Wer die Wand durchbricht, steht im geraden Kristall, und dort geht die Sonne auf.
 function backstage(F){if(S.wall!==3||!!F.lost===F.behind)return;F.behind=!!F.lost;F.awake=0;
  if(F.behind){F.sheet=newSheet();F.soft=0;setGoal(F,{f:F.f,r:F.r,u:F.u})}else F.goal=F.done=false}
@@ -121,6 +124,7 @@ function tap(x,y){
  if(outside){if(!anim)comeBack();return}
  if(Pick.on){Pick.tap(x,y);return}
  if(Chain.on){Chain.tap(x,y);return}
+ if(Shut.mode&&!anim&&(!flight||flight.leaving==null&&!flight.done)){Shut.tap(x,y);return}
  // Im Flug gibt Tippen Schub. Erst nach dem Sieg führt es hinaus.
  if(flight){const F=flight;if(F.leaving!=null)return;if(F.done){if(F.won>.9)letGo()}else thrust();return}
  if(anim)return;

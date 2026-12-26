@@ -78,6 +78,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #pickBodies span{border:2px solid;border-radius:10px;padding:4px 10px;background:var(--pane)}#pickBodies span.now{background:var(--acc);color:#20130a}#pickBodies[hidden]{display:none}#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
 #pick[hidden],#chain[hidden]{display:none}#pick b{font-size:20px}#pick small{opacity:.7}#pick div,#chain div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto}
 .pick header,.pick nav,.pick #corner,.pick #toast,.pick #hud{display:none}.pick.menu #pick,.pick.menu #chain{display:none}
+#shutBar{position:fixed;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 48px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font-size:12px;text-shadow:0 1px 5px #000}
+#shutBar[hidden],#shutList[hidden],#shutTools[hidden]{display:none}#shutList,#shutTools{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}#shutTools{pointer-events:auto}#shutTools button{font-size:12px;padding:6px 10px;opacity:.85}
+#shutList span{min-width:2em;text-align:center;padding:2px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.2);opacity:.6}#shutList span.now{opacity:1;background:#b4452f;border-color:#ffb08a;font-weight:700}
+.calm #shutList{opacity:.55}.menu #shutBar,.pick #shutBar{display:none}
 </style></head><body>
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
@@ -94,6 +98,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <b id="chainName"></b><span id="chainNote"></span>
  <div id="chainEdit"><select id="chainPick" hidden></select><button id="chainAdd">Anhängen</button><button id="chainTurn">Drehen</button><button id="chainUndo">Zurück</button><button id="chainShuffle">Shuffle</button></div>
  <div><button id="chainPuzzle">Rätsel</button><button id="chainFly">Durchfliegen</button><button id="chainEnd">Fertig</button></div>
+</div>
+<div id="shutBar" hidden>
+ <div id="shutList" hidden></div>
+ <div id="shutTools" hidden><button id="shutAll">Alle zudecken</button><button id="shutNone">Alle aufdecken</button><button id="shutDone">Antippen beenden</button></div>
 </div>
 <div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: lenken · Tippen: schneller · Festhalten: bremsen · Zwei Finger tippen: Menü</div>
 <canvas id="fade"></canvas>
@@ -115,8 +123,11 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <section class="panel" id="pGame" hidden>
  <div class="duo"><button id="pickGo">Spiegel öffnen</button><button id="chainGo">Kristalle andocken</button></div>
  <div class="step" id="dockRow1" hidden><button id="dockOff1">Anbauten abnehmen</button></div>
+ <h4>Der Stein</h4>
+ <div class="chips"><label><input type="checkbox" id="shutMode"> Flächen antippen</label><label><input type="checkbox" id="shutInfo"> Räume ablesen</label></div>
+ <label class="row">Zugedeckt<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
  <h4>Zuschalten</h4>
- <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Spur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
+ <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Nabelschnur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
  <h4>Tunnel und Kurven</h4>
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
@@ -215,6 +226,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Spiegel öffnen“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
  <li>„Kristalle andocken“ (Reiter Spiel): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Fertig“ nimmt den Verbund mit in die normale Ansicht, mit allen Lichtern, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper und Spiel.</li>
+ <li>„Flächen antippen“ (Reiter Spiel): Eine angetippte Fläche wird zugedeckt oder wieder zum Spiegel, draußen wie im Flug. Die rote Nabelschnur führt zum Ausgangspunkt zurück.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ spiegelt die Umgebung außen auf den Facetten.</p>
