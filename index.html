@@ -1378,9 +1378,10 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
 // Innen dieselbe Rechnung wie durchs Fenster (gleiche Durchlassfaktoren = kein Sprung)
-const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`out vec4 o;
+const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`uniform vec3 uEye; out vec4 o;
 void main(){vec3 d=rayDir();vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
- if(gSee){float t;vec3 w=film(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
+ // die Welt spiegelt nicht mit: Blick und Ort gehören zum aufgefalteten, geraden Weg
+ if(gSee){float t;vec3 wd=normalize(uTurn*d);vec3 w=film(LITE?envLite(wd):roomColor(uEye,wd,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
  o=vec4(c,1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
@@ -1835,10 +1836,15 @@ function roomLite(c){const w=Math.max(64,Math.round(cv.width*.62)),h=Math.max(64
 let PS=null;
 function swarm(c){if(!PS)PS=prog(VS_SWARM,FS_SWARM);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PS,c);
  gl.bindVertexArray(empty);gl.drawArrays(gl.POINTS,0,lite?24:48);gl.disable(gl.BLEND);gl.depthMask(true)}
+// Wo steht man in der Außenwelt? Dort, wohin der gerade, ungespiegelte Weg führt. Über Meer und Meeresgrund endlos,
+// an den anderen Orten läuft man sanft auf den Rand des begehbaren Platzes zu.
+function eyeOutside(c){const F=flight;if(!F)return c.pos;const w=V3.mul(V3.add(mulM(F.M,F.p),F.o),rad),
+  L=S.scene===1||S.scene===4?4000:S.scene===2?15:S.scene===3?6:Math.max(1,half()-.6),soft=(x,l)=>l*Math.tanh(x/l);
+ return[center[0]+soft(w[0],L),Math.max(.4,center[1]+soft(w[1],S.scene===0?Math.max(.5,ceil()-center[1]-.4):3)),center[2]+soft(w[2],L)]}
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
  if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
-  common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),S.see/100*.85); /* nur von innen */gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
+  common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),S.see/100*.85); /* nur von innen */gl.uniform3fv(PD.u('uEye'),eyeOutside(c));gl.uniform1f(PD.u('uPedR'),0);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   if(t)blendTrail(t);return}
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.depthFunc(gl.ALWAYS);

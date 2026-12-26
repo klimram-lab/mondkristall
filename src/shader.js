@@ -328,9 +328,10 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
 // Innen dieselbe Rechnung wie durchs Fenster (gleiche Durchlassfaktoren = kein Sprung)
-const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`out vec4 o;
+const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`uniform vec3 uEye; out vec4 o;
 void main(){vec3 d=rayDir();vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
- if(gSee){float t;vec3 w=film(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
+ // die Welt spiegelt nicht mit: Blick und Ort gehören zum aufgefalteten, geraden Weg
+ if(gSee){float t;vec3 wd=normalize(uTurn*d);vec3 w=film(LITE?envLite(wd):roomColor(uEye,wd,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
  o=vec4(c,1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
