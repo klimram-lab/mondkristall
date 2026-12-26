@@ -120,7 +120,8 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <label class="row">Tunnel zeigen<select id="mark"><option value="0">Aus</option><option value="1">Nach Seitenzahl färben</option></select><output></output></label>
  <label class="row">Tunnelwände<select id="wall"><option value="0">Spiegel</option><option value="1">Deckend, grün</option><option value="2">Deckend, Regenbogen</option><option value="3">Deckend, Strecke</option></select><output></output></label>
  <label class="row">Farbfolge<input type="range" id="span" min="2" max="64" step="1"><output id="spanV"></output></label>
- <label class="row">Hilfe im Flug<span><input type="checkbox" id="help"> Weg zeigen</span><output></output></label>
+ <label class="row">Monde und Spiel<span><input type="checkbox" id="play"> Monde, Faden, Sonne</span><output></output></label>
+ <label class="row" id="rowHelp">Hilfe im Flug<span><input type="checkbox" id="help"> Weg zeigen</span><output></output></label>
  <p id="ringInfo" class="note"></p>
 </section>
 
@@ -199,6 +200,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
+ <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
  <h3>Schwingende Kurven</h3>
@@ -1727,7 +1729,7 @@ const jointAt=(Y,j)=>Y.joints[((j%TRACK)+TRACK)%TRACK];
 // bergauf langsamer, bergab schneller
 const pace3=cell=>1-.45*bendAt(cell)[1]/.034;
 let view0=[0,0,1],ringText='';
-function ringInfo(W){const t=!S.wall?(gridOn()?'':'Gebogener Raum: Sonne und Ring ruhen, solange die Kurve an ist.'):!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn. Hier ist Nacht: Die Sonne steht hinter den Kulissen, fahr durch die Wand.`:S.osc?'Schwingende Röhre. Sonne und Ring gibt es nur bei Spiegelwänden.':W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
+function ringInfo(W){const t=!S.wall?(gridOn()||!play?'':'Gebogener Raum: Sonne und Ring ruhen, solange die Kurve an ist.'):!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn.`+(play?' Hier ist Nacht: Die Sonne steht hinter den Kulissen, fahr durch die Wand.':''):S.osc?'Schwingende Röhre.'+(play?' Sonne und Ring gibt es nur bei Spiegelwänden.':''):W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
  if(t!==ringText){ringText=t;$('ringInfo').textContent=t}}
 function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
  const lost=!!(T&&S.wall===3&&flight&&flight.lost);
@@ -2073,7 +2075,7 @@ function lightEdges(){if(!solid.lit){solid.lit=[];solid.f.forEach((f,i)=>f.forEa
 // ── Das unendliche Gitter ──
 // Die Gitterflächen (gridFaces in geo.js) lassen sich lückenlos auffalten, beim J15 sind es die vier Quadrate. Jede andere
 // Fläche kippt das ganze Gitter samt Stern. Jede solche Lage ist ein „Blatt“. Zurück ins vorige führt nur dieselbe Fläche.
-const gridOn=()=>S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
+const gridOn=()=>!play?false:S.wall===3?!!flight&&!!flight.lost:!S.wall&&!S.osc&&!S.kx&&!S.ky&&!S.kz;
 const isFlip=i=>!solid.grid.has(i);
 // Aufgefaltete Lage: Welt = M·Zelle + o. Beim Spiegeln ändert sich die Zelle, der Weg in der Welt bleibt gerade.
 const mulM=(M,x)=>[0,1,2].map(k=>M[0][k]*x[0]+M[1][k]*x[1]+M[2][k]*x[2]);
@@ -2096,13 +2098,15 @@ const turnBack=(M,x)=>M.map(c=>V3.dot(c,x)); // Umkehrung von mulM
 // Zwei Orte haben genau eine Spiegelebene zwischen sich, darum passt je Schritt nur eine Richtung von Flächen.
 // Mit Hilfe bleibt es bei einer Spiegelung, ohne Hilfe wird es nach jedem Sieg schwerer
 let help=true;try{help=localStorage.getItem(STORE+'-hilfe')!=='0'}catch(e){}
+// Ohne „Monde und Spiel“ ist der Flug wie in Lichtkörper: nur Spiegel
+let play=true;try{play=localStorage.getItem(STORE+'-spiel')!=='0'}catch(e){}
 let level=1;try{level=clampLevel(+localStorage.getItem(STORE+'-stufe'))}catch(e){}
 function clampLevel(x){return Math.max(1,Math.min(4,x|0))}
 function setGoal(F,c){let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}
  if(span.length<3){a=V3.add(c.r,V3.add(V3.mul(c.u,.31),V3.mul(c.f,.17)));for(const e of span)a=V3.sub(a,V3.mul(e,V3.dot(a,e)))}
- F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=flips.length>0;
+ F.aim=V3.norm(a);F.star=F.aim;const flips=solid.P.map((_,i)=>i).filter(isFlip);F.goal=play&&flips.length>0;
  const toWorld=()=>{const M=F.M;F.star=mulM(M,F.star);F.aim=mulM(M,F.aim);F.todo=F.todo.map(n=>mulM(M,n))}; // bisher in Zellkoordinaten gerechnet
  F.won=0;F.done=false;F.todo=[];if(!F.goal){toWorld();return}
  for(let t=0;t<60;t++){const G={};unfold(G);const N=[];for(let k=0;k<(help?1:level);k++){const p=solid.P[flips[Math.random()*flips.length|0]];N.push(V3.norm(mulM(G.M,p.n)));foldAt(G,p.n,p.d)}
@@ -2110,14 +2114,14 @@ function setGoal(F,c){let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  toWorld()}
 const aligned=F=>V3.dot(F.star,F.aim)>1-1e-6;
 // Werte für den Shader; außerhalb des Fluges ohne Mond, nach dem Ausstieg ohne Verzögerung und mit ganzem Weg
-function moonUniforms(p){const M=Moon,on=M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
+function moonUniforms(p){const M=Moon,on=play&&M.on,n=on?M.list().length:0,most=outside?1600:lite?28:56;
  gl.uniform1i(p.u('uPose'),10);gl.uniform1i(p.u('uKnot'),11);gl.uniform1f(p.u('uDepth'),depthNow);
  gl.uniform1i(p.u('uMoon'),on?1:0);gl.uniform1f(p.u('uNow'),M.t);gl.uniform1i(p.u('uLast'),M.step);gl.uniform1f(p.u('uVeil'),outside?-1:M.veil);gl.uniform1f(p.u('uCall'),M.call());
  gl.uniform1f(p.u('uEcho'),outside?0:1/(LIGHT*M.haste));gl.uniform1f(p.u('uKeepLit'),outside?.55:.17);
  gl.uniform2i(p.u('uThread'),Math.max(1,n-most),n); gridUniforms(p,n)}
 function gridUniforms(p,n){const F=flight,on=!!F&&gridOn();gl.uniform1i(p.u('uWorld'),12);gl.uniform1i(p.u('uGrid'),on?1:0);
  const M=F?F.M:Moon.turned||[[1,0,0],[0,1,0],[0,0,1]];gl.uniformMatrix3fv(p.u('uTurn'),false,M.flat());gl.uniform3fv(p.u('uShiftW'),F?F.o:[0,0,0]);
- gl.uniform1f(p.u('uAwake'),on?F.awake:F&&!S.wall&&F.leaving==null?0:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
+ gl.uniform1f(p.u('uAwake'),on?F.awake:F&&play&&!S.wall&&F.leaving==null?0:1e4);gl.uniform1f(p.u('uSoft'),on?F.soft:1);gl.uniform1f(p.u('uFlash'),on?F.flash:0);
  gl.uniform1f(p.u('ORB'),ORB);const G=F||Moon.end;gl.uniform3fv(p.u('uStar'),G?turnBack(M,G.star):[1,0,0]);gl.uniform3fv(p.u('uAim'),G?turnBack(M,G.aim):[1,0,0]);
  gl.uniform1f(p.u('uWon'),G?G.won:0);gl.uniform1f(p.u('uRing'),on&&F.goal?1:0);
  const next=on&&help&&F.goal&&!F.done?F.todo[0]:null;gl.uniform3fv(p.u('uNext'),next?turnBack(F.M,next):[0,0,0]);gl.uniform1f(p.u('uArc'),next&&F.todo.length===1?1:0);
@@ -2294,8 +2298,14 @@ addEventListener('keydown',e=>{if(!flight||flight.done||flight.leaving!=null||e.
  if(e.key===' '){if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){throttle(e.key==='ArrowUp'?.25:-.25,0);e.preventDefault()}});
 // Hinaus geht es immer über den Blick auf den ganzen Weg; beim zweiten Mal sofort
-function goOut(){if(!flight)return;if(flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
+function goOut(){if(!flight)return;if(play&&flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
 $('wakeUp').onclick=goOut;
+// Monde, Faden, Sonne und Ring an oder aus, auch mitten im Flug
+const HINT=$('hud').textContent;
+function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.slice(HINT.indexOf('Ziehen'));dirty=true}
+$('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
+ if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
+  if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
 $('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};

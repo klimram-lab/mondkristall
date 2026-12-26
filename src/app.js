@@ -194,7 +194,7 @@ const jointAt=(Y,j)=>Y.joints[((j%TRACK)+TRACK)%TRACK];
 // bergauf langsamer, bergab schneller
 const pace3=cell=>1-.45*bendAt(cell)[1]/.034;
 let view0=[0,0,1],ringText='';
-function ringInfo(W){const t=!S.wall?(gridOn()?'':'Gebogener Raum: Sonne und Ring ruhen, solange die Kurve an ist.'):!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn. Hier ist Nacht: Die Sonne steht hinter den Kulissen, fahr durch die Wand.`:S.osc?'Schwingende Röhre. Sonne und Ring gibt es nur bei Spiegelwänden.':W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
+function ringInfo(W){const t=!S.wall?(gridOn()||!play?'':'Gebogener Raum: Sonne und Ring ruhen, solange die Kurve an ist.'):!W?'Dieser Körper hat keinen Tunnel.':S.wall===3?`Strecke aus ${TRACK} Abteilen, dann von vorn.`+(play?' Hier ist Nacht: Die Sonne steht hinter den Kulissen, fahr durch die Wand.':''):S.osc?'Schwingende Röhre.'+(play?' Sonne und Ring gibt es nur bei Spiegelwänden.':''):W.m?`Ring aus ${2*W.m} Abteilen, Winkel ${(180/W.m).toFixed(2).replace('.',',')}°`:'Gerade Röhre';
  if(t!==ringText){ringText=t;$('ringInfo').textContent=t}}
 function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.tunnel:tunnelFor(view0)):null,W=T&&wedge(T);ringInfo(W);
  const lost=!!(T&&S.wall===3&&flight&&flight.lost);
