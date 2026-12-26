@@ -3,7 +3,7 @@
 // Rauschen kommt aus einer Textur: ein Texel enthält gleich alle vier Gitterecken.
 const ROOM=`
 uniform int uBirds; uniform float uAge, uPix0, uLamp, uFine;
-uniform sampler2D uNoise;
+uniform sampler2D uNoise; uniform float uBlood;
 float gMir=0.;   // Spiegelkraft des Bodens an diesem Bildpunkt (für das gespiegelte Objekt)
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec4 rn(vec2 i){return texelFetch(uNoise,ivec2(i)&255,0);}
@@ -55,7 +55,15 @@ vec3 flocks(vec3 c,vec3 d){
    if(abs(q.x)<.02&&abs(q.y)<.02){float gl=smoothstep(-.2,.5,sin(uTime*.5+fk*1.7)),flap=mix(.22,sin(uTime*(4.+m)+fk*2.)*.5,gl);float wy=q.y-abs(q.x)*flap+q.x*q.x*14.;
     c*=1.-.75*smoothstep(.0020,.0006,abs(wy)+max(abs(q.x)-.010,0.))*(1.-uMood.w);}}}
  return c;}
-vec3 skyBase(vec3 d){
+// Blutrotes Firmament: schwere Gewitterwolken, dazwischen glüht es
+vec3 bloodSky(vec3 d){float h=max(d.y,0.);vec2 q=d.xz/(h+.17)*.62+vec2(uTime*.006,uTime*.0025);
+ q+=(vec2(vn(q*1.4),vn(q*1.4+31.))-.5)*1.1;float n=fbm5(q),m=fbm5(q*2.4+vec2(-uTime*.012,0.)+n*1.7);
+ float dens=smoothstep(.22,.62,n*.68+m*.40);
+ vec3 gap=mix(vec3(.55,.030,.012),vec3(.17,.002,.008),smoothstep(0.,.8,pow(h,.6)))+vec3(.70,.12,.02)*exp(-h*9.);
+ vec3 cloud=mix(vec3(.070,.012,.016),vec3(.012,.007,.011),smoothstep(.35,.75,m))+vec3(.16,.010,.004)*exp(-h*5.);
+ float rim=smoothstep(.05,.45,dens)*(1.-smoothstep(.45,.95,dens));
+ return mix(gap*.82,cloud,dens*.98)+vec3(.55,.045,.012)*rim*rim*.45;}
+vec3 skyMood(vec3 d){
  float h=max(d.y,0.);vec2 az=normalize(d.xz+1e-5);float ca=dot(az,normalize(SUNW.xz)),west=ca*.5+.5,anti=smoothstep(.2,-.9,ca);
  // Abend: Gold am Horizont, darüber Aprikose, Malve, kühles Blau; gegenüber der Erdschatten mit Venusgürtel
  vec3 warm=mix(vec3(.62,.40,.36),vec3(.085,.12,.27),smoothstep(0.,.75,pow(h,.62)))+vec3(1.15,.44,.10)*exp(-h*7.5)*(.12+.88*west*west)
@@ -67,8 +75,9 @@ vec3 skyBase(vec3 d){
  vec3 cold=mix(vec3(.50,.575,.64),vec3(.16,.22,.31),pow(h,.55))+vec3(.35,.30,.24)*pow(west,9.)*exp(-h*4.);
  vec3 dark=mix(vec3(.012,.018,.034),vec3(.0015,.0025,.008),pow(h,.5));
  return moodMix(warm,dusk,cold,dark);}
+vec3 skyBase(vec3 d){vec3 c=skyMood(d);if(uBlood>0.)c=mix(c,bloodSky(d),uBlood);return c;}
 vec3 skyColor(vec3 d){
- float h=max(d.y,0.);vec3 c=skyBase(d);float ca=dot(normalize(d.xz+1e-5),normalize(SUNW.xz)),west=ca*.5+.5;
+ float h=max(d.y,0.);if(uBlood>.999)return bloodSky(d);vec3 c=skyMood(d);float ca=dot(normalize(d.xz+1e-5),normalize(SUNW.xz)),west=ca*.5+.5;
  float nt=uMood.w+uMood.y*clamp(uAge/90.,.05,1.)*.55+uMood.z*.05;
  c+=night(d,h)*nt;
  // Schleierwolken, vom Wind gekämmt; von unten beleuchtet
@@ -85,6 +94,7 @@ vec3 skyColor(vec3 d){
  // Kälte: blasse Scheibe mit 22-Grad-Ring aus Eiskristallen
  float hal=exp(-sq((acos(min(m,1.))-.384)/.022));
  c+=uMood.z*(vec3(1.0,.98,.92)*smoothstep(.9994,.9998,m)*1.3+vec3(.40,.42,.42)*pow(m,110.)+mix(vec3(.16,.09,.06),vec3(.07,.10,.15),smoothstep(.37,.40,acos(min(m,1.))))*hal);
+ if(uBlood>0.)c=mix(c,bloodSky(d),uBlood);
  return c;}
 // Schwebeteilchen auf drei Zylinderschalen: Staub, Schnee, Glut, Plankton
 float motes(vec3 o,vec3 d,float tmax,float fall,float sz,float dens){
@@ -161,6 +171,7 @@ vec3 lightAt(vec3 p,vec3 n){
  else{vec3 sun=normalize(vec3(-.6,.22,-.8));
   L+=(vec3(1.35,.60,.24)*max(dot(n,sun)*1.2,0.)+vec3(.20,.15,.20))*uMood.x+(vec3(.075,.12,.27)+vec3(.35,.12,.06)*max(dot(n,sun),0.))*uMood.y
     +(vec3(.42,.50,.58)*max(dot(n,normalize(vec3(.4,.35,-.85))),0.)+vec3(.22,.26,.31))*uMood.z+vec3(.007,.011,.021)*uMood.w;}
+ if(uBlood>0.)L=mix(L,lum(L)*vec3(1.9,.55,.45),uBlood*.7);
  return L+bodyLight(p,n);}
 
 // Lampions aus Papier und Fackelflammen (bis zur Entfernung tmax)
@@ -395,9 +406,9 @@ vec3 rockBase(vec3 d){float h=max(d.y,0.),m=max(dot(d,MOON),0.);
  vec3 mid=moodMix(vec3(.36,.25,.24),vec3(.075,.13,.23),vec3(.25,.35,.48),vec3(.008,.011,.022));
  vec3 zen=moodMix(vec3(.060,.080,.130),vec3(.014,.020,.080),vec3(.060,.11,.21),vec3(.002,.003,.009));
  vec3 c=mix(mix(hor,mid,smoothstep(0.,.28,h)),zen,smoothstep(.12,.85,h));
- return c+moonCol()*(.22*pow(m,14.)+.10*pow(m,3.));}
+ c+=moonCol()*(.22*pow(m,14.)+.10*pow(m,3.));if(uBlood>0.)c=mix(c,bloodSky(d),uBlood);return c;}
 vec3 rockSky(vec3 d){
- float h=max(d.y,0.);vec3 c=rockBase(d);c+=night(d,h)*moodF(vec4(.10,.55,.12,.9));
+ float h=max(d.y,0.);vec3 c=rockBase(d);c+=night(d,h)*moodF(vec4(.10,.55,.12,.9))*(1.-uBlood);
  vec3 ex=normalize(cross(MOON,vec3(0,1,0))),ey=cross(ex,MOON);vec2 m=vec2(dot(d,ex),dot(d,ey))/.155;float front=step(0.,dot(d,MOON)),r=length(m);
  float disk=smoothstep(1.,1.-uPix0*9.,r)*front;
  if(r<1.02&&front>0.){float z=sqrt(max(1.-r*r,0.));vec2 s=m/(.55+.45*z);
@@ -665,7 +676,7 @@ vec3 temple(vec3 o,vec3 d,out float t){
   for(int j=0;j<4;j++){float r=R+(j<2?-1.25:1.25),h=B*B-A*(C0-r*r);if(h<0.)continue;float x=(-B+(j==0||j==2?-1.:1.)*sqrt(h))/A,y=o.y+d.y*x;
    if(x>0.&&x<best&&y>y0&&y<y1){best=x;kind=42.;vec3 p=o+d*x;n=normalize(vec3(p.x,0,p.z))*(j<2?-1.:1.);if(dot(n,d)>0.)n=-n;}}}
  t=min(best,600.);vec3 p=o+d*t,c;float fp=t*uPix0/max(abs(dot(n,d)),.15);
- if(kind==0.){c=skyColor(d)+night(d,d.y)*.5;if(uBirds==1)c=flocks(c,d);t=600.;}
+ if(kind==0.){c=skyColor(d)+night(d,d.y)*.5*(1.-uBlood);if(uBirds==1)c=flocks(c,d);t=600.;}
  else{
   vec3 alb;vec2 s=abs(n.y)>.6?p.xz:vec2(atan(p.z,p.x)*length(p.xz),p.y);
   float ao=1.;
@@ -729,6 +740,7 @@ vec3 graded(vec3 c,vec3 d,float sky);
 vec3 envLite(vec3 d){vec3 c;
  if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
  else c=moodMix(vec3(.16,.075,.035),vec3(.07,.09,.19),vec3(.17,.20,.24),vec3(.008,.007,.007))*(1.+.4*d.y);
+ if(uScene==0||uScene==5)c=mix(c,vec3(.14,.014,.012)*(1.+.4*d.y),uBlood);
  return graded(c,d,.5)*(1.-uVoid);}
 // Die hellen Stimmungen: angehoben und getönt, dazu am Himmel grüne Schleier mit Ring oder gelbe Strahlen mit Hof
 uniform vec4 uGrade;

@@ -7,7 +7,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',hover:-1,snd:-1,mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -55,7 +55,8 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,src]of[[gl.VERTEX_SH
 const worlds={};function world(k){const id=k+(lite?'l':''),w=worlds[id]||(worlds[id]=[prog(VS_FULL,FS_ROOM(k,lite)),prog(VS_OBJ,FS_OBJ(k,lite)),prog(VS_FULL,FS_DIVE(k,lite))]);[PR,PO,PD]=w}
 // Darstellung: „flüssig“ (Handy) oder „schön“. Automatisch entscheidet zuerst das Gerät, dann die gemessene Leistung.
 const QKEY=STORE+'-darstellung';let quality='auto';try{quality=localStorage.getItem(QKEY)||'auto'}catch(e){}
-const touchDevice=matchMedia('(pointer:coarse)').matches;let lite=quality==='auto'?touchDevice:quality==='lite';
+const touchDevice=matchMedia('(pointer:coarse)').matches;// eco: wenig Pixel, 30 Bilder · lite: flüssig · deep: grobes Bild, sehr viele Spiegelungen · full: alles fein
+const liteFor=v=>v==='auto'?touchDevice:v!=='full';let lite=liteFor(quality);const deep=()=>quality==='deep',eco=()=>quality==='eco';
 let PR,PO,PX,PD,PP;
 let PT,PM,PF,PB,mtex=null,beat=0;
 try{PM=prog(VS_FULL,FS_MASTER);PT=prog(VS_FULL,FS_TRAIL);PF=prog(VS_FULL,FS_FEED);PB=prog(VS_FULL,FS_BLIT);PX=prog(VS_OBJ,FS_MIR);world(S.scene);PP=prog(VS_FULL,FS_PEOPLE)}
@@ -109,14 +110,19 @@ function buildSolid(){
  leaveViews();place();updateInfo();Shut.build();if(Pick.on)Pick.reset();if(Chain.on)Chain.reset();dirty=true}
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
-const pedType=()=>S.ped<0||S.ped>8?[1,4,3,2,5,3][S.scene]:S.ped;
+// Sockel gibt es nicht mehr: Der Kristall liegt auf (7) oder schwebt (8). S.hover in Metern, -1 = Höhe aus alten Presets
+const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3][S.scene]:S.ped];
+const hoverWish=()=>S.hover>=0?S.hover:oldHeight();
+let hov=0;
+const pedType=()=>hov<.005?7:8;
 function place(){
  // in kleinen Räumen wird der Körper automatisch verkleinert
  roomNeed=[0,0];rad=Math.min(S.size/2,S.scene?9:S.room/2*.55,(ceil()-.45)/2);
  const low=Math.min(...solid.v.map(p=>p[1])),high=Math.max(...solid.v.map(p=>p[1]));
  solid.low=low;solid.high=high;
- if(solid.parts){rad=Math.min(rad,13/(high-low));const ext=Math.max(...solid.v.map(V3.len));if(!S.scene)roomNeed=[ext*rad*2.6+2,PEDH[pedType()]+(high-low)*rad+1]}
- center=[0,PEDH[pedType()]-low*rad,0];dirty=true}
+ hov=Math.min(hoverWish(),Math.max(0,ceil()-(high-low)*rad-.15));
+ if(solid.parts){rad=Math.min(rad,13/(high-low));const ext=Math.max(...solid.v.map(V3.len));if(!S.scene)roomNeed=[ext*rad*2.6+2,hoverWish()+(high-low)*rad+1]}
+ center=[0,Math.max(.002,hov)-low*rad,0];dirty=true}
 
 // ── 4c: Kamera (frei gehen; Ansichten und Flug: flight.js) ─────────
 function orbitCamera(){
@@ -145,8 +151,8 @@ function hit(o,d){let best=null,base=0;for(const L of partsOf()){let t0=-1e9,t1=
 // Stimmungen als Mischgewichte: [Abend, Dämmerung, Kühl, Dunkel]
 // fünfter Wert: Finsternis (Raum ganz ausgelöscht)
 // ab dem sechsten Wert: Aufhellung je Farbe (R, G, B) und Himmelserscheinung (+1 grün, −1 gelb)
-const MOODS={abend:[1,0,0,0,0,1,1,1,0],daemmerung:[0,1,0,0,0,1,1,1,0],kuehl:[0,0,1,0,0,1,1,1,0],dunkel:[0,0,0,1,0,1,1,1,0],finsternis:[0,0,0,1,1,1,1,1,0],
- smaragd:[0,.25,.95,0,0,1.35,2.05,1.5,1],gold:[.75,0,.6,0,0,2.1,1.8,1.05,-1]};
+const MOODS={abend:[1,0,0,0,0,1,1,1,0,0],daemmerung:[0,1,0,0,0,1,1,1,0,0],kuehl:[0,0,1,0,0,1,1,1,0,0],dunkel:[0,0,0,1,0,1,1,1,0,0],finsternis:[0,0,0,1,1,1,1,1,0,0],
+ smaragd:[0,.25,.95,0,0,1.35,2.05,1.5,1,0],gold:[.75,0,.6,0,0,2.1,1.8,1.05,-1,0],blut:[0,.45,0,.55,0,1.45,.74,.70,0,1]};
 const KEY=[[.95,.55,.27],[.25,.32,.7],[.6,.75,.95],[.05,.035,.025]],FILL=[[.2,.11,.06],[.07,.10,.24],[.15,.2,.28],[.006,.006,.01]];
 let mood=(MOODS[S.amb]||MOODS.abend).slice(),amb=[[0,0,0],[0,0,0]],time=0,skyAge=0;
 const wander={from:0,to:1,t:0,hold:4,fade:18};
@@ -156,13 +162,13 @@ function ambience(dt){breath=(breath+dt/40)%1;glow+=(Math.pow(2,S.ambosc?.75*Mat
  if(!t){const w=wander;w.t+=dt;if(w.t>w.hold+w.fade){w.from=w.to;do{w.to=Math.random()*Object.keys(MOODS).length|0}while(w.to===w.from);w.t=0;w.hold=10+Math.random()*25;w.fade=14+Math.random()*16}
   const k=Math.max(0,(w.t-w.hold)/w.fade),f=k*k*(3-2*k);const M=Object.values(MOODS);t=M[w.from].map((v,i)=>v*(1-f)+M[w.to][i]*f)}
  mood=mood.map((m,i)=>m+(t[i]-m)*Math.min(1,dt*1.2));
- amb=[KEY,FILL].map(C=>[0,1,2].map(c=>mood.slice(0,4).reduce((s,m,i)=>s+m*C[i][c],0)*glow));
+ amb=[KEY,FILL].map((C,n)=>[0,1,2].map(c=>(mood.slice(0,4).reduce((s,m,i)=>s+m*C[i][c],0)*(1-mood[9])+mood[9]*[[.80,.10,.06],[.17,.018,.022]][n][c])*glow));
  skyAge=mood[1]>.05?skyAge+dt:0}
 function common(p,c){gl.useProgram(p);gl.uniform3fv(p.u('uCam'),c.pos);gl.uniformMatrix3fv(p.u('uBas'),false,[...c.r,...c.u,...c.f]);
  gl.uniform2fv(p.u('uTan'),tans());gl.uniform2f(p.u('uRes'),cv.width,cv.height);gl.uniform3fv(p.u('uC'),center);gl.uniform1f(p.u('uRad'),rad);
- gl.uniform1f(p.u('uTime'),time);gl.uniform3fv(p.u('uAmbKey'),amb[0]);gl.uniform3fv(p.u('uAmbFill'),amb[1]);gl.uniform4fv(p.u('uMood'),mood.slice(0,4));gl.uniform1f(p.u('uVoid'),mood[4]);gl.uniform4fv(p.u('uGrade'),mood.slice(5,9).map((x,i)=>x*Math.pow(glow,i<3?2.4:1.4)));
+ gl.uniform1f(p.u('uTime'),time);gl.uniform3fv(p.u('uAmbKey'),amb[0]);gl.uniform3fv(p.u('uAmbFill'),amb[1]);gl.uniform4fv(p.u('uMood'),mood.slice(0,4));gl.uniform1f(p.u('uVoid'),mood[4]);gl.uniform1f(p.u('uBlood'),mood[9]);gl.uniform4fv(p.u('uGrade'),mood.slice(5,9).map((x,i)=>x*Math.pow(glow,i<3?2.4:1.4)));
  gl.uniform1i(p.u('uNoise'),6);gl.uniform1f(p.u('uLamp'),lamp());gl.uniform1f(p.u('uFine'),smallest());gl.uniform1i(p.u('uBirds'),S.birds?1:0);gl.uniform1f(p.u('uAge'),skyAge);gl.uniform1f(p.u('uPix0'),2*tans()[1]/cv.height);
- gl.uniform1i(p.u('uPed'),pedType());gl.uniform1f(p.u('uPedH'),PEDH[pedType()]);
+ gl.uniform1i(p.u('uPed'),pedType());gl.uniform1f(p.u('uPedH'),Math.max(.002,hov));
  gl.uniform1f(p.u('uPedR'),Math.max(.25,Math.min(pedType()<7?3:9,rad*(pedType()<7?.6:.75))));gl.uniform1i(p.u('uColMode'),S.col);gl.uniform1f(p.u('uHue'),S.hue);
  gl.uniform2f(p.u('uRoom'),half(),ceil());gl.uniform1f(p.u('uDash'),S.dash/100);gl.uniform1f(p.u('uFlow'),flow);gl.uniform1f(p.u('uRattle'),rattle);gl.uniform1i(p.u('uRule'),S.rule);gl.uniform1i(p.u('uPal'),S.pal);
  gl.uniform1f(p.u('uSpiral'),S.spiral);gl.uniform1f(p.u('uTwist'),2/REACH[S.reach])}
@@ -234,8 +240,8 @@ function wallUniforms(p){const T=S.wall&&!solid.parts&&!(outside&&S.wall===3)?(f
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
- gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);
+ gl.uniform1f(p.u('uRefl'),deep()?1-(1-S.refl/100)*.35:S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),deep()?Math.round(cap):Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uCut'),deep()?.0012:lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);
  const C=solid.parts;gl.uniform1i(p.u('uParts'),C?C.length:0);if(C){const a=new Int32Array(8);C.forEach((q,i)=>a.set([q.first,q.count],i*2));gl.uniform2iv(p.u('uPart[0]'),a);
   gl.uniform1i(p.u('uStartPart'),flight?flight.b||0:0);gl.uniform1i(p.u('uRule'),0)}
  Shut.uniforms(p);Paint.uniforms(p);}
@@ -271,7 +277,7 @@ function roomLite(c){const w=Math.max(64,Math.round(cv.width*.62)),h=Math.max(64
   const mk=(f,q)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,f,w,h);for(const[n,v]of[[gl.TEXTURE_MIN_FILTER,q],[gl.TEXTURE_MAG_FILTER,q],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,n,v);return t};
   roomBuf={w,h,c:mk(gl.RGBA8,gl.LINEAR),d:mk(gl.DEPTH_COMPONENT24,gl.NEAREST),fb:gl.createFramebuffer()};gl.bindFramebuffer(gl.FRAMEBUFFER,roomBuf.fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,roomBuf.c,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,roomBuf.d,0);roomKey=''}
- const key=[...c.pos,...c.f,...c.u].map(x=>x.toFixed(4)).join()+S.scene+S.ped+rad+mood[4]+glow.toFixed(2);
+ const key=[...c.pos,...c.f,...c.u].map(x=>x.toFixed(4)).join()+S.scene+hov+rad+mood[4]+glow.toFixed(2);
  if(key!==roomKey||++roomTick>1){roomKey=key;roomTick=0;gl.bindFramebuffer(gl.FRAMEBUFFER,roomBuf.fb);gl.viewport(0,0,w,h);common(PR,c);inner(PR,c);gl.uniform2f(PR.u('uRes'),w,h);gl.uniform1f(PR.u('uPix0'),2*tans()[1]/h);
   gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}
  gl.useProgram(PB);gl.uniform1i(PB.u('uCol'),8);gl.uniform1i(PB.u('uDep'),9);gl.uniform2f(PB.u('uRes'),cv.width,cv.height);
@@ -311,8 +317,8 @@ const bugsOn=()=>S.bugs&&S.scene!==4&&mood[4]<.5;
 // Leistungsregler: q von 0 (sparsam) bis 1 (fein). Gemessen wird der Median von je 24 Bildabständen.
 let slow=0,cap=48,last=0,still=0,sharp=false,q=lite?.35:.5;
 const pace={d:[],good:0,wait:4,raised:false,stuck:0,prev:0,low:0,base:1/60};
-const density=()=>{const m=Math.min(2.5,window.devicePixelRatio||1);return lite?.55+(Math.min(m,1.6)-.55)*q:Math.min(m,.45+(m-.45)*q)};
-const bounceCap=()=>lite?Math.round(7+15*q):Math.round(12+36*Math.min(1,q*1.6));
+const density=()=>{const m=Math.min(2.5,window.devicePixelRatio||1);if(eco())return .45+.2*q;if(deep())return .42+.4*q;return lite?.55+(Math.min(m,1.6)-.55)*q:Math.min(m,.45+(m-.45)*q)};
+const bounceCap=()=>deep()?Math.round(44+40*q):eco()?8:lite?Math.round(7+15*q):Math.round(12+36*Math.min(1,q*1.6));
 function govern(dt){
  if(dt>=.099){if(++slow>2){q*=.5;slow=0;pace.d=[]}return}slow=0;
  pace.d.push(dt);if(pace.d.length<24)return;
@@ -349,19 +355,19 @@ function drawWave(){const e=$('waveCv');if($('pLight').hidden||!e.offsetParent)r
  g.clearRect(0,0,w,h);g.strokeStyle='#e8a765';g.lineWidth=2;g.beginPath();
  for(let x=0;x<=w;x++){const t=base+x/w*2;x?g.lineTo(x,y(t)):g.moveTo(x,y(t))}g.stroke();
  g.fillStyle='#fff';g.beginPath();g.arc((osc-base)/2*w,y(osc),4,0,7);g.fill()}
-function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 120-Hz-Handys: 60 Bilder genügen und halten das Gerät kühl
+function loop(now){requestAnimationFrame(loop);if(lite&&now-last<(eco()?30:10))return; // 120-Hz-Handys: 60 Bilder genügen und halten das Gerät kühl
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);moonFrame(dt);Mod.step(dt);const moving=Mod.active()||Fx.on()&&!flight||Chain.flying||Pick.moving()||S.ambosc||Math.abs(glow-Math.pow(2,S.ambl/100))>.01||bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);Mod.step(dt);Fx.step(time);const moving=Mod.active()||Fx.on()&&!flight||Chain.flying||Pick.moving()||S.ambosc||mood[9]>.01||Math.abs(glow-Math.pow(2,S.ambl/100))>.01||bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));
  if(dirty)still=0;
  const wantSharp=!moving&&!dirty&&still>.25;
- if(moving||dirty)govern(dt);cap=wantSharp?48:bounceCap();
+ if(moving||dirty)govern(dt);cap=wantSharp?(deep()?128:48):bounceCap();
  // Leinwand nur bei spürbarem Unterschied neu anlegen
- let d=wantSharp?Math.min(lite?1.8:2.5,window.devicePixelRatio||1):density();
+ let d=wantSharp?Math.min(deep()?1.1:lite?1.8:2.5,window.devicePixelRatio||1):density();
  d=Math.min(d,Math.sqrt((lite?1.3e6:2.4e6)/Math.max(1,cv.clientWidth*cv.clientHeight)));
  const w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(Math.abs(cv.width/w-1)>.045||Math.abs(cv.width/cv.height-w/h)>.01||(wantSharp&&cv.width!==w)){cv.width=w;cv.height=h}
  const fr=frameState(dt);render(fr.cam,fr.inside,fr.open);dirty=false;sharp=wantSharp}

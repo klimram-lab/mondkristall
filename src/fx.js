@@ -44,14 +44,14 @@ void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;gl_FragDepth=vB.x;
  else if(uK==3){float a=(.10+.16*vA.y)*(1.-vA.x*.75)*smoothstep(.5,2.5,vB.z)*(1.-smoothstep(9.,16.,vB.z));o=vec4(vec3(.62,.72,.85)*a*(.45+lit()*.55),0);}
  else{vec2 q=p;float y=q.y-abs(q.x)*vA.x*.55+q.x*q.x*.25;float a=(1.-smoothstep(.05,.11,abs(y)+max(abs(q.x)-.55,0.)*.5))*(1.-smoothstep(.8,.95,abs(q.x)));
   a=max(a,1.-smoothstep(.8,1.15,length(q/vec2(.10,.17))));if(a<.02)discard;o=vec4(vec3(.015,.014,.018)+uAmbKey*.03,a*vB.y);}}`;
-const SKY=HEAD+`uniform sampler2D uNoise; uniform int uAur,uBolt; uniform float uBack; out vec4 o;
+const SKY=HEAD+`uniform sampler2D uNoise; uniform int uAur,uBolt; uniform float uBack; uniform vec2 uStrike; out vec4 o;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=texelFetch(uNoise,ivec2(i)&255,0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 float h(float n){return fract(sin(n*91.73+7.31)*43758.5453);}
 void main(){vec3 d=rayDir(),c=vec3(0);float hh=max(d.y,0.);
  if(uAur>0&&d.y>.02){vec2 q=d.xz/(hh+.22);float x=q.x*.9+q.y*.35+1.6*vn(q*.55+uTime*.012),fold=vn(vec2(x*1.6,uTime*.03))+.5*vn(vec2(x*4.1+3.,uTime*.05));
   float a=exp(-pow((q.y*.55-q.x*.30-.9+fold*1.4)*1.25,2.)),b=exp(-pow((q.x*.5+q.y*.4+.7-fold*1.2)*1.5,2.)),ray=.45+.65*vn(vec2(x*15.+fold*5.,uTime*.09));
   c+=(a+.6*b)*ray*smoothstep(.02,.2,hh)*mix(vec3(.05,.42,.24),vec3(.30,.08,.36),smoothstep(.22,.7,hh))*.75;}
- if(uBolt>0){float slot=floor(uTime/4.5),t=uTime-slot*4.5-h(slot)*3.2;
+ if(uBolt>0){float slot=uStrike.y,t=uStrike.x;
   if(t>0.&&t<.6){float I=exp(-t*11.)+.7*exp(-abs(t-.2)*28.)+.3*exp(-abs(t-.34)*40.);
    float az=atan(uBas[2].x,uBas[2].z)+(h(slot+1.)-.5)*1.6,da=atan(d.x,d.z)-az;da=atan(sin(da),cos(da))*sqrt(max(1.-d.y*d.y,0.));
    float y=d.y,jag=(vn(vec2(y*11.,slot))-.5)*.16+(vn(vec2(y*37.,slot+9.))-.5)*.05+(vn(vec2(y*113.,slot+4.))-.5)*.016,top=.55+.3*h(slot+2.);
@@ -59,13 +59,16 @@ void main(){vec3 d=rayDir(),c=vec3(0);float hh=max(d.y,0.);
    float fork=step(y,top*.6)*exp(-abs(da-jag-(top*.6-y)*.55-(vn(vec2(y*61.,slot+2.))-.5)*.03)/.0022)*.55*smoothstep(top*.18,top*.4,y);
    c+=vec3(.75,.82,1.)*I*((line+fork)*step(-.01,y)*(1.-smoothstep(top*.85,top,y))*1.6+.07+.16*exp(-da*da*3.)*smoothstep(-.1,.4,y));}}
  o=vec4(c,0);gl_FragDepth=uBack;}`;
-let P=null,Q=null;
+let P=null,Q=null;const strike={t:-9,n:0,next:0};
 const fx={BIT,
+ // Zeitpunkt der Blitze; der Donner folgt dem Licht
+ step(t){if(!(S.fx&BIT.bolt)||t<strike.next&&strike.next-t<12)return;if(strike.next){strike.t=t;strike.n++;Sound.thunder(.3+Math.random()*2)}strike.next=t+2.5+Math.random()*5},
  on:()=>S.fx>0||S.birds&&(S.scene===0||S.scene===5),
  draw(c){if(!fx.on())return;if(!P){P=prog(VS,FS);Q=prog(VS_FULL,SKY)}
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.depthMask(false);gl.bindVertexArray(empty);
   if(S.fx&(BIT.aurora|BIT.bolt)){gl.blendFunc(gl.ONE,gl.ONE);common(Q,c);gl.uniform1i(Q.u('uAur'),S.fx&BIT.aurora?1:0);gl.uniform1i(Q.u('uBolt'),S.fx&BIT.bolt?1:0);
    // gleich hinter dem Kristall, so bleibt er frei davor
+   gl.uniform2f(Q.u('uStrike'),time-strike.t,strike.n);
    const z=V3.len(V3.sub(center,c.pos))+rad*1.7;gl.uniform1f(Q.u('uBack'),Math.min(.9999,Math.log(z/.001)/Math.log(900000)));gl.drawArrays(gl.TRIANGLES,0,3)}
   common(P,c);const run=(k,n,add,mode)=>{gl.blendFunc(add?gl.ONE:gl.SRC_ALPHA,add?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(P.u('uK'),k);gl.drawArrays(mode??gl.POINTS,0,n)};
   if(S.birds&&(S.scene===0||S.scene===5))run(4,15,false);
