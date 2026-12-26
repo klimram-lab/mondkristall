@@ -251,7 +251,7 @@ function showCorner(){const c=document.body.classList;if(c.contains('calmc'))sho
 addEventListener('keydown',e=>{if(e.key==='Tab'){showControls();showCorner()}},true);
 for(const k of['pointerdown','focusin']){document.querySelector('nav').addEventListener(k,()=>showControls());for(const e of[$('fs'),$('wakeUp')])e.addEventListener(k,()=>showCorner())}
 // Am iPad und iPhone bringt Vollbild nichts: Die Statusleiste bleibt dort immer stehen
-if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)$('fs').hidden=true;
+if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1){$('fs').hidden=true;document.documentElement.classList.add('ios')}
 // Vollbild (nicht jeder Browser und nicht jede Einbettung erlaubt es)
 const noFS=()=>toast('Vollbild ist hier gesperrt. Am Computer hilft oft die Taste F11.');
 $('fs').onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}

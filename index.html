@@ -40,6 +40,8 @@ table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:ta
 small{color:var(--mut)}.warn{color:#ffb59c;margin-top:6px}
 /* Knöpfe rechts oben */
 #corner{position:fixed;right:8px;top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:5}#corner button{font-size:13px;padding:6px 12px;opacity:.85}body:not(.diving) #wakeUp{display:none}
+/* iPad und iPhone legen Uhrzeit, Datum und Akku über die App und lassen das nicht abschalten: Knöpfe und Titel rücken darunter */
+.ios #corner{top:calc(max(env(safe-area-inset-top),24px) + 22px)}.ios header{top:calc(max(env(safe-area-inset-top),24px) + 8px)}.ios #toast{top:104px}
 #ring{transition:opacity .7s}.idle #ring{opacity:0}.idle,.idle #cv{cursor:none}
 #rowWaveCv[hidden]{display:none}
 #ringInfo{margin:2px 0 0;font-size:12px;opacity:.75;text-align:center}
@@ -3723,7 +3725,7 @@ function showCorner(){const c=document.body.classList;if(c.contains('calmc'))sho
 addEventListener('keydown',e=>{if(e.key==='Tab'){showControls();showCorner()}},true);
 for(const k of['pointerdown','focusin']){document.querySelector('nav').addEventListener(k,()=>showControls());for(const e of[$('fs'),$('wakeUp')])e.addEventListener(k,()=>showCorner())}
 // Am iPad und iPhone bringt Vollbild nichts: Die Statusleiste bleibt dort immer stehen
-if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)$('fs').hidden=true;
+if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1){$('fs').hidden=true;document.documentElement.classList.add('ios')}
 // Vollbild (nicht jeder Browser und nicht jede Einbettung erlaubt es)
 const noFS=()=>toast('Vollbild ist hier gesperrt. Am Computer hilft oft die Taste F11.');
 $('fs').onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement){d.exitFullscreen();return}
