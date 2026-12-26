@@ -220,7 +220,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pRoom" hidden>
  <h4>Welt</h4>
- <label class="row">Szenerie<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option></select><output></output></label>
+ <label class="row">Szenerie<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option><option value="7">Canyon, Oase und Stufenpyramiden</option></select><output></output></label>
  <div class="chips world"><label><input type="checkbox" id="people" checked> Menschen</label><label><input type="checkbox" id="crowd"> Mehr Menschen</label><label><input type="checkbox" id="bugs"> Insekten</label><label><input type="checkbox" id="birds"> Vögel, Fische</label><label><input type="checkbox" data-fx="spirit"> Krafttiere</label><label><input type="checkbox" data-fx="dragon"> Libellen</label><label><input type="checkbox" data-fx="petals"> Kirschblüten</label><label><input type="checkbox" data-fx="sparks"> Funken</label><label><input type="checkbox" data-fx="rain"> Regen</label><label><input type="checkbox" data-fx="bolt"> Blitze</label><label><input type="checkbox" data-fx="aurora"> Nordlicht</label></div>
  <label class="row">Schwebehöhe<input type="range" id="hover" min="0" max="4" step="0.02"><output id="hoverV"></output></label>
  <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
@@ -747,6 +747,7 @@ vec3 lightAt(vec3 p,vec3 n){
   L+=vec3(.16,.25,.46)*max(dot(n,vec3(-.437,.372,-.819)),0.)*.95+vec3(.007,.011,.022)*(.7+.3*n.y);
   for(int i=0;i<3;i++){vec3 l=vec3(i==0?-6.:i==1?7.4:3.2,.55,i==0?-4.8:i==1?-7.6:10.6)-p;float d2=dot(l,l),fl=.8+.32*vn(vec2(uTime*3.1+float(i)*13.,float(i)))*vn(vec2(uTime*1.3,float(i)*5.));
    L+=vec3(3.4,1.05,.22)*fl*max(dot(n,l*inversesqrt(d2))*.85+.15,0.)/(1.+d2*.42);}}
+ else if(uScene==7){L+=moodMix(vec3(1.6,.80,.36),vec3(.14,.10,.16),vec3(.6,.66,.72),vec3(.04,.05,.10))*max(dot(n,vec3(-.585,.215,-.782))*1.2,0.)+moodMix(vec3(.20,.14,.13),vec3(.07,.10,.20),vec3(.22,.26,.31),vec3(.007,.010,.019));}
  else if(uScene==2){vec3 m=vec3(-.438,.302,-.847);
   L+=moodMix(vec3(1.25,.60,.24),vec3(.32,.58,.60),vec3(.60,.72,.88),vec3(.10,.06,.05))*max(dot(n,m)*1.2,0.)
     +moodMix(vec3(.17,.12,.13),vec3(.035,.055,.10),vec3(.15,.19,.26),vec3(.005,.007,.012))*(.6+.4*n.y);}
@@ -1420,10 +1421,119 @@ vec3 forest(vec3 o,vec3 d,out float t){
  c+=vec3(1.6,.55,.10)*motes(o,d,min(t,14.),-.05,.022,.05)*.20;
  return c;}
 
+// ── Canyon und Wüste: Oase auf der einen Seite, Dünen und Stufenpyramiden auf der anderen ──
+const vec3 DSUN=vec3(-.480,.290,-.828);
+const vec2 POND=vec2(-11.5,-3.5);
+float dterr(vec2 p){
+ float r=length(p),side=smoothstep(6.,-12.,p.x),dune=0.,h=0.;
+ // Osten: Dünen mit scharfem Kamm, Luvseite flach, Leeseite steil
+ if(side<1.&&r>14.){float w=p.x*.085+p.y*.040+3.1*vn(p*.028)+1.1*vn(p*.075+5.),f=fract(w),ridge=f<.72?f/.72:(1.-f)/.28;
+  dune=pow(ridge,1.5)*(1.3+3.4*vn(p*.021+3.))*smoothstep(14.,34.,r)*smoothstep(12.,24.,r);}
+ // Westen: Tafelberge in Stufen, dazwischen die Schlucht
+ if(side>0.&&r>22.){float m=fbm(p*.030+vec2(7.,2.))+.10*vn(p*.13)-.05;
+  if(m>.34){float gorge=smoothstep(2.,11.,abs(p.y+6.*sin(p.x*.047)+9.*vn(p*.02)-4.));
+   h=(m-.34)*78.*smoothstep(22.,46.,r)*gorge;float k=floor(h/3.6),q=fract(h/3.6);
+   h=(k+smoothstep(.62,.93,q))*3.6+q*.5+.35*vn(p*.7);}}
+ return mix(dune,h,side);}
+// Stufenpyramide: sieben Absätze, von Wind und Sand rund geschliffen, eine Flanke eingestürzt
+float zsdf(vec3 p,float a,float H,float seed){
+ float th=H/7.,k0=clamp(floor(p.y/th),0.,6.),d=1e5;
+ for(int i=-1;i<=1;i++){float k=clamp(k0+float(i),0.,6.),w=a*(1.-k*.118);
+  vec3 q=abs(p-vec3(0,th*(k+.5),0))-vec3(w,th*.5,w)+.28;d=min(d,length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-.28);}
+ d+=(vn(vec2(p.x+p.z*.63,p.y*1.3+p.z*.41-p.x*.23)*.36+seed)-.5)*.62+(vn(vec2(p.x*.71-p.z*.82,p.y*2.1+p.x*.33+p.z*.27)*1.1+seed*7.)-.5)*.26+(vn(p.xz*2.3+p.y*1.7)-.5)*.12;
+ return max(d,a*.30-length(p-vec3(-a*.55,H*.62,a*.50*(seed>1.5?-1.:1.)))+(vn(vec2(p.x+p.z,p.y)*.8)-.5)*.9);}
+void zikkurat(vec3 o,vec3 d,vec3 c,float a,float H,float seed,inout float best,inout vec3 bn,inout float hit_){
+ vec3 ro=o-c,id_=1./(d+vec3(1e-5));float g=a+1.;
+ vec3 t0=(vec3(-g,0,-g)-ro)*id_,t1=(vec3(g,H+1.,g)-ro)*id_,n0=min(t0,t1),n1=max(t0,t1);
+ float x=max(max(max(n0.x,n0.y),n0.z),0.),far=min(min(n1.x,n1.y),min(n1.z,best));if(x>=far)return;
+ for(int i=0;i<(LITE?48:64);i++){float s=zsdf(ro+d*x,a,H,seed);if(s<.002+.0012*x){best=x;hit_=seed;vec3 p=ro+d*x;const vec2 e=vec2(.07,-.07);
+    bn=normalize(e.xyy*zsdf(p+e.xyy,a,H,seed)+e.yyx*zsdf(p+e.yyx,a,H,seed)+e.yxy*zsdf(p+e.yxy,a,H,seed)+e.xxx*zsdf(p+e.xxx,a,H,seed));return;}
+  x+=s*.48;if(x>far)return;}}
+void pyramids(vec3 o,vec3 d,inout float best,inout vec3 bn,inout float hit_){
+ zikkurat(o,d,vec3(44.,-1.,-20.),15.,15.5,1.,best,bn,hit_);
+ zikkurat(o,d,vec3(62.,-1.,22.),11.,10.5,2.,best,bn,hit_);}
+// Strecke zwischen Strahl und Stück: Abstand und Lage
+vec3 nearSeg(vec3 o,vec3 d,vec3 a,vec3 b){vec3 u=b-a,w=o-a;float B=dot(d,u),C=dot(u,u),D=dot(d,w),E=dot(u,w),den=C-B*B;
+ float s=clamp(den>1e-5?(E-B*D)/den:0.,0.,1.),t=max(0.,B*s-D);s=clamp(dot(o+d*t-a,u)/C,0.,1.);return vec3(length(o+d*t-a-u*s),t,s);}
+// Palmen um die Oase: schief, struppig, mit herabhängendem altem Laub
+void palms(vec3 o,vec3 d,inout float best,inout vec3 col){
+ {vec3 l=vec3(POND.x,4.,POND.y)-o;float tc=dot(l,d);if(tc<-12.||dot(l,l)-tc*tc>144.)return;}
+ for(int i=0;i<6;i++){float fi=float(i),an=fi*1.13+.4+.5*h21(vec2(fi,3.));
+  vec3 base=vec3(POND.x+cos(an)*(5.4+1.8*h21(vec2(fi,4.))),0,POND.y+sin(an)*(4.6+1.8*h21(vec2(fi,5.))));
+  float H=3.2+3.4*h21(vec2(fi,6.));vec3 lean=vec3(cos(an*2.3),0,sin(an*2.3))*(.5+1.3*h21(vec2(fi,7.)));
+  vec3 mid=base+lean*.35+vec3(0,H*.55,0),top=base+lean+vec3(0,H,0);
+  vec3 l=base+lean*.5+vec3(0,H*.6,0)-o;float tc=dot(l,d),R=H*.6+2.6;if(tc<-R||dot(l,l)-tc*tc>R*R)continue;
+  for(int s=0;s<2;s++){vec3 a=s==0?base:mid,b=s==0?mid:top,n=nearSeg(o,d,a,b);float y=mix(a.y,b.y,n.z),rad_=.19-.012*y+.025*step(.55,fract(y*4.));
+   if(n.x<rad_&&n.y<best){best=n.y;col=vec3(.075,.048,.028)*(.7+.6*fract(y*4.));}}
+  for(int f=0;f<9;f++){float ff=float(f),fa=ff*2.39996+fi,old=step(6.5,ff),len=1.7+1.3*h21(vec2(fi+ff,8.));
+   vec3 dir=vec3(cos(fa),0,sin(fa)),side=vec3(-dir.z,0,dir.x);float sway=.05*sin(uTime*.9+ff+fi*2.),rise=old>0.?-.5:.10+.6*h21(vec2(ff,fi+9.));
+   vec3 p1=top+dir*len*(old>0.?.25:.55)+vec3(0,len*(rise*.55+sway),0),p2=top+dir*len*(old>0.?.35:1.)+vec3(0,old>0.?-len*.75:len*(rise*.15-.35)+sway,0),p0=top;
+   for(int s=0;s<2;s++){vec3 a=s==0?p0:p1,b=s==0?p1:p2,n=nearSeg(o,d,a,b);float along=(float(s)+n.z)*.5;
+    float wdt=.27*sin(3.14159*clamp(along*.92+.06,0.,1.))*(.12+.88*step(.50,fract(along*15.+ff*.37)));
+    vec3 v=o+d*n.y-mix(a,b,n.z);v.y*=v.y>0.?3.2:1.;     // Fiedern hängen, oben bleibt das Blatt flach
+    if(length(v)<max(wdt,.025*(1.-along))&&n.y<best){best=n.y;col=(old>0.?vec3(.13,.085,.035):vec3(.030,.060,.022))*(.75+.5*h21(vec2(ff,fi)))*(.8+.4*smoothstep(wdt,0.,length(v)));}}}}}
+vec3 desert(vec3 o,vec3 d,out float t){
+ vec3 sky=skyColor(d);if(uBirds==1)sky=flocks(sky,d);
+ vec3 hz=skyBase(normalize(vec3(d.x,.03,d.z)));
+ // Gelände: bis zum Treffer schreiten
+ float x=.05,px=x,tt=1e9,maxT=230.;
+ if(d.y<.30){int N=LITE?64:88;for(int i=0;i<N;i++){vec3 p=o+d*x;if(x>maxT||(d.y>0.&&p.y>26.))break;float g=p.y-dterr(p.xz);
+   if(g<.004*x){float a=px,b=x;for(int j=0;j<5;j++){float m=(a+b)*.5;vec3 q=o+d*m;if(q.y<dterr(q.xz))b=m;else a=m;}tt=b;break;}
+   px=x;x+=clamp(g*.55,.10+x*.042,1.6+x*.12);}
+  if(tt>1e8&&d.y<.001)tt=min(x,600.);}
+ vec3 bn=vec3(0,1,0);float pyr=0.,tp=min(tt,900.);pyramids(o,d,tp,bn,pyr);
+ t=pyr>0.?tp:min(tt,600.);vec3 c=sky;
+ float sunk=clamp(uMood.x+uMood.y*.45+uMood.z*.7+uMood.w*.2,0.,1.);
+ if(t<599.){vec3 p=o+d*t,n;float fp=t*uPix0,det=clamp(1.3-fp*6.,0.,1.),east=smoothstep(-10.,8.,p.x);vec3 alb;float wet=0.;
+  if(pyr>0.){n=bn;vec2 s=abs(n.y)>.72?p.xz:vec2(abs(n.x)>abs(n.z)?p.z:p.x,p.y);
+   // verwitterte Lehmziegel und Sandstein
+   float row=floor(s.y/.42),bx=s.x/1.1+h21(vec2(row,2.)),stone=h21(vec2(row,floor(bx)));
+   float joint_=max(smoothstep(.44,.50,abs(fract(s.y/.42)-.5)),smoothstep(.46,.50,abs(fract(bx)-.5)));
+   alb=mix(vec3(.34,.20,.11),vec3(.52,.36,.20),stone*.55+fbm(s*.35)*.6);alb*=1.-.45*joint_*det;alb*=.72+.45*fbm(s*1.7)+.2*vn(s*9.)*det;
+   alb=mix(alb,alb*.55,smoothstep(.55,.8,vn(vec2(s.x*.9,s.y*.12))));                      // Regenrinnen
+   alb=mix(alb,vec3(.55,.40,.23),smoothstep(2.6,0.,p.y+1.4*vn(p.xz*.4)));                  // Sandverwehung am Fuß
+   n=normalize(n+vec3(vn(s*2.3)-.5,vn(s*2.3+7.)-.5,vn(s*2.3+13.)-.5)*.26*det);}
+  else{float e=max(.08,t*.004),h0=p.y;
+   h0=dterr(p.xz);n=normalize(vec3(h0-dterr(p.xz+vec2(e,0)),e,h0-dterr(p.xz+vec2(0,e))));
+   // Sand mit Windrippeln
+   float rip=sin((p.x*.91+p.z*.41)*9.+fbm(p.xz*.6)*7.)*clamp(1.2-fp*14.,0.,1.);
+   vec3 sand=mix(vec3(.47,.31,.16),vec3(.60,.43,.24),fbm(p.xz*.19))*(1.+.10*rip)*(.93+.14*vn(p.xz*23.)*det);
+   n=normalize(n+vec3(.91,0,.41)*cos((p.x*.91+p.z*.41)*9.+fbm(p.xz*.6)*7.)*.10*clamp(1.2-fp*14.,0.,1.)*east);
+   // Gesteinsschichten im Canyon
+   float lay=p.y*.62+vn(p.xz*.06)*1.4,ly=floor(lay);vec3 rock=mix(vec3(.28,.085,.040),vec3(.50,.23,.09),h21(vec2(ly,3.)));
+   rock=mix(rock,vec3(.55,.40,.26),step(.76,h21(vec2(ly,11.))));rock*=(.78+.35*vn(vec2(lay*7.,vn(p.xz*.4)*3.)))*(.85+.3*fbm(p.xz*.8+p.y));
+   float steep=smoothstep(.93,.68,n.y),canyon=1.-east;
+   alb=mix(sand,rock,max(steep*canyon,canyon*smoothstep(.8,2.6,p.y)));
+   // Oase: Grün und dunkle Erde um das Wasser
+   float od=length((p.xz-POND)*vec2(.92,1.12))+1.5*(vn(p.xz*.5)-.5);
+   float green=smoothstep(8.6,4.6,od)*smoothstep(.45,.62,vn(p.xz*1.7)+.22*smoothstep(7.,4.4,od));
+   alb=mix(alb,mix(vec3(.050,.085,.022),vec3(.13,.15,.045),vn(p.xz*7.))*(.6+.8*vn(p.xz*31.)*det+.4*(1.-det)),green);
+   alb=mix(alb,alb*.45,smoothstep(5.4,4.4,od));wet=smoothstep(4.45,4.25,od)*step(p.y,.3);
+   }
+  float sh=1.;for(int i=1;i<(LITE?4:6);i++){float l=float(i*i)*(LITE?1.5:.95);vec3 q=p+DSUN*l+vec3(0,.12,0);sh=min(sh,clamp(1.+(q.y-dterr(q.xz))/(l*.12+.35),0.,1.));}
+  if(sh>.05){float st=300.;vec3 sn;float sp=0.;pyramids(p+n*.45+DSUN*.3,DSUN,st,sn,sp);if(sp>0.)sh*=.3;}
+  float ndl=max(dot(n,DSUN),0.);
+  vec3 sunc=moodMix(vec3(2.05,1.02,.45),vec3(.20,.14,.20),vec3(.85,.92,1.0),vec3(.05,.07,.13));
+  vec3 amb_=skyBase(vec3(0,.6,0))*.75+moodMix(vec3(.10,.06,.05),vec3(.05,.07,.14),vec3(.12,.14,.18),vec3(.006,.008,.015));
+  c=alb*(sunc*(ndl*sh+.20*max(dot(n,vec3(.80,.10,.59)),0.))+amb_*(.55+.45*n.y));   // zweite Zahl: Widerschein der Wände
+  c=mix(c,lum(c)*vec3(1.9,.55,.45),uBlood*.6)+alb*bodyLight(p,n);
+  if(pyr<.5)c*=mix(.35,1.,smoothstep(uPedR*.7,uPedR*2.,length(p.xz-uC.xz)));
+  if(wet>0.){vec2 w=(vec2(vn(p.xz*1.7+uTime*.14),vn(p.xz*1.7-uTime*.11+7.))-.5)*.035;vec3 rr=reflect(d,normalize(vec3(w.x,1.,w.y)));rr.y=abs(rr.y);
+   float fr=.08+.92*pow(1.-max(-d.y,0.),4.);vec3 refl=skyColor(rr);float bt=300.;vec3 pc=refl;palms(p+vec3(0,.02,0),rr,bt,pc);if(bt<299.)refl=pc*.5;
+   c=mix(c,vec3(.006,.024,.020)*(.4+sunk)+refl*fr,wet);gMir=wet*(.10+fr*.6);}
+  c=mix(c,hz*.95,max((1.-exp(-t*.0030))*.9,smoothstep(70.,210.,t)));}
+ // Palmen davor
+ float bt=t<599.?t:600.;vec3 pc=c;palms(o,d,bt,pc);
+ if(bt<t-.001){t=bt;gMir=0.;vec3 p=o+d*bt;vec3 amb_=skyBase(vec3(0,.6,0))*.8+.02;c=pc*(moodMix(vec3(1.7,.85,.40),vec3(.14,.12,.20),vec3(.8,.85,.9),vec3(.05,.07,.13))*(.35+.3*vn(p.xz*3.+p.y))+amb_*1.3);c=mix(c,hz,(1.-exp(-bt*.0030))*.9);}
+ // Staub in der tiefen Sonne
+ c+=moodMix(vec3(.55,.26,.09),vec3(.06,.05,.10),vec3(.10,.11,.13),vec3(.0))*pow(max(dot(d,DSUN),0.),8.)*(1.-exp(-t*.012))*.28;
+ c+=moodMix(vec3(.9,.55,.25),vec3(.3,.3,.45),vec3(.7,.75,.8),vec3(.0))*motes(o,d,min(t,14.),-.004,.016,.04)*.14;
+ return c;}
+
 // liefert Farbe, t = Trefferentfernung
 vec3 roomColorLit(vec3 o,vec3 d,out float t){
  vec3 c;
- if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else if(uScene==6)c=forest(o,d,t);else c=gallery(o,d,t);
+ if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else if(uScene==6)c=forest(o,d,t);else if(uScene==7)c=desert(o,d,t);else c=gallery(o,d,t);
  vec3 pn;float tp=pedHit(o,d,t,pn);
  if(tp>0.){t=tp;vec3 p=o+d*t;vec3 alb=pedColor(p,pn,t*uPix0);gMir=0.;
   c=alb*(lightAt(p,pn)*(uPed==5?1.:1.5)+uAmbFill*(uPed==5?.4:1.))+ledTint(vec3(0,-1,0))*uLamp*alb*max(pn.y,0.)*.9;
@@ -1438,7 +1548,7 @@ vec3 roomColorLit(vec3 o,vec3 d,out float t){
 // Schlanke Umgebung für Spiegelungen auf dem Glas: nur Himmel, Wasser oder Raumton
 vec3 graded(vec3 c,vec3 d,float sky);
 vec3 envLite(vec3 d){vec3 c;
- if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==6)c=mix(vec3(.010,.016,.030),vec3(.055,.030,.016),smoothstep(.35,-.3,d.y));else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
+ if(uScene==1||uScene==7)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==6)c=mix(vec3(.010,.016,.030),vec3(.055,.030,.016),smoothstep(.35,-.3,d.y));else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
  else c=moodMix(vec3(.16,.075,.035),vec3(.07,.09,.19),vec3(.17,.20,.24),vec3(.008,.007,.007))*(1.+.4*d.y);
  if(uScene==0||uScene==5)c=mix(c,vec3(.14,.014,.012)*(1.+.4*d.y),uBlood);
  return graded(c,d,.5)*(1.-uVoid);}
@@ -2193,11 +2303,11 @@ const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 // Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund, 5 Felsentempel
 // roomNeed: ein angedocktes Gebilde macht die Galerie so weit und hoch, wie es sie braucht
 let roomNeed=[0,0];
-const half=()=>S.scene?[0,30,14,14,16,27,15][S.scene]:Math.max(S.room/2,roomNeed[0]);
-const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:14):Math.max(roomHeight(S.room),roomNeed[1]);
+const half=()=>S.scene?[0,30,14,14,16,27,15,16][S.scene]:Math.max(S.room/2,roomNeed[0]);
+const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:S.scene===7?22:14):Math.max(roomHeight(S.room),roomNeed[1]);
 // so weit darf man selbst hinaus und hinauf
-const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5][S.scene]:half();
-const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17][S.scene]:ceil()-.15;
+const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5,34][S.scene]:half();
+const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17,20][S.scene]:ceil()-.15;
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
 const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
@@ -2282,7 +2392,7 @@ function buildSolid(){
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
 // Sockel gibt es nicht mehr: Der Kristall liegt auf (7) oder schwebt (8). S.hover in Metern, -1 = Höhe aus alten Presets
-const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3][S.scene]:S.ped];
+const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3,5][S.scene]:S.ped];
 const hoverWish=()=>S.hover>=0?S.hover:oldHeight();
 let hov=0;
 const pedType=()=>hov<.005?7:8;
@@ -3741,7 +3851,7 @@ $('hall').oninput=e=>{Sound.hall=+e.target.value;$('hallV').textContent=Math.rou
 $('amb').onchange=e=>{S.amb=e.target.value;dirty=true};
 const hoverUI=()=>{const h=hoverWish();$('hover').value=h;$('hoverV').textContent=h<.005?'liegt auf':de(h,2)+' m'};
 $('hover').oninput=e=>{leaveViews();S.hover=+e.target.value;roomChanged();hoverUI();dirty=true};
-$('scene').onchange=e=>{S.scene=+e.target.value;if(S.scene===1&&Sound.vol.waves<.3){Sound.vol.waves=.8;Sound.vol.stream=0;$('v_waves').value=.8;$('v_stream').value=0}if(S.scene===6){S.fx|=64;Fx.sync();S.amb='dunkel';$('amb').value=S.amb;if(!Sound.vol.fire){Sound.vol.fire=.7;$('v_fire').value=.7;Sound.apply()}}roomChanged();dirty=true};
+$('scene').onchange=e=>{S.scene=+e.target.value;if(S.scene===1&&Sound.vol.waves<.3){Sound.vol.waves=.8;Sound.vol.stream=0;$('v_waves').value=.8;$('v_stream').value=0}if(S.scene===7){S.amb='abend';$('amb').value=S.amb}if(S.scene===6){S.fx|=64;Fx.sync();S.amb='dunkel';$('amb').value=S.amb;if(!Sound.vol.fire){Sound.vol.fire=.7;$('v_fire').value=.7;Sound.apply()}}roomChanged();dirty=true};
 $('birds').onchange=e=>{S.birds=e.target.checked;dirty=true};
 $('crowd').onchange=e=>{S.crowd=e.target.checked?1:0;if(S.crowd){S.people=true;$('people').checked=true}dirty=true};
 $('people').onchange=e=>{S.people=e.target.checked;dirty=true};

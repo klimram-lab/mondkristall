@@ -22,11 +22,11 @@ const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 // Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund, 5 Felsentempel
 // roomNeed: ein angedocktes Gebilde macht die Galerie so weit und hoch, wie es sie braucht
 let roomNeed=[0,0];
-const half=()=>S.scene?[0,30,14,14,16,27,15][S.scene]:Math.max(S.room/2,roomNeed[0]);
-const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:14):Math.max(roomHeight(S.room),roomNeed[1]);
+const half=()=>S.scene?[0,30,14,14,16,27,15,16][S.scene]:Math.max(S.room/2,roomNeed[0]);
+const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:S.scene===7?22:14):Math.max(roomHeight(S.room),roomNeed[1]);
 // so weit darf man selbst hinaus und hinauf
-const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5][S.scene]:half();
-const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17][S.scene]:ceil()-.15;
+const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5,34][S.scene]:half();
+const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17,20][S.scene]:ceil()-.15;
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
 const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
@@ -111,7 +111,7 @@ function buildSolid(){
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
 // Sockel gibt es nicht mehr: Der Kristall liegt auf (7) oder schwebt (8). S.hover in Metern, -1 = Höhe aus alten Presets
-const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3][S.scene]:S.ped];
+const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3,5][S.scene]:S.ped];
 const hoverWish=()=>S.hover>=0?S.hover:oldHeight();
 let hov=0;
 const pedType=()=>hov<.005?7:8;
