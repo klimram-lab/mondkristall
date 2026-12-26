@@ -202,7 +202,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Bewegung<input type="range" id="fshift" min="0" max="100"><output id="fshiftV"></output></label>
  <label class="row">Farbdrift<input type="range" id="drift" min="0" max="100"><output id="driftV"></output></label>
  <label class="row">Takt<input type="range" id="bpm" min="0" max="140" step="2"><output id="bpmV"></output></label>
- <label class="row">Lichtbremse<input type="range" id="brake" min="0" max="100"><output id="brakeV"></output></label>
+ <label class="row">Blendschutz<input type="range" id="brake" min="0" max="100"><output id="brakeV"></output></label>
 </section>
 
 <section class="panel" id="pRoom" hidden>
@@ -258,7 +258,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ (unter <b>Körper</b>) spiegelt die Umgebung außen auf den Facetten.</p>
- <p>„Lichtbremse“ ist ein Blendschutz im Flug: Wird das Bild insgesamt sehr hell, dimmt sie es. Ein Doppelklick auf einen Regler setzt ihn zurück.</p>
+ <p>„Blendschutz“: Wird das Bild insgesamt sehr hell, dimmt er es. Bei dunklem Bild bewirkt er nichts. Ein Doppelklick auf einen Regler setzt ihn zurück.</p>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
  <h3>Schwingende Kurven</h3>
@@ -1410,7 +1410,7 @@ vec3 forest(vec3 o,vec3 d,out float t){
 
 // ── Canyon und Wüste: Oase auf der einen Seite, Dünen und Stufenpyramiden auf der anderen ──
 const vec3 DSUN=vec3(-.480,.290,-.828);
-const vec2 POND=vec2(-11.5,-3.5);
+const vec2 POND=vec2(-12.5,-4.5);
 float dterr(vec2 p){
  float r=length(p),side=smoothstep(6.,-12.,p.x),dune=0.,h=0.;
  // Osten: Dünen mit scharfem Kamm, Luvseite flach, Leeseite steil
@@ -1442,23 +1442,32 @@ void pyramids(vec3 o,vec3 d,inout float best,inout vec3 bn,inout float hit_){
 // Strecke zwischen Strahl und Stück: Abstand und Lage
 vec3 nearSeg(vec3 o,vec3 d,vec3 a,vec3 b){vec3 u=b-a,w=o-a;float B=dot(d,u),C=dot(u,u),D=dot(d,w),E=dot(u,w),den=C-B*B;
  float s=clamp(den>1e-5?(E-B*D)/den:0.,0.,1.),t=max(0.,B*s-D);s=clamp(dot(o+d*t-a,u)/C,0.,1.);return vec3(length(o+d*t-a-u*s),t,s);}
-// Palmen um die Oase: schief, struppig, mit herabhängendem altem Laub
+// Palmwedel: eine gebogene, zur Mitte gefaltete Blattfläche, in schräge Fiedern geschlitzt. Strahl und Fläche: quadratisch
+void wedel(vec3 o,vec3 d,vec3 T,float fa,float L,float a,float b,vec3 farbe,inout float best,inout vec3 col){
+ vec3 dir=vec3(cos(fa),0,sin(fa)),side=vec3(-dir.z,0,dir.x),ro=o-T;
+ {vec3 m=dir*L*.45+vec3(0,L*(a*.45-b*.22),0)-ro;float tc=dot(m,d),R=L*.62+.5+L*abs(a-b)*.3;if(tc<-R||dot(m,m)-tc*tc>R*R||tc-R>best)return;}
+ float s0=dot(ro,dir),ds=dot(d,dir),w0=dot(ro,side),dw=dot(d,side),k=.55,q=b/L,A=q*ds*ds;
+ for(int j=0;j<2;j++){float g=j==0?1.:-1.,B=d.y-a*ds+2.*q*s0*ds+k*g*dw,C=ro.y-a*s0+q*s0*s0+k*g*w0,x0=-1.,x1=-1.;
+  if(A<1e-5){if(abs(B)>1e-5)x0=-C/B;}else{float D=B*B-4.*A*C;if(D<0.)continue;D=sqrt(D);x0=(-B-D)/(2.*A);x1=(-B+D)/(2.*A);}
+  for(int r=0;r<2;r++){float x=r==0?x0:x1;if(x<=0.||x>=best)continue;float s=s0+ds*x,w=w0+dw*x;if(s<0.||s>L||g*w<0.)continue;
+   float aw=abs(w),breit=.66*pow(max(sin(3.14159*clamp(s/L*.88+.10,0.,1.)),0.),.6);
+   float fieder=fract((s-aw*1.1)*6.5+fa*3.),zerzaust=h21(vec2(floor((s-aw*1.1)*6.5+fa*3.),fa+g));
+   if(!(aw<.035*(1.3-s/L)||aw<breit*(.65+.5*zerzaust)&&fieder<.66-.3*aw/breit))continue;
+   vec3 n=normalize(vec3(0,1,0)-dir*(a-2.*q*s)+side*k*g);best=x;col=farbe*(.65+.55*abs(dot(n,DSUN))+.25*zerzaust)*(aw<.035?1.5:1.);}}}
+// Palmen am fernen Ufer: schief, struppig, mit herabhängendem altem Laub
 void palms(vec3 o,vec3 d,inout float best,inout vec3 col){
- {vec3 l=vec3(POND.x,4.,POND.y)-o;float tc=dot(l,d);if(tc<-12.||dot(l,l)-tc*tc>144.)return;}
- for(int i=0;i<6;i++){float fi=float(i),an=fi*1.13+.4+.5*h21(vec2(fi,3.));
-  vec3 base=vec3(POND.x+cos(an)*(5.4+1.8*h21(vec2(fi,4.))),0,POND.y+sin(an)*(4.6+1.8*h21(vec2(fi,5.))));
-  float H=3.2+3.4*h21(vec2(fi,6.));vec3 lean=vec3(cos(an*2.3),0,sin(an*2.3))*(.5+1.3*h21(vec2(fi,7.)));
-  vec3 mid=base+lean*.35+vec3(0,H*.55,0),top=base+lean+vec3(0,H,0);
-  vec3 l=base+lean*.5+vec3(0,H*.6,0)-o;float tc=dot(l,d),R=H*.6+2.6;if(tc<-R||dot(l,l)-tc*tc>R*R)continue;
-  for(int s=0;s<2;s++){vec3 a=s==0?base:mid,b=s==0?mid:top,n=nearSeg(o,d,a,b);float y=mix(a.y,b.y,n.z),rad_=.19-.012*y+.025*step(.55,fract(y*4.));
+ {vec3 l=vec3(POND.x,4.,POND.y)-o;float tc=dot(l,d);if(tc<-18.||dot(l,l)-tc*tc>290.)return;}
+ float weg=atan(POND.y,POND.x);
+ for(int i=0;i<6;i++){float fi=float(i),an=weg+(fi-2.5)*.56+.3*(h21(vec2(fi,3.))-.5);
+  float ab=7.0+2.6*h21(vec2(fi,4.));vec3 base=vec3(POND.x+cos(an)*ab,0,POND.y+sin(an)*ab);
+  float H=4.0+3.6*h21(vec2(fi,6.));vec3 lean=vec3(cos(fi*2.6),0,sin(fi*2.6))*(.6+1.3*h21(vec2(fi,7.)));
+  vec3 mid=base+lean*.30+vec3(0,H*.55,0),top=base+lean+vec3(0,H,0);
+  vec3 l=base+lean*.5+vec3(0,H*.6,0)-o;float tc=dot(l,d),R=H*.6+3.8;if(tc<-R||dot(l,l)-tc*tc>R*R)continue;
+  for(int s=0;s<2;s++){vec3 a=s==0?base:mid,b=s==0?mid:top,n=nearSeg(o,d,a,b);float y=mix(a.y,b.y,n.z),rad_=.20-.012*y+.025*step(.55,fract(y*4.));
    if(n.x<rad_&&n.y<best){best=n.y;col=vec3(.075,.048,.028)*(.7+.6*fract(y*4.));}}
-  for(int f=0;f<9;f++){float ff=float(f),fa=ff*2.39996+fi,old=step(6.5,ff),len=1.7+1.3*h21(vec2(fi+ff,8.));
-   vec3 dir=vec3(cos(fa),0,sin(fa)),side=vec3(-dir.z,0,dir.x);float sway=.05*sin(uTime*.9+ff+fi*2.),rise=old>0.?-.5:.10+.6*h21(vec2(ff,fi+9.));
-   vec3 p1=top+dir*len*(old>0.?.25:.55)+vec3(0,len*(rise*.55+sway),0),p2=top+dir*len*(old>0.?.35:1.)+vec3(0,old>0.?-len*.75:len*(rise*.15-.35)+sway,0),p0=top;
-   for(int s=0;s<2;s++){vec3 a=s==0?p0:p1,b=s==0?p1:p2,n=nearSeg(o,d,a,b);float along=(float(s)+n.z)*.5;
-    float wdt=.27*sin(3.14159*clamp(along*.92+.06,0.,1.))*(.12+.88*step(.50,fract(along*15.+ff*.37)));
-    vec3 v=o+d*n.y-mix(a,b,n.z);v.y*=v.y>0.?3.2:1.;     // Fiedern hängen, oben bleibt das Blatt flach
-    if(length(v)<max(wdt,.025*(1.-along))&&n.y<best){best=n.y;col=(old>0.?vec3(.13,.085,.035):vec3(.030,.060,.022))*(.75+.5*h21(vec2(ff,fi)))*(.8+.4*smoothstep(wdt,0.,length(v)));}}}}}
+  for(int f=0;f<11;f++){float ff=float(f),fa=ff*2.39996+fi*1.7,r1=h21(vec2(fi+ff,8.)),r2=h21(vec2(ff,fi+9.)),sway=.04*sin(uTime*.9+ff+fi*2.);
+   if(f<8){float L=2.5+1.1*r1,a=.15+1.25*ff/8.+.2*r2+sway;wedel(o,d,top,fa,L,a,1.05+.35*r2,vec3(.040,.085,.026)*(.8+.4*r1),best,col);}
+   else wedel(o,d,top-vec3(0,.15,0),fa,1.8+.8*r1,-.5-.7*r2,.7,vec3(.15,.095,.040),best,col);}}}
 vec3 desert(vec3 o,vec3 d,out float t){
  vec3 sky=skyColor(d);if(uBirds==1)sky=flocks(sky,d);
  vec3 hz=skyBase(normalize(vec3(d.x,.03,d.z)));
@@ -1492,7 +1501,7 @@ vec3 desert(vec3 o,vec3 d,out float t){
    float steep=smoothstep(.93,.68,n.y),canyon=1.-east;
    alb=mix(sand,rock,max(steep*canyon,canyon*smoothstep(.8,2.6,p.y)));
    // Oase: Grün und dunkle Erde um das Wasser
-   float od=length((p.xz-POND)*vec2(.92,1.12))+1.5*(vn(p.xz*.5)-.5);
+   float od=length((p.xz-POND)*vec2(.92,1.12))/1.35+1.3*(vn(p.xz*.45)-.5);
    float green=smoothstep(8.6,4.6,od)*smoothstep(.45,.62,vn(p.xz*1.7)+.22*smoothstep(7.,4.4,od));
    alb=mix(alb,mix(vec3(.050,.085,.022),vec3(.13,.15,.045),vn(p.xz*7.))*(.6+.8*vn(p.xz*31.)*det+.4*(1.-det)),green);
    alb=mix(alb,alb*.45,smoothstep(5.4,4.4,od));wet=smoothstep(4.45,4.25,od)*step(p.y,.3);
@@ -1505,9 +1514,13 @@ vec3 desert(vec3 o,vec3 d,out float t){
   c=alb*(sunc*(ndl*sh+.20*max(dot(n,vec3(.80,.10,.59)),0.))+amb_*(.55+.45*n.y));   // zweite Zahl: Widerschein der Wände
   c=mix(c,lum(c)*vec3(1.9,.55,.45),uBlood*.6)+alb*bodyLight(p,n);
   if(pyr<.5)c*=mix(.35,1.,smoothstep(uPedR*.7,uPedR*2.,length(p.xz-uC.xz)));
-  if(wet>0.){vec2 w=(vec2(vn(p.xz*1.7+uTime*.14),vn(p.xz*1.7-uTime*.11+7.))-.5)*.035;vec3 rr=reflect(d,normalize(vec3(w.x,1.,w.y)));rr.y=abs(rr.y);
-   float fr=.08+.92*pow(1.-max(-d.y,0.),4.);vec3 refl=skyColor(rr);float bt=300.;vec3 pc=refl;palms(p+vec3(0,.02,0),rr,bt,pc);if(bt<299.)refl=pc*.5;
-   c=mix(c,vec3(.006,.024,.020)*(.4+sunk)+refl*fr,wet);gMir=wet*(.10+fr*.6);}
+  if(wet>0.){vec2 w=(vec2(vn(p.xz*1.7+uTime*.14),vn(p.xz*1.7-uTime*.11+7.))-.5)*.035;vec3 rr=reflect(d,normalize(vec3(w.x*.5,1.,w.y*.5)));rr.y=abs(rr.y);
+   float fr=.12+.88*pow(1.-max(-d.y,0.),3.);vec3 refl=skyColor(rr),ro_=p+vec3(0,.02,0);
+   // im Wasser stehen auch die Wände des Canyons, die Dünen und die Pyramiden
+   {float y_=.5;for(int i=0;i<(LITE?18:28);i++){vec3 q=ro_+rr*y_;if(q.y>26.||y_>160.)break;float g=q.y-dterr(q.xz);if(g<.0){refl=mix(vec3(.30,.13,.06),hz,.35)*(.5+.5*amb_.r*2.);break;}y_+=clamp(g*.6,.6+y_*.06,3.+y_*.2);}}
+   {float st=300.;vec3 sn=vec3(0,1,0);float sp=0.;pyramids(ro_,rr,st,sn,sp);if(sp>0.)refl=mix(vec3(.42,.27,.14)*(sunc*max(dot(sn,DSUN),0.)*.6+amb_),hz,.2);}
+   float bt=300.;vec3 pc=refl;palms(ro_,rr,bt,pc);if(bt<299.)refl=pc*.8;
+   c=mix(c,vec3(.006,.024,.020)*(.4+sunk)+refl*fr,wet);gMir=wet*(.22+fr*.7);}
   c=mix(c,hz*.95,max((1.-exp(-t*.0030))*.9,smoothstep(70.,210.,t)));}
  // Palmen davor
  float bt=t<599.?t:600.;vec3 pc=c;palms(o,d,bt,pc);
@@ -2128,11 +2141,10 @@ vec3 look(int m,vec2 uv,vec3 a){
  if(m==19){ // Punktstich: Punkte auf den Plätzen des Goldenen Winkels, ihre Größe ist das Licht.
   // Jeder Ring kreist in eigenem Tempo und Sinn, dazu verdreht sich das Ganze: die Spiralarme lösen sich und finden sich neu
   float cell=max(7.,uRes.y/(115.-65.*V)),W=cell*4.5,c=cell*.5642;vec2 g=gl_FragCoord.xy-.5*uRes;float rg=length(g);
-  float j0=floor(rg/W),j1=fract(rg/W)<.5?j0-1.:j0+1.,bd=1e9,br=0.;vec2 at=vec2(0),rest=vec2(0);
+  float j0=floor(rg/W),j1=fract(rg/W)<.5?j0-1.:j0+1.,bd=1e9;vec2 at=vec2(0),rest=vec2(0);
   for(int s_=0;s_<2;s_++){float ring=s_==0?j0:j1;if(ring<0.)continue;
-   float hr=hitAt((ring+.5)*W/uRes.y*1.6);
-   float phi=uTime*(.025+(.05+.75*K*K)*sin(ring*2.39996+.9))+K*.16*hr*(mod(ring,2.)*2.-1.);
-   float twist=(.15+1.6*K)*sin(uTime*(.09+.12*K))*(ring*.11);                       // Arme biegen sich
+   float phi=uTime*(.025+(.05+.45*K*K)*sin(ring*2.39996+.9));
+   float twist=(.15+1.4*K)*sin(uTime*(.07+.08*K))*(ring*.11);                       // Arme biegen sich
    vec2 u=rot(-phi-twist)*g;float rr=rg,an=atan(u.y,u.x),tn=max(0.,rr*rr/(c*c)-.5),k=max(2.,floor(log(max(rr/c,1.)*3.6)/.4812+.5));
    float F1=floor(pow(1.618034,k)/2.236068+.5),F2=floor(pow(1.618034,k+1.)/2.236068+.5);
    float t1=6.2831853*(fract(F1*.3819660113+.5)-.5),t2=6.2831853*(fract(F2*.3819660113+.5)-.5),det=t1*F2-t2*F1;
@@ -2140,23 +2152,28 @@ vec3 look(int m,vec2 uv,vec3 a){
    for(int i=-1;i<=2;i++)for(int j=-1;j<=2;j++){float n=(la+float(i))*F1+(lb+float(j))*F2;if(n<0.)continue;
     float rn=c*sqrt(n+.5);if(floor(rn/W)!=ring)continue;
     float turn=fract(floor(n/256.)*.78329889+mod(n,256.)*.3819660113)*6.2831853;
-    vec2 q=rot(phi+twist)*(rn*vec2(cos(turn),sin(turn)));float dd=dot(g-q,g-q);if(dd<bd){bd=dd;at=q;br=hr;}}}
+    vec2 q=rot(phi+twist)*(rn*vec2(cos(turn),sin(turn)));float dd=dot(g-q,g-q);if(dd<bd){bd=dd;at=q;}}}
   vec2 suv=(at+.5*uRes)/uRes;vec3 s=textureLod(uImg,suv,max(0.,log2(cell)-1.)).rgb;
-  float l=dot(s,vec3(.3,.59,.11)),rad_=cell*.54*sqrt(clamp(l*1.35+.015,0.,1.))*(1.-.25*K+(.14+.75*K)*br);
+  float l=dot(s,vec3(.3,.59,.11)),rad_=cell*.54*sqrt(clamp(l*1.35+.015,0.,1.));
   float dot_=smoothstep(rad_+.8,rad_-.8,sqrt(bd));
   vec3 ink=mix(vec3(.93,.86,.70),sat(s/max(mx(s),.05),1.1),.30+.65*K);
-  ink=hue(ink,K*br*.9*sin(floor(length(at)/W)*2.4));
-  return mix(vec3(.020,.018,.028),ink*(.65+.45*l+.35*K*br),dot_);}
- if(m==20){ // Spiralstich nach Claude Mellan: eine Linie, deren Breite das Bild zeichnet.
+  // Schmackes: zwei Gegenfarben Ring um Ring, dazu wandern Wellen nach außen, in denen sich Punkt und Grund verkehren
+  float am=smoothstep(0.,.6,K),ringc=floor(length(at)/W);
+  vec3 warm=hue(vec3(.98,.52,.14),uTime*.07),kalt=hue(vec3(.08,.58,.95),uTime*.07),eins=mod(ringc,2.)<1.?warm:kalt,zwei=mod(ringc,2.)<1.?kalt:warm;
+  vec3 tinte=mix(ink,eins*(.55+.75*l),am*.85),grund=vec3(.020,.018,.028);
+  float um=smoothstep(.35,.65,.5+.5*sin(rg/W*1.15-uTime*(.3+.7*K)))*smoothstep(.15,.55,K);
+  vec3 normal=mix(grund,tinte*(.65+.45*l),dot_),verkehrt=mix(mix(vec3(.93,.87,.74),zwei,am*.8),grund+tinte*.12,dot_);
+  return mix(normal,verkehrt,um);}
+ if(m==20){ // Spiralstich nach Claude Mellan: eine Linie, deren Breite das Bild zeichnet. Sie atmet ruhig, ohne Stoß.
   // Die Spirale verwandelt sich: Dreischenkel (Triskele), endloser Knoten, drei verschlungene Ringe, Lemniskate, Rosette
   float pitch=max(6.,uRes.y/(95.-50.*V));vec2 g=gl_FragCoord.xy-.5*uRes;float rr=length(g),an=atan(g.y,g.x);
   float l=dot(textureLod(uImg,uv,1.).rgb,vec3(.3,.59,.11));
-  float ph=uTime*(.055+.13*K),x=smoothstep(.45,1.,fract(ph));int k0=int(mod(floor(ph),6.));
-  vec2 q=rot(uTime*(.03+.20*K*K))*g;float R=uRes.y*(.40+.06*K*h);
+  float atem=.5+.5*sin(uTime*.45),ph=uTime*(.05+.06*K),x=smoothstep(.45,1.,fract(ph));int k0=int(mod(floor(ph),6.));
+  vec2 q=rot(uTime*(.02+.07*K))*g;float R=uRes.y*(.40+.03*K*atem);
   float F=mix(figur(k0,q,R),figur((k0+1)%6,q,R),x);
-  F+=K*pitch*1.6*sin(an*3.+rr/(pitch*5.)-uTime*1.3)*(.25+h);                         // Schmackes: die Linie schlägt Wellen
-  float w=F/pitch-an/6.2831853-uTime*(.05+.55*K)+(l-.5)*.22,d=abs(fract(w)-.5)*2.,aa=min(.6,fwidth(F/pitch)+1./pitch);
-  float tone=clamp(pow(l,.9)*1.25+.02+(.05+.22*K)*h,0.,.96),ln=smoothstep(tone+aa,tone-aa,d);
+  F+=K*pitch*1.1*sin(an*3.+rr/(pitch*5.)-uTime*.55)*(.45+.3*atem);                         // Schmackes: die Linie schlägt Wellen
+  float w=F/pitch-an/6.2831853-uTime*(.05+.18*K)+(l-.5)*.22,d=abs(fract(w)-.5)*2.,aa=min(.6,fwidth(F/pitch)+1./pitch);
+  float tone=clamp(pow(l,.9)*1.25+.04+(.03+.06*K)*atem,0.,.96),ln=smoothstep(tone+aa,tone-aa,d);
   vec3 ink=mix(vec3(.94,.87,.70),sat(a/max(mx(a),.05),1.),.20+.65*K);
   return mix(vec3(.024,.020,.030),ink*(.60+.45*tone),ln);}
  if(m==7){vec3 g=f*(.55+.5*K);vec3 c=min(a/max(1.-g*.78,.12),1.4);return scr(min(c,1.),g*g*.55);}
@@ -2172,7 +2189,7 @@ vec3 look(int m,vec2 uv,vec3 a){
  return a;}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec3 a=texture(uImg,uv).rgb,col=a;
  if(uMode>0){float x;int m=stage(x);vec3 f=look(m,uv,a);if(x>0.)f=mix(f,look(stage2(),uv,a),x);
-  col=mix(a,f,uStrength);
+  col=mix(a,f,m==19?pow(uStrength,2.5):uStrength);   // Punktstich: unten fein dosierbar
   if(uBlend>1.5){ // Ebenenumkehr: die Linien des Kristalls, die den Effekt speisen, liegen vorne
    vec3 um=textureLod(uImg,uv,3.).rgb;float vor=smoothstep(.07,.24,mx(a)-mx(um));
    col=mix(col,min(a*1.15+.03,1.),vor);}}
@@ -2317,6 +2334,7 @@ const GAME4={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":2,"oper":9,"oamp":120,"ohold"
 const FACTORY6={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":0,"see":100,"sky":100,"bugs":1,"oper":9,"oamp":120,"ohold":5,"mark":0,"wall":0,"span":49,"fam":"archimedisch","idx":6,"m":1,"n":4,"size":10,"frame":0,"led":0.05,"bright":120,"glow":29,"refl":99,"az":7.0229,"dist":3.8334,"eye":4.9796,"pitch":0,"col":3,"hue":0.43,"dash":1.48,"rule":0,"reach":1,"spiral":52,"speed":0.75,"dir":0,"trail":0,"pal":1,"fmode":12,"fstr":100,"fshift":24,"kick":100,"drift":98,"bpm":8,"brake":51,"room":44.169,"amb":"wandel","scene":0,"ped":8,"birds":true,"people":true,"bounce":6,"wave":5,"tint":100},"vol":{"birds":0,"stream":0,"waves":0.8,"rain":0},"hall":1.35};
 const GAME2={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":6,"see":100,"sky":100,"bugs":1,"oper":38,"oamp":250,"ohold":35,"mark":1,"wall":2,"span":49,"fam":"archimedisch","idx":0,"m":1,"n":4,"size":10,"frame":0,"led":0.05,"bright":120,"glow":29,"refl":99,"az":0.63363,"dist":6.2139,"eye":7.1669,"pitch":0,"col":3,"hue":0.43,"dash":1.48,"rule":0,"reach":1,"spiral":52,"speed":0.75,"dir":0,"trail":0,"pal":1,"fmode":12,"fstr":100,"fshift":24,"kick":100,"drift":98,"bpm":8,"brake":51,"room":44.169,"amb":"wandel","scene":0,"ped":8,"birds":true,"people":true,"bounce":6,"wave":5,"tint":100},"vol":{"birds":0,"stream":0,"waves":0.8,"rain":0},"hall":1.35};
 const GAME3={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":6,"see":100,"sky":100,"bugs":1,"oper":38,"oamp":250,"ohold":35,"mark":1,"wall":2,"span":49,"fam":"johnson","idx":41,"m":1,"n":4,"size":10,"frame":0,"led":22.527,"bright":1.3285,"glow":300,"refl":93,"az":7.1007,"dist":16.404,"eye":4.9513,"pitch":0,"col":6,"hue":0.43,"dash":1.48,"rule":3,"reach":1,"spiral":0,"speed":2.55,"dir":-1,"trail":46,"pal":3,"fmode":1,"fstr":53,"fshift":7,"kick":100,"drift":0,"bpm":140,"brake":0,"room":44.169,"amb":"wandel","scene":0,"ped":8,"birds":true,"people":true,"bounce":18,"wave":5,"tint":-100},"vol":{"birds":0,"stream":0,"waves":0.8,"rain":0},"hall":1.35};
+const WORK1={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":0,"see":0,"sky":50,"bugs":1,"dock":"antiprisma:21:5:1|4,30,0,15,0,0;4,29,1,11,10,0","crowd":0,"hover":0,"snd":1,"kblend":2,"mod":"","fx":67,"fhue":0,"shut":"","wallcol":1,"paint":"","ambosc":1,"ambl":0,"oper":14,"oamp":100,"ohold":35,"mark":0,"wall":0,"span":8,"fam":"antiprisma","idx":21,"m":5,"n":1,"size":10,"frame":150,"led":0.51252,"bright":3.3162,"glow":114,"refl":80,"az":10.586,"dist":16.685,"eye":2.1003,"pitch":-0.1145,"col":2,"hue":0.47,"dash":1.478,"rule":0,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":32,"pal":5,"fmode":20,"fstr":11,"fshift":89,"kick":66,"drift":42,"bpm":14,"brake":0,"room":103.07,"amb":"blut","scene":7,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":55},"vol":{"birds":0.95,"stream":0,"waves":0,"rain":0,"thunder":0,"fire":0.5,"chat":0},"hall":2.5};
 const GAME5={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":0,"see":25,"sky":0,"bugs":1,"oper":38,"oamp":250,"ohold":35,"mark":0,"wall":0,"span":49,"fam":"prisma","idx":2,"m":1,"n":4,"size":10,"frame":0,"led":10.825,"bright":120,"glow":0,"refl":82,"az":10.584,"dist":19.491,"eye":0.12,"pitch":-0.0315,"col":3,"hue":0.43,"dash":41.667,"rule":2,"reach":1,"spiral":0,"speed":0,"dir":1,"trail":50,"pal":1,"fmode":11,"fstr":24,"fshift":24,"kick":31,"drift":34,"bpm":60,"brake":51,"room":44.169,"amb":"abend","scene":1,"ped":7,"birds":true,"people":true,"bounce":27,"wave":5,"tint":0},"vol":{"birds":0.35,"stream":0,"waves":0.4,"rain":0.25},"hall":1.05};
 const GAME1={"v":2,"S":{"kx":0,"ky":0,"kz":0,"osc":0,"see":0,"sky":0,"bugs":1,"dock":"","crowd":0,"hover":-1,"snd":1,"kblend":0,"mod":"","fx":0,"fhue":0,"shut":"","wallcol":1,"paint":"","ambosc":0,"ambl":0,"oper":14,"oamp":100,"ohold":35,"mark":0,"wall":0,"span":8,"fam":"johnson","idx":18,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":5.8157,"dist":23.84,"eye":7.4682,"pitch":0.051,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":18,"fstr":29,"fshift":49,"kick":100,"drift":39,"bpm":122,"brake":68,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05,"thunder":0,"fire":0,"chat":0},"hall":1.75};
 const S={...FACTORY.S};
@@ -2602,7 +2620,7 @@ function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,n
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.depthFunc(gl.ALWAYS);
  if(lite)roomLite(c);else{common(PR,c);inner(PR,c);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)}
- if((S.scene<3||S.scene===5)&&mood[4]<.99&&!open&&!Chain.on){ // Spiegelbild am Boden
+ if((S.scene<3||S.scene===5||S.scene===7)&&mood[4]<.99&&!open&&!Chain.on){ // Spiegelbild am Boden
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_ALPHA,gl.ONE,gl.ZERO,gl.ONE);common(PX,c);inner(PX,c);gl.uniform1i(PX.u('uBounce'),Math.min(S.bounce,lite?2:5));gl.uniform1i(PX.u('uScn'),S.scene);gl.uniform1f(PX.u('uMir'),1);
   gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.drawArrays(gl.TRIANGLES,0,meshCount);gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}
  gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
@@ -3951,7 +3969,7 @@ function presetUI(){const box=$('presets');box.textContent='';
  const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p);toast(name+' geladen')};w.appendChild(b);
   if(del){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label',name+' löschen');x.onclick=del;w.appendChild(x)}box.appendChild(w)};
  if(shown('showGame'))[GAME1,GAME2,GAME3,GAME4,GAME5].forEach((g,i)=>chip('Spiel '+(i+1),g));
- if(shown('showWork'))[FACTORY,FACTORY2,FACTORY3,FACTORY4,FACTORY5,FACTORY6].forEach((g,i)=>chip('Werk '+(i+1),g));
+ if(shown('showWork'))[WORK1,FACTORY2,FACTORY3,FACTORY4,FACTORY5,FACTORY6,FACTORY].forEach((g,i)=>chip('Werk '+(i+1),g));
  if(before)chip('↶ Vorheriges',before);
  presets.forEach(p=>chip('Preset '+p.nr,p.data,()=>askDelete(p)))}
 // Löschen erst nach Rückfrage, das ✕ sitzt dicht neben dem Namen

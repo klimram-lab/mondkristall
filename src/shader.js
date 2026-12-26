@@ -573,11 +573,10 @@ vec3 look(int m,vec2 uv,vec3 a){
  if(m==19){ // Punktstich: Punkte auf den Plätzen des Goldenen Winkels, ihre Größe ist das Licht.
   // Jeder Ring kreist in eigenem Tempo und Sinn, dazu verdreht sich das Ganze: die Spiralarme lösen sich und finden sich neu
   float cell=max(7.,uRes.y/(115.-65.*V)),W=cell*4.5,c=cell*.5642;vec2 g=gl_FragCoord.xy-.5*uRes;float rg=length(g);
-  float j0=floor(rg/W),j1=fract(rg/W)<.5?j0-1.:j0+1.,bd=1e9,br=0.;vec2 at=vec2(0),rest=vec2(0);
+  float j0=floor(rg/W),j1=fract(rg/W)<.5?j0-1.:j0+1.,bd=1e9;vec2 at=vec2(0),rest=vec2(0);
   for(int s_=0;s_<2;s_++){float ring=s_==0?j0:j1;if(ring<0.)continue;
-   float hr=hitAt((ring+.5)*W/uRes.y*1.6);
-   float phi=uTime*(.025+(.05+.75*K*K)*sin(ring*2.39996+.9))+K*.16*hr*(mod(ring,2.)*2.-1.);
-   float twist=(.15+1.6*K)*sin(uTime*(.09+.12*K))*(ring*.11);                       // Arme biegen sich
+   float phi=uTime*(.025+(.05+.45*K*K)*sin(ring*2.39996+.9));
+   float twist=(.15+1.4*K)*sin(uTime*(.07+.08*K))*(ring*.11);                       // Arme biegen sich
    vec2 u=rot(-phi-twist)*g;float rr=rg,an=atan(u.y,u.x),tn=max(0.,rr*rr/(c*c)-.5),k=max(2.,floor(log(max(rr/c,1.)*3.6)/.4812+.5));
    float F1=floor(pow(1.618034,k)/2.236068+.5),F2=floor(pow(1.618034,k+1.)/2.236068+.5);
    float t1=6.2831853*(fract(F1*.3819660113+.5)-.5),t2=6.2831853*(fract(F2*.3819660113+.5)-.5),det=t1*F2-t2*F1;
@@ -585,23 +584,28 @@ vec3 look(int m,vec2 uv,vec3 a){
    for(int i=-1;i<=2;i++)for(int j=-1;j<=2;j++){float n=(la+float(i))*F1+(lb+float(j))*F2;if(n<0.)continue;
     float rn=c*sqrt(n+.5);if(floor(rn/W)!=ring)continue;
     float turn=fract(floor(n/256.)*.78329889+mod(n,256.)*.3819660113)*6.2831853;
-    vec2 q=rot(phi+twist)*(rn*vec2(cos(turn),sin(turn)));float dd=dot(g-q,g-q);if(dd<bd){bd=dd;at=q;br=hr;}}}
+    vec2 q=rot(phi+twist)*(rn*vec2(cos(turn),sin(turn)));float dd=dot(g-q,g-q);if(dd<bd){bd=dd;at=q;}}}
   vec2 suv=(at+.5*uRes)/uRes;vec3 s=textureLod(uImg,suv,max(0.,log2(cell)-1.)).rgb;
-  float l=dot(s,vec3(.3,.59,.11)),rad_=cell*.54*sqrt(clamp(l*1.35+.015,0.,1.))*(1.-.25*K+(.14+.75*K)*br);
+  float l=dot(s,vec3(.3,.59,.11)),rad_=cell*.54*sqrt(clamp(l*1.35+.015,0.,1.));
   float dot_=smoothstep(rad_+.8,rad_-.8,sqrt(bd));
   vec3 ink=mix(vec3(.93,.86,.70),sat(s/max(mx(s),.05),1.1),.30+.65*K);
-  ink=hue(ink,K*br*.9*sin(floor(length(at)/W)*2.4));
-  return mix(vec3(.020,.018,.028),ink*(.65+.45*l+.35*K*br),dot_);}
- if(m==20){ // Spiralstich nach Claude Mellan: eine Linie, deren Breite das Bild zeichnet.
+  // Schmackes: zwei Gegenfarben Ring um Ring, dazu wandern Wellen nach außen, in denen sich Punkt und Grund verkehren
+  float am=smoothstep(0.,.6,K),ringc=floor(length(at)/W);
+  vec3 warm=hue(vec3(.98,.52,.14),uTime*.07),kalt=hue(vec3(.08,.58,.95),uTime*.07),eins=mod(ringc,2.)<1.?warm:kalt,zwei=mod(ringc,2.)<1.?kalt:warm;
+  vec3 tinte=mix(ink,eins*(.55+.75*l),am*.85),grund=vec3(.020,.018,.028);
+  float um=smoothstep(.35,.65,.5+.5*sin(rg/W*1.15-uTime*(.3+.7*K)))*smoothstep(.15,.55,K);
+  vec3 normal=mix(grund,tinte*(.65+.45*l),dot_),verkehrt=mix(mix(vec3(.93,.87,.74),zwei,am*.8),grund+tinte*.12,dot_);
+  return mix(normal,verkehrt,um);}
+ if(m==20){ // Spiralstich nach Claude Mellan: eine Linie, deren Breite das Bild zeichnet. Sie atmet ruhig, ohne Stoß.
   // Die Spirale verwandelt sich: Dreischenkel (Triskele), endloser Knoten, drei verschlungene Ringe, Lemniskate, Rosette
   float pitch=max(6.,uRes.y/(95.-50.*V));vec2 g=gl_FragCoord.xy-.5*uRes;float rr=length(g),an=atan(g.y,g.x);
   float l=dot(textureLod(uImg,uv,1.).rgb,vec3(.3,.59,.11));
-  float ph=uTime*(.055+.13*K),x=smoothstep(.45,1.,fract(ph));int k0=int(mod(floor(ph),6.));
-  vec2 q=rot(uTime*(.03+.20*K*K))*g;float R=uRes.y*(.40+.06*K*h);
+  float atem=.5+.5*sin(uTime*.45),ph=uTime*(.05+.06*K),x=smoothstep(.45,1.,fract(ph));int k0=int(mod(floor(ph),6.));
+  vec2 q=rot(uTime*(.02+.07*K))*g;float R=uRes.y*(.40+.03*K*atem);
   float F=mix(figur(k0,q,R),figur((k0+1)%6,q,R),x);
-  F+=K*pitch*1.6*sin(an*3.+rr/(pitch*5.)-uTime*1.3)*(.25+h);                         // Schmackes: die Linie schlägt Wellen
-  float w=F/pitch-an/6.2831853-uTime*(.05+.55*K)+(l-.5)*.22,d=abs(fract(w)-.5)*2.,aa=min(.6,fwidth(F/pitch)+1./pitch);
-  float tone=clamp(pow(l,.9)*1.25+.02+(.05+.22*K)*h,0.,.96),ln=smoothstep(tone+aa,tone-aa,d);
+  F+=K*pitch*1.1*sin(an*3.+rr/(pitch*5.)-uTime*.55)*(.45+.3*atem);                         // Schmackes: die Linie schlägt Wellen
+  float w=F/pitch-an/6.2831853-uTime*(.05+.18*K)+(l-.5)*.22,d=abs(fract(w)-.5)*2.,aa=min(.6,fwidth(F/pitch)+1./pitch);
+  float tone=clamp(pow(l,.9)*1.25+.04+(.03+.06*K)*atem,0.,.96),ln=smoothstep(tone+aa,tone-aa,d);
   vec3 ink=mix(vec3(.94,.87,.70),sat(a/max(mx(a),.05),1.),.20+.65*K);
   return mix(vec3(.024,.020,.030),ink*(.60+.45*tone),ln);}
  if(m==7){vec3 g=f*(.55+.5*K);vec3 c=min(a/max(1.-g*.78,.12),1.4);return scr(min(c,1.),g*g*.55);}
@@ -617,7 +621,7 @@ vec3 look(int m,vec2 uv,vec3 a){
  return a;}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec3 a=texture(uImg,uv).rgb,col=a;
  if(uMode>0){float x;int m=stage(x);vec3 f=look(m,uv,a);if(x>0.)f=mix(f,look(stage2(),uv,a),x);
-  col=mix(a,f,uStrength);
+  col=mix(a,f,m==19?pow(uStrength,2.5):uStrength);   // Punktstich: unten fein dosierbar
   if(uBlend>1.5){ // Ebenenumkehr: die Linien des Kristalls, die den Effekt speisen, liegen vorne
    vec3 um=textureLod(uImg,uv,3.).rgb;float vor=smoothstep(.07,.24,mx(a)-mx(um));
    col=mix(col,min(a*1.15+.03,1.),vor);}}

@@ -845,7 +845,7 @@ vec3 forest(vec3 o,vec3 d,out float t){
 
 // ── Canyon und Wüste: Oase auf der einen Seite, Dünen und Stufenpyramiden auf der anderen ──
 const vec3 DSUN=vec3(-.480,.290,-.828);
-const vec2 POND=vec2(-11.5,-3.5);
+const vec2 POND=vec2(-12.5,-4.5);
 float dterr(vec2 p){
  float r=length(p),side=smoothstep(6.,-12.,p.x),dune=0.,h=0.;
  // Osten: Dünen mit scharfem Kamm, Luvseite flach, Leeseite steil
@@ -877,23 +877,32 @@ void pyramids(vec3 o,vec3 d,inout float best,inout vec3 bn,inout float hit_){
 // Strecke zwischen Strahl und Stück: Abstand und Lage
 vec3 nearSeg(vec3 o,vec3 d,vec3 a,vec3 b){vec3 u=b-a,w=o-a;float B=dot(d,u),C=dot(u,u),D=dot(d,w),E=dot(u,w),den=C-B*B;
  float s=clamp(den>1e-5?(E-B*D)/den:0.,0.,1.),t=max(0.,B*s-D);s=clamp(dot(o+d*t-a,u)/C,0.,1.);return vec3(length(o+d*t-a-u*s),t,s);}
-// Palmen um die Oase: schief, struppig, mit herabhängendem altem Laub
+// Palmwedel: eine gebogene, zur Mitte gefaltete Blattfläche, in schräge Fiedern geschlitzt. Strahl und Fläche: quadratisch
+void wedel(vec3 o,vec3 d,vec3 T,float fa,float L,float a,float b,vec3 farbe,inout float best,inout vec3 col){
+ vec3 dir=vec3(cos(fa),0,sin(fa)),side=vec3(-dir.z,0,dir.x),ro=o-T;
+ {vec3 m=dir*L*.45+vec3(0,L*(a*.45-b*.22),0)-ro;float tc=dot(m,d),R=L*.62+.5+L*abs(a-b)*.3;if(tc<-R||dot(m,m)-tc*tc>R*R||tc-R>best)return;}
+ float s0=dot(ro,dir),ds=dot(d,dir),w0=dot(ro,side),dw=dot(d,side),k=.55,q=b/L,A=q*ds*ds;
+ for(int j=0;j<2;j++){float g=j==0?1.:-1.,B=d.y-a*ds+2.*q*s0*ds+k*g*dw,C=ro.y-a*s0+q*s0*s0+k*g*w0,x0=-1.,x1=-1.;
+  if(A<1e-5){if(abs(B)>1e-5)x0=-C/B;}else{float D=B*B-4.*A*C;if(D<0.)continue;D=sqrt(D);x0=(-B-D)/(2.*A);x1=(-B+D)/(2.*A);}
+  for(int r=0;r<2;r++){float x=r==0?x0:x1;if(x<=0.||x>=best)continue;float s=s0+ds*x,w=w0+dw*x;if(s<0.||s>L||g*w<0.)continue;
+   float aw=abs(w),breit=.66*pow(max(sin(3.14159*clamp(s/L*.88+.10,0.,1.)),0.),.6);
+   float fieder=fract((s-aw*1.1)*6.5+fa*3.),zerzaust=h21(vec2(floor((s-aw*1.1)*6.5+fa*3.),fa+g));
+   if(!(aw<.035*(1.3-s/L)||aw<breit*(.65+.5*zerzaust)&&fieder<.66-.3*aw/breit))continue;
+   vec3 n=normalize(vec3(0,1,0)-dir*(a-2.*q*s)+side*k*g);best=x;col=farbe*(.65+.55*abs(dot(n,DSUN))+.25*zerzaust)*(aw<.035?1.5:1.);}}}
+// Palmen am fernen Ufer: schief, struppig, mit herabhängendem altem Laub
 void palms(vec3 o,vec3 d,inout float best,inout vec3 col){
- {vec3 l=vec3(POND.x,4.,POND.y)-o;float tc=dot(l,d);if(tc<-12.||dot(l,l)-tc*tc>144.)return;}
- for(int i=0;i<6;i++){float fi=float(i),an=fi*1.13+.4+.5*h21(vec2(fi,3.));
-  vec3 base=vec3(POND.x+cos(an)*(5.4+1.8*h21(vec2(fi,4.))),0,POND.y+sin(an)*(4.6+1.8*h21(vec2(fi,5.))));
-  float H=3.2+3.4*h21(vec2(fi,6.));vec3 lean=vec3(cos(an*2.3),0,sin(an*2.3))*(.5+1.3*h21(vec2(fi,7.)));
-  vec3 mid=base+lean*.35+vec3(0,H*.55,0),top=base+lean+vec3(0,H,0);
-  vec3 l=base+lean*.5+vec3(0,H*.6,0)-o;float tc=dot(l,d),R=H*.6+2.6;if(tc<-R||dot(l,l)-tc*tc>R*R)continue;
-  for(int s=0;s<2;s++){vec3 a=s==0?base:mid,b=s==0?mid:top,n=nearSeg(o,d,a,b);float y=mix(a.y,b.y,n.z),rad_=.19-.012*y+.025*step(.55,fract(y*4.));
+ {vec3 l=vec3(POND.x,4.,POND.y)-o;float tc=dot(l,d);if(tc<-18.||dot(l,l)-tc*tc>290.)return;}
+ float weg=atan(POND.y,POND.x);
+ for(int i=0;i<6;i++){float fi=float(i),an=weg+(fi-2.5)*.56+.3*(h21(vec2(fi,3.))-.5);
+  float ab=7.0+2.6*h21(vec2(fi,4.));vec3 base=vec3(POND.x+cos(an)*ab,0,POND.y+sin(an)*ab);
+  float H=4.0+3.6*h21(vec2(fi,6.));vec3 lean=vec3(cos(fi*2.6),0,sin(fi*2.6))*(.6+1.3*h21(vec2(fi,7.)));
+  vec3 mid=base+lean*.30+vec3(0,H*.55,0),top=base+lean+vec3(0,H,0);
+  vec3 l=base+lean*.5+vec3(0,H*.6,0)-o;float tc=dot(l,d),R=H*.6+3.8;if(tc<-R||dot(l,l)-tc*tc>R*R)continue;
+  for(int s=0;s<2;s++){vec3 a=s==0?base:mid,b=s==0?mid:top,n=nearSeg(o,d,a,b);float y=mix(a.y,b.y,n.z),rad_=.20-.012*y+.025*step(.55,fract(y*4.));
    if(n.x<rad_&&n.y<best){best=n.y;col=vec3(.075,.048,.028)*(.7+.6*fract(y*4.));}}
-  for(int f=0;f<9;f++){float ff=float(f),fa=ff*2.39996+fi,old=step(6.5,ff),len=1.7+1.3*h21(vec2(fi+ff,8.));
-   vec3 dir=vec3(cos(fa),0,sin(fa)),side=vec3(-dir.z,0,dir.x);float sway=.05*sin(uTime*.9+ff+fi*2.),rise=old>0.?-.5:.10+.6*h21(vec2(ff,fi+9.));
-   vec3 p1=top+dir*len*(old>0.?.25:.55)+vec3(0,len*(rise*.55+sway),0),p2=top+dir*len*(old>0.?.35:1.)+vec3(0,old>0.?-len*.75:len*(rise*.15-.35)+sway,0),p0=top;
-   for(int s=0;s<2;s++){vec3 a=s==0?p0:p1,b=s==0?p1:p2,n=nearSeg(o,d,a,b);float along=(float(s)+n.z)*.5;
-    float wdt=.27*sin(3.14159*clamp(along*.92+.06,0.,1.))*(.12+.88*step(.50,fract(along*15.+ff*.37)));
-    vec3 v=o+d*n.y-mix(a,b,n.z);v.y*=v.y>0.?3.2:1.;     // Fiedern hängen, oben bleibt das Blatt flach
-    if(length(v)<max(wdt,.025*(1.-along))&&n.y<best){best=n.y;col=(old>0.?vec3(.13,.085,.035):vec3(.030,.060,.022))*(.75+.5*h21(vec2(ff,fi)))*(.8+.4*smoothstep(wdt,0.,length(v)));}}}}}
+  for(int f=0;f<11;f++){float ff=float(f),fa=ff*2.39996+fi*1.7,r1=h21(vec2(fi+ff,8.)),r2=h21(vec2(ff,fi+9.)),sway=.04*sin(uTime*.9+ff+fi*2.);
+   if(f<8){float L=2.5+1.1*r1,a=.15+1.25*ff/8.+.2*r2+sway;wedel(o,d,top,fa,L,a,1.05+.35*r2,vec3(.040,.085,.026)*(.8+.4*r1),best,col);}
+   else wedel(o,d,top-vec3(0,.15,0),fa,1.8+.8*r1,-.5-.7*r2,.7,vec3(.15,.095,.040),best,col);}}}
 vec3 desert(vec3 o,vec3 d,out float t){
  vec3 sky=skyColor(d);if(uBirds==1)sky=flocks(sky,d);
  vec3 hz=skyBase(normalize(vec3(d.x,.03,d.z)));
@@ -927,7 +936,7 @@ vec3 desert(vec3 o,vec3 d,out float t){
    float steep=smoothstep(.93,.68,n.y),canyon=1.-east;
    alb=mix(sand,rock,max(steep*canyon,canyon*smoothstep(.8,2.6,p.y)));
    // Oase: Grün und dunkle Erde um das Wasser
-   float od=length((p.xz-POND)*vec2(.92,1.12))+1.5*(vn(p.xz*.5)-.5);
+   float od=length((p.xz-POND)*vec2(.92,1.12))/1.35+1.3*(vn(p.xz*.45)-.5);
    float green=smoothstep(8.6,4.6,od)*smoothstep(.45,.62,vn(p.xz*1.7)+.22*smoothstep(7.,4.4,od));
    alb=mix(alb,mix(vec3(.050,.085,.022),vec3(.13,.15,.045),vn(p.xz*7.))*(.6+.8*vn(p.xz*31.)*det+.4*(1.-det)),green);
    alb=mix(alb,alb*.45,smoothstep(5.4,4.4,od));wet=smoothstep(4.45,4.25,od)*step(p.y,.3);
@@ -940,9 +949,13 @@ vec3 desert(vec3 o,vec3 d,out float t){
   c=alb*(sunc*(ndl*sh+.20*max(dot(n,vec3(.80,.10,.59)),0.))+amb_*(.55+.45*n.y));   // zweite Zahl: Widerschein der Wände
   c=mix(c,lum(c)*vec3(1.9,.55,.45),uBlood*.6)+alb*bodyLight(p,n);
   if(pyr<.5)c*=mix(.35,1.,smoothstep(uPedR*.7,uPedR*2.,length(p.xz-uC.xz)));
-  if(wet>0.){vec2 w=(vec2(vn(p.xz*1.7+uTime*.14),vn(p.xz*1.7-uTime*.11+7.))-.5)*.035;vec3 rr=reflect(d,normalize(vec3(w.x,1.,w.y)));rr.y=abs(rr.y);
-   float fr=.08+.92*pow(1.-max(-d.y,0.),4.);vec3 refl=skyColor(rr);float bt=300.;vec3 pc=refl;palms(p+vec3(0,.02,0),rr,bt,pc);if(bt<299.)refl=pc*.5;
-   c=mix(c,vec3(.006,.024,.020)*(.4+sunk)+refl*fr,wet);gMir=wet*(.10+fr*.6);}
+  if(wet>0.){vec2 w=(vec2(vn(p.xz*1.7+uTime*.14),vn(p.xz*1.7-uTime*.11+7.))-.5)*.035;vec3 rr=reflect(d,normalize(vec3(w.x*.5,1.,w.y*.5)));rr.y=abs(rr.y);
+   float fr=.12+.88*pow(1.-max(-d.y,0.),3.);vec3 refl=skyColor(rr),ro_=p+vec3(0,.02,0);
+   // im Wasser stehen auch die Wände des Canyons, die Dünen und die Pyramiden
+   {float y_=.5;for(int i=0;i<(LITE?18:28);i++){vec3 q=ro_+rr*y_;if(q.y>26.||y_>160.)break;float g=q.y-dterr(q.xz);if(g<.0){refl=mix(vec3(.30,.13,.06),hz,.35)*(.5+.5*amb_.r*2.);break;}y_+=clamp(g*.6,.6+y_*.06,3.+y_*.2);}}
+   {float st=300.;vec3 sn=vec3(0,1,0);float sp=0.;pyramids(ro_,rr,st,sn,sp);if(sp>0.)refl=mix(vec3(.42,.27,.14)*(sunc*max(dot(sn,DSUN),0.)*.6+amb_),hz,.2);}
+   float bt=300.;vec3 pc=refl;palms(ro_,rr,bt,pc);if(bt<299.)refl=pc*.8;
+   c=mix(c,vec3(.006,.024,.020)*(.4+sunk)+refl*fr,wet);gMir=wet*(.22+fr*.7);}
   c=mix(c,hz*.95,max((1.-exp(-t*.0030))*.9,smoothstep(70.,210.,t)));}
  // Palmen davor
  float bt=t<599.?t:600.;vec3 pc=c;palms(o,d,bt,pc);
