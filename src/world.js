@@ -637,9 +637,22 @@ vec3 roomColorLit(vec3 o,vec3 d,out float t){
  if(uScene<3)c+=glows(o,d,t);
  return c;}
 // Schlanke Umgebung für Spiegelungen auf dem Glas: nur Himmel, Wasser oder Raumton
+vec3 graded(vec3 c,vec3 d,float sky);
 vec3 envLite(vec3 d){vec3 c;
  if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);
  else c=moodMix(vec3(.16,.075,.035),vec3(.07,.09,.19),vec3(.17,.20,.24),vec3(.008,.007,.007))*(1.+.4*d.y);
- return c*(1.-uVoid);}
-vec3 roomColor(vec3 o,vec3 d,out float t){return roomColorLit(o,d,t)*(1.-uVoid);}
+ return graded(c,d,.5)*(1.-uVoid);}
+// Die hellen Stimmungen: angehoben und getönt, dazu am Himmel grüne Schleier mit Ring oder gelbe Strahlen mit Hof
+uniform vec4 uGrade;
+vec3 wonders(vec3 d){if(abs(uGrade.w)<.01)return vec3(0);vec3 S0=normalize(vec3(-.45,.42,-.79)),e1=normalize(cross(S0,vec3(0,1,0))),e2=cross(e1,S0);
+ float m=acos(clamp(dot(d,S0),-1.,1.)),a=atan(d.z,d.x),up=smoothstep(-.02,.12,d.y);
+ if(uGrade.w>0.){float w=sin(a*3.+uTime*.11+sin(a*7.-uTime*.17)),h=(d.y-.30-.11*w)/.15,f=.5+.5*sin(a*29.+uTime*.6+w*5.),k=(d.y-.55-.08*sin(a*5.-uTime*.07))/.09;
+  vec3 c=vec3(.10,.80,.32)*exp(-h*h)*(.25+.75*f*f)+vec3(.35,.85,.20)*exp(-k*k)*(.3+.7*f)*.5+vec3(.45,.95,.55)*exp(-pow((m-.36)/.016,2.))*.45;
+  return c*up*uGrade.w*1.3;}
+ float an=atan(dot(d,e2),dot(d,e1)),ray=pow(.5+.5*sin(an*13.+uTime*.12+sin(an*5.-uTime*.09)*2.),3.),ring=exp(-pow((m-.38)/.018,2.)),
+  dogs=ring*pow(max(cos(an*2.),0.),24.);
+ vec3 c=vec3(1.,.80,.26)*(ray*exp(-m*2.2)*.75+exp(-m*m*26.)*.55+ring*.28+dogs*.9)+vec3(.9,.95,.35)*exp(-pow((d.y-.10)/.06,2.))*.22;
+ return c*up*(-uGrade.w)*1.2;}
+vec3 graded(vec3 c,vec3 d,float sky){return c*uGrade.rgb+wonders(d)*sky;}
+vec3 roomColor(vec3 o,vec3 d,out float t){vec3 c=roomColorLit(o,d,t);return graded(c,d,uScene==0?.22:uScene==3?.3*smoothstep(4.,30.,t):smoothstep(18.,60.,t))*(1.-uVoid);}
 `;

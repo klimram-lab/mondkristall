@@ -114,6 +114,8 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pLight" hidden>
  <label class="row">Lichtstab<input type="range" id="led" min="0" max="1000" step="1"><output id="ledV"></output></label>
+ <label class="row">Lichtfahnen<input type="range" id="trail" min="0" max="110" step="1"><output id="trailV"></output></label>
+ <small>Lichtfahnen wirken im Tunnelflug.</small>
  <label class="row">Helligkeit<input type="range" id="bright" min="0" max="1000" step="1"><output id="brightV"></output></label>
  <label class="row">Glühen<input type="range" id="glow" min="0" max="300" step="1"><output id="glowV"></output></label>
  <label class="row">Spiegelgüte<input type="range" id="refl" min="30" max="99" step="1"><output id="reflV"></output></label>
@@ -134,8 +136,6 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <div class="row" id="rowWaveCv"><span></span><canvas id="waveCv" width="300" height="56" style="width:100%;height:56px"></canvas><span></span></div>
  <label class="row">Tempo<input type="range" id="speed" min="0" max="4" step="0.05"><output id="speedV"></output></label>
  </div>
- <label class="row">Lichtfahnen<input type="range" id="trail" min="0" max="110" step="1"><output id="trailV"></output></label>
- <small>Lichtfahnen wirken im Tunnelflug.</small>
  <h4>Masterfilter</h4>
  <label class="row">Effekt<select id="fmode"><option value="0">Aus</option><option value="1">Lichttunnel</option><option value="2">Spiralnebel</option><option value="3">Interferenz</option><option value="6">Kaleidoskop</option><option value="9">Flüssiges Licht</option><option value="4">Ölfilm</option><option value="7">Glutwind</option><option value="8">Glutkern (Nachbelichten)</option><option value="10">Prisma</option><option value="5">Neonzeichnung</option><option value="12">Farbzeit</option><option value="11">Wandel im Takt</option></select><output></output></label>
  <label class="row">Stärke<input type="range" id="fstr" min="0" max="100"><output id="fstrV"></output></label>
@@ -156,10 +156,12 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <div class="acts"><button id="shareApp">App teilen</button><button id="aboutBtn">Über diese App</button></div>
  <h4>Welt</h4>
  <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option></select><output></output></label>
- <label class="row">Sockel<select id="ped"><option value="-1">Passend zum Ort</option><option value="0">Klassisch, dunkel</option><option value="1">Nussholz</option><option value="2">Basaltsäulen</option><option value="3">Felsblock</option><option value="4">Steinstapel</option><option value="5">Sandhügel</option><option value="6">Lichtscheibe</option><option value="7">Ohne: liegt direkt auf</option><option value="8">Ohne: schwebt</option></select><output></output></label>
- <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
- <label class="row">Darstellung<select id="quality"><option value="auto">Automatisch</option><option value="lite">Flüssig (Handy)</option><option value="full">Schön (starke Grafik)</option></select><output></output></label>
+ <label class="row">Menschen<span><input type="checkbox" id="people" checked></span><output></output></label>
+ <label class="row">Insekten<span><input type="checkbox" id="bugs"> Bienen, Hummeln, Wespen</span><output></output></label>
  <div id="seaRows" hidden><label class="row">Vögel/Fische<span><input type="checkbox" id="birds" checked></span><output></output></label></div>
+ <label class="row">Sockel<select id="ped"><option value="-1">Passend zum Ort</option><option value="0">Klassisch, dunkel</option><option value="1">Nussholz</option><option value="2">Basaltsäulen</option><option value="3">Felsblock</option><option value="4">Steinstapel</option><option value="5">Sandhügel</option><option value="6">Lichtscheibe</option><option value="7">Ohne: liegt direkt auf</option><option value="8">Ohne: schwebt</option></select><output></output></label>
+ <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="smaragd">Smaragdhimmel (hell, grün)</option><option value="gold">Goldener Mittag (hell, gelb)</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
+ <label class="row">Darstellung<select id="quality"><option value="auto">Automatisch</option><option value="lite">Flüssig (Handy)</option><option value="full">Schön (starke Grafik)</option></select><output></output></label>
  <label class="row" id="rowRoom">Raumgröße<input type="range" id="room" min="0" max="1000" step="1"><output id="roomV"></output></label>
  <label class="row"><span></span><small id="roomV2"></small><output></output></label>
  <label class="row">Raumklang<span><input type="checkbox" id="sound"> einschalten</span><output></output></label>
@@ -169,7 +171,6 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <label class="row">Brandung<input type="range" id="v_waves" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Regen<input type="range" id="v_rain" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
- <label class="row">Menschen<span><input type="checkbox" id="people" checked></span><output></output></label>
 </section>
 
 
@@ -191,6 +192,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ spiegelt die Umgebung außen auf den Facetten.</p>
+ <p>„Lichtbremse“ ist ein Blendschutz im Flug: Wird das Bild insgesamt sehr hell, dimmt sie es. Ein Doppelklick auf einen Regler setzt ihn zurück.</p>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
  <h3>Schwingende Kurven</h3>
@@ -1027,11 +1029,24 @@ vec3 roomColorLit(vec3 o,vec3 d,out float t){
  if(uScene<3)c+=glows(o,d,t);
  return c;}
 // Schlanke Umgebung für Spiegelungen auf dem Glas: nur Himmel, Wasser oder Raumton
+vec3 graded(vec3 c,vec3 d,float sky);
 vec3 envLite(vec3 d){vec3 c;
  if(uScene==1)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);
  else c=moodMix(vec3(.16,.075,.035),vec3(.07,.09,.19),vec3(.17,.20,.24),vec3(.008,.007,.007))*(1.+.4*d.y);
- return c*(1.-uVoid);}
-vec3 roomColor(vec3 o,vec3 d,out float t){return roomColorLit(o,d,t)*(1.-uVoid);}
+ return graded(c,d,.5)*(1.-uVoid);}
+// Die hellen Stimmungen: angehoben und getönt, dazu am Himmel grüne Schleier mit Ring oder gelbe Strahlen mit Hof
+uniform vec4 uGrade;
+vec3 wonders(vec3 d){if(abs(uGrade.w)<.01)return vec3(0);vec3 S0=normalize(vec3(-.45,.42,-.79)),e1=normalize(cross(S0,vec3(0,1,0))),e2=cross(e1,S0);
+ float m=acos(clamp(dot(d,S0),-1.,1.)),a=atan(d.z,d.x),up=smoothstep(-.02,.12,d.y);
+ if(uGrade.w>0.){float w=sin(a*3.+uTime*.11+sin(a*7.-uTime*.17)),h=(d.y-.30-.11*w)/.15,f=.5+.5*sin(a*29.+uTime*.6+w*5.),k=(d.y-.55-.08*sin(a*5.-uTime*.07))/.09;
+  vec3 c=vec3(.10,.80,.32)*exp(-h*h)*(.25+.75*f*f)+vec3(.35,.85,.20)*exp(-k*k)*(.3+.7*f)*.5+vec3(.45,.95,.55)*exp(-pow((m-.36)/.016,2.))*.45;
+  return c*up*uGrade.w*1.3;}
+ float an=atan(dot(d,e2),dot(d,e1)),ray=pow(.5+.5*sin(an*13.+uTime*.12+sin(an*5.-uTime*.09)*2.),3.),ring=exp(-pow((m-.38)/.018,2.)),
+  dogs=ring*pow(max(cos(an*2.),0.),24.);
+ vec3 c=vec3(1.,.80,.26)*(ray*exp(-m*2.2)*.75+exp(-m*m*26.)*.55+ring*.28+dogs*.9)+vec3(.9,.95,.35)*exp(-pow((d.y-.10)/.06,2.))*.22;
+ return c*up*(-uGrade.w)*1.2;}
+vec3 graded(vec3 c,vec3 d,float sky){return c*uGrade.rgb+wonders(d)*sky;}
+vec3 roomColor(vec3 o,vec3 d,out float t){vec3 c=roomColorLit(o,d,t);return graded(c,d,uScene==0?.22:uScene==3?.3*smoothstep(4.,30.,t):smoothstep(18.,60.,t))*(1.-uVoid);}
 `;
 // ═══ BEREICH 2: SHADER (Optik) ══════════════════════════════════════
 const HEAD=`#version 300 es
@@ -1217,12 +1232,9 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
   float x=(clamp(1.5-d/w,0.,1.)*max(.0034/w,.35)*smoothstep(.12,.6,s)+.11*(exp(-d/g)-.0067)*smoothstep(.2,.9,s))*exp(-s*.05);
   if(x>best){best=x;age=uNow+1.-abs(texelFetch(uKnot,ivec2(i&1023,i>>10),0).w);}}
  return mix(vec3(1.,.20,.06),vec3(1.,.80,.50),exp(-age/9.))*best*2.4;}
-// Durchsichtige Spiegel: Ein Teil des Lichts kommt von draußen. Durch die erste Wand sieht man die Welt selbst
-// (gSeeW, gSeeP, gSeeD; der Aufrufer rechnet sie), durch alle weiteren ihren Grundton.
-uniform float uClear; vec3 gSeeW=vec3(0),gSeeP,gSeeD;
-#ifdef HASWORLD
-vec3 envLite(vec3 d);
-#endif
+// Durchsicht: Wo der Strahl zum ersten Mal auf eine Wand trifft, liegt dahinter die Welt. Er merkt sich die Stelle,
+// der Aufrufer rechnet die Welt dort und legt sie nur in die Schwärze zwischen den Linien.
+uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
  if(uGrid>0){lead=mix(DIM,1.,uSoft);thr*=lead;}
@@ -1265,9 +1277,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   // Wegweiser nach dem Verlassen der Strecke: orange = hier durch, blau = Gegenrichtung
   if(!gated&&(f==uGate.x||f==uGate.y)){gated=true;col+=thr*(f==uGate.x?vec3(.75,.24,0.):vec3(0.,.08,.45));} // nur das erste Tor im Blick
   if(mir)cell+=(f==uEnd.y?1:-1)*(odd==0?1:-1);
-#ifdef HASWORLD
-  if(uClear>0.){vec3 pass=thr*uClear*(1.-cov*part);if(b==0){gSeeW=pass;gSeeP=q;gSeeD=v;}else col+=pass*envLite(v);thr*=1.-uClear;}
-#endif
+  if(b==0&&uClear>0.){gSee=true;gSeeP=q;gSeeD=v;}
   // Verlust je Spiegelung, leicht grünlich-kühl (Glas + Metallschicht)
   thr*=(1.-cov*part)*uRefl*mix(vec3(.91,.985,.975),uTint>0.?vec3(1.,.90,.70):vec3(.70,.90,1.),abs(uTint));
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
@@ -1316,12 +1326,43 @@ void main(){
  float inFrame=smoothstep(uB+fp,uB-fp,e)*min(1.,uB/max(fp,1e-6))*(1.-uOpen);
  vec3 glass=vec3(0);
  if(inFrame<.999){float fr=.06+.94*pow(1.-abs(dot(v,n)),5.);
-   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len);if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))>.004){float ts;glass+=gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,ts));}
+   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len);
    // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
    glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
  float mk=uMark>0?tx(uFace,vF*2+1).z:0.;c+=markCol(mk)*mk*.06*(1.-inFrame)*(1.-uOpen); // Eingänge von außen erkennen
  gl_FragDepth=depthOf(dot(wp-uCam,uBas[2]));o=vec4(tone(c),1);}`;
+
+// ── Insekten ── je Punkt ein Tier: 0 Biene, 1 Hummel, 2 Wespe, 3 Hornisse; jedes mit eigener Bahn und eigenem Wesen
+const VS_SWARM=HEAD.replace(/vec3 rayDir.*\n/,'')+`out vec4 vK; flat out int vT;
+float h(float n){return fract(sin(n*91.7+3.1)*43758.5453);}
+vec3 path(int i,int T,float t){float f=float(i),dir=h(f+2.)<.5?-1.:1.,R=uRad*1.05+.12+h(f+1.)*h(f+1.)*1.7;
+ float sp=(T==1?.22:T==2?.62:T==3?.40:.45)*(.7+.6*h(f+3.)),a=f*2.39996+dir*t*sp+sin(t*(.5+h(f+4.))+f)*.9;
+ vec3 p=vec3(cos(a)*R,uC.y+(h(f+5.)-.45)*(uRad*1.8+.5)+sin(t*(.6+h(f+6.))+f*3.)*.22,sin(a)*R);
+ float j=T==2?.11:T==1?.035:.055,w=T==2?5.5:T==1?2.1:3.6;
+ p+=j*vec3(sin(t*w*1.3+f)+.5*sin(t*w*3.1+f*2.),sin(t*w*1.7+f*5.)*.7,cos(t*w+f*7.)+.5*cos(t*w*2.7+f));
+ p.y=max(p.y,.12);return p+vec3(uC.x,0,uC.z);}
+void main(){int i=gl_VertexID,T=i%8<3?0:i%8<5?1:i%8<7?2:3;vT=T;vec3 p=path(i,T,uTime),q=path(i,T,uTime+.06);
+ vec3 r=(p-uCam)*uBas,s=(q-uCam)*uBas;const float n=.001,f=900.;
+ gl_Position=vec4(r.x/uTan.x,r.y/uTan.y,((f+n)*r.z-2.*f*n)/(f-n),r.z);
+ float len=(T==0?.045:T==1?.062:T==2?.05:.072);gl_PointSize=clamp(len/max(r.z,.05)*uRes.y/uTan.y*.5*1.7,4.,90.);
+ vec2 dir=s.xy/max(s.z,.05)-r.xy/max(r.z,.05);dir=length(dir)>1e-6?normalize(dir):vec2(1,0);
+ vK=vec4(dir,fract(uTime*17.+float(i)*.37),depthOf(r.z));}`;
+const FS_SWARM=HEAD+`in vec4 vK; flat in int vT; out vec4 o;
+void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;vec2 q=vec2(dot(p,vK.xy),dot(p,vec2(-vK.y,vK.x)));
+ float fat=vT==1?.34:vT==2?.17:vT==3?.25:.23,len=vT==2?.62:.58,aa=.08;
+ float body=1.-smoothstep(1.-aa*3.,1.+aa,length(q/vec2(len,fat)));
+ // Taille der Wespe und Hornisse
+ if(vT>=2)body*=smoothstep(.04,.10,abs(q.x-.05)+max(fat*.3-abs(q.y),0.));
+ float st=step(.5,fract((q.x+1.)*(vT==1?2.1:vT==0?3.6:3.1)));
+ vec3 c=vT==0?mix(vec3(.13,.08,.03),vec3(.78,.48,.08),st):vT==1?(q.x<-.34?vec3(.93,.90,.80):mix(vec3(.05,.04,.03),vec3(1.,.72,.04),st)):vT==2?mix(vec3(.03),vec3(1.,.87,.0),st):mix(vec3(.30,.09,.02),vec3(.98,.62,.08),st);
+ if(q.x>.34)c=vT==3?vec3(.55,.17,.04):vec3(.07,.05,.03);
+ c*=.55+.45*clamp(1.+q.y/fat*.6,0.,1.4);c*=max(.35,min(1.3,uAmbKey.r+uAmbKey.g+uAmbKey.b))*.8+.15;
+ // schwirrende Flügel
+ float fl=.55+.45*sin(vK.z*6.283),wing=0.;
+ for(int k=0;k<2;k++){float side=k==0?1.:-1.;vec2 w=q-vec2(-.02,side*(fat+.22*fl+.06));wing=max(wing,1.-smoothstep(.8,1.1,length(w/vec2(.34,.12+.20*fl))));}
+ float a=max(body,wing*.38);if(a<.02)discard;
+ o=vec4(mix(vec3(.80,.86,.92),c,body),a);gl_FragDepth=vK.w;}`;
 
 // Spiegelbild des Lichtkörpers in Politur, nassem Sand und Regenwasser (Kraft liegt im Alpha des Raums)
 const FS_MIR=HEAD+LEDCOL+INNER+TONE+`uniform int uScn; in vec3 vP; flat in int vF; out vec4 o;
@@ -1337,9 +1378,10 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
 // Innen dieselbe Rechnung wie durchs Fenster (gleiche Durchlassfaktoren = kein Sprung)
-const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`out vec4 o;
-vec3 seen(){if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))<.004)return vec3(0);float t;return gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));}
-void main(){vec3 d=rayDir();vec3 c=traceInner((uCam-uC)/uRad,d,0.);c=(c+seen())*(1.-.06)*.92;o=vec4(tone(c),1);}`;
+const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`out vec4 o;
+void main(){vec3 d=rayDir();vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
+ if(gSee){float t;vec3 w=film(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
+ o=vec4(c,1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
 const FS_TRAIL=`#version 300 es
@@ -1544,7 +1586,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -1662,19 +1704,21 @@ function hit(o,d){let t0=-1e9,t1=1e9,f=-1;for(let i=0;i<solid.P.length;i++){cons
 // ── 4e: Zeichnen ───────────────────────────────────────────────────
 // Stimmungen als Mischgewichte: [Abend, Dämmerung, Kühl, Dunkel]
 // fünfter Wert: Finsternis (Raum ganz ausgelöscht)
-const MOODS={abend:[1,0,0,0,0],daemmerung:[0,1,0,0,0],kuehl:[0,0,1,0,0],dunkel:[0,0,0,1,0],finsternis:[0,0,0,1,1]};
+// ab dem sechsten Wert: Aufhellung je Farbe (R, G, B) und Himmelserscheinung (+1 grün, −1 gelb)
+const MOODS={abend:[1,0,0,0,0,1,1,1,0],daemmerung:[0,1,0,0,0,1,1,1,0],kuehl:[0,0,1,0,0,1,1,1,0],dunkel:[0,0,0,1,0,1,1,1,0],finsternis:[0,0,0,1,1,1,1,1,0],
+ smaragd:[0,.25,.95,0,0,1.35,2.05,1.5,1],gold:[.75,0,.6,0,0,2.1,1.8,1.05,-1]};
 const KEY=[[.95,.55,.27],[.25,.32,.7],[.6,.75,.95],[.05,.035,.025]],FILL=[[.2,.11,.06],[.07,.10,.24],[.15,.2,.28],[.006,.006,.01]];
 let mood=(MOODS[S.amb]||MOODS.abend).slice(),amb=[[0,0,0],[0,0,0]],time=0,skyAge=0;
 const wander={from:0,to:1,t:0,hold:4,fade:18};
 function ambience(dt){let t=MOODS[S.amb];
- if(!t){const w=wander;w.t+=dt;if(w.t>w.hold+w.fade){w.from=w.to;do{w.to=Math.random()*5|0}while(w.to===w.from);w.t=0;w.hold=10+Math.random()*25;w.fade=14+Math.random()*16}
+ if(!t){const w=wander;w.t+=dt;if(w.t>w.hold+w.fade){w.from=w.to;do{w.to=Math.random()*Object.keys(MOODS).length|0}while(w.to===w.from);w.t=0;w.hold=10+Math.random()*25;w.fade=14+Math.random()*16}
   const k=Math.max(0,(w.t-w.hold)/w.fade),f=k*k*(3-2*k);const M=Object.values(MOODS);t=M[w.from].map((v,i)=>v*(1-f)+M[w.to][i]*f)}
  mood=mood.map((m,i)=>m+(t[i]-m)*Math.min(1,dt*1.2));
  amb=[KEY,FILL].map(C=>[0,1,2].map(c=>mood.slice(0,4).reduce((s,m,i)=>s+m*C[i][c],0)));
  skyAge=mood[1]>.05?skyAge+dt:0}
 function common(p,c){gl.useProgram(p);gl.uniform3fv(p.u('uCam'),c.pos);gl.uniformMatrix3fv(p.u('uBas'),false,[...c.r,...c.u,...c.f]);
  gl.uniform2fv(p.u('uTan'),tans());gl.uniform2f(p.u('uRes'),cv.width,cv.height);gl.uniform3fv(p.u('uC'),center);gl.uniform1f(p.u('uRad'),rad);
- gl.uniform1f(p.u('uTime'),time);gl.uniform3fv(p.u('uAmbKey'),amb[0]);gl.uniform3fv(p.u('uAmbFill'),amb[1]);gl.uniform4fv(p.u('uMood'),mood.slice(0,4));gl.uniform1f(p.u('uVoid'),mood[4]);
+ gl.uniform1f(p.u('uTime'),time);gl.uniform3fv(p.u('uAmbKey'),amb[0]);gl.uniform3fv(p.u('uAmbFill'),amb[1]);gl.uniform4fv(p.u('uMood'),mood.slice(0,4));gl.uniform1f(p.u('uVoid'),mood[4]);gl.uniform4fv(p.u('uGrade'),mood.slice(5,9));
  gl.uniform1i(p.u('uNoise'),6);gl.uniform1f(p.u('uLamp'),lamp());gl.uniform1f(p.u('uFine'),smallest());gl.uniform1i(p.u('uBirds'),S.birds?1:0);gl.uniform1f(p.u('uAge'),skyAge);gl.uniform1f(p.u('uPix0'),2*tans()[1]/cv.height);
  gl.uniform1i(p.u('uPed'),pedType());gl.uniform1f(p.u('uPedH'),PEDH[pedType()]);
  gl.uniform1f(p.u('uPedR'),Math.max(.25,Math.min(pedType()<7?3:9,rad*(pedType()<7?.6:.75))));gl.uniform1i(p.u('uColMode'),S.col);gl.uniform1f(p.u('uHue'),S.hue);
@@ -1748,7 +1792,7 @@ function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.t
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),S.see/100*.92);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
@@ -1787,10 +1831,14 @@ function roomLite(c){const w=Math.max(64,Math.round(cv.width*.62)),h=Math.max(64
   gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}
  gl.useProgram(PB);gl.uniform1i(PB.u('uCol'),8);gl.uniform1i(PB.u('uDep'),9);gl.uniform2f(PB.u('uRes'),cv.width,cv.height);
  gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,roomBuf.c);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,roomBuf.d);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindTexture(gl.TEXTURE_2D,null)}
+// Bienen, Hummeln, Wespen und Hornissen umschwirren den Körper; gezeichnet als kleine Punkte mit Tiefe
+let PS=null;
+function swarm(c){if(!PS)PS=prog(VS_SWARM,FS_SWARM);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PS,c);
+ gl.bindVertexArray(empty);gl.drawArrays(gl.POINTS,0,lite?24:48);gl.disable(gl.BLEND);gl.depthMask(true)}
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
  if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
-  common(PD,c);inner(PD,c);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
+  common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),S.see/100*.85); /* nur von innen */gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   if(t)blendTrail(t);return}
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.depthFunc(gl.ALWAYS);
@@ -1802,9 +1850,11 @@ function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,n
  gl.depthFunc(gl.LESS);common(PO,c);inner(PO,c);gl.uniform1f(PO.u('uOpen'),open||0);gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,meshCount);gl.disable(gl.CULL_FACE);
  if(peopleOn()){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PP,c);
   const a=new Float32Array(24);People.list.forEach((p,i)=>a.set([p.x,p.z,p.ph,0],i*4));
-  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),People.list.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}}
+  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),People.list.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
+ if(bugsOn()&&!open)swarm(c)}
 
-const peopleOn=()=>S.people&&!S.scene&&half()>rad+1.3;
+const peopleOn=()=>S.people&&half()>rad+1.3;
+const bugsOn=()=>S.bugs&&S.scene!==4&&mood[4]<.5;
 // Auflösung passt sich der Rechenleistung an; ruhiges Bild wird scharf gerechnet
 // Leistungsregler: q von 0 (sparsam) bis 1 (fein). Gemessen wird der Median von je 24 Bildabständen.
 let slow=0,cap=48,last=0,still=0,sharp=false,q=lite?.35:.5;
@@ -1851,7 +1901,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);moonFrame(dt);const moving=S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);const moving=bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));
@@ -2309,6 +2359,11 @@ function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.
 $('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
  if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
   if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
+$('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};
+// Doppelklick auf einen Regler: zurück auf seinen bewährten Ausgangswert
+for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEventListener('dblclick',()=>{const id=el.id;if(id==='idx')return;
+ const v=id.startsWith('v_')?FACTORY.vol[id.slice(2)]:id==='hall'?FACTORY.hall:FACTORY.S[id];if(v==null)return;
+ el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
 $('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(quality==='auto'?touchDevice:quality==='lite')};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;dirty=true};
@@ -2361,7 +2416,7 @@ const storePresets=()=>{try{localStorage.setItem(PKEY,JSON.stringify(presets))}c
 function syncUI(){
  for(const id of Object.keys(FMT)){$(id).value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id]}
  for(const id of['col','rule','dir','wave','amb','scene','ped','fmode','mark','wall','osc'])$(id).value=S[id];
- $('people').checked=S.people;$('birds').checked=S.birds;
+ $('people').checked=S.people;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  oscUI();waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
@@ -2392,7 +2447,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -2411,7 +2466,7 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
@@ -2448,7 +2503,7 @@ $('aboutBtn').onclick=()=>{about.showModal();about.scrollTop=0;if(!source)fetch(
 $('aboutClose').onclick=()=>about.close();about.addEventListener('close',()=>showControls());about.onclick=e=>{if(e.target===about)about.close()};
 $('copySource').onclick=()=>navigator.clipboard?.writeText(source).then(()=>{$('copySource').textContent='Quelltext kopiert'},()=>{$('copySource').textContent='Kopieren ist hier gesperrt'});
 // ── 5e: Start ──────────────────────────────────────────────────────
-People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=S.col!==2&&S.col!==4;$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;$('ped').value=S.ped;$('people').checked=S.people;$('birds').checked=S.birds;
+People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=S.col!==2&&S.col!==4;$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;$('ped').value=S.ped;$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
 $('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);
 buildSolid();roomChanged();requestAnimationFrame(loop);showControls();
 // Preset aus dem Link übernehmen (nur unter eigener Adresse)

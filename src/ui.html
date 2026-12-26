@@ -110,6 +110,8 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pLight" hidden>
  <label class="row">Lichtstab<input type="range" id="led" min="0" max="1000" step="1"><output id="ledV"></output></label>
+ <label class="row">Lichtfahnen<input type="range" id="trail" min="0" max="110" step="1"><output id="trailV"></output></label>
+ <small>Lichtfahnen wirken im Tunnelflug.</small>
  <label class="row">Helligkeit<input type="range" id="bright" min="0" max="1000" step="1"><output id="brightV"></output></label>
  <label class="row">Glühen<input type="range" id="glow" min="0" max="300" step="1"><output id="glowV"></output></label>
  <label class="row">Spiegelgüte<input type="range" id="refl" min="30" max="99" step="1"><output id="reflV"></output></label>
@@ -130,8 +132,6 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <div class="row" id="rowWaveCv"><span></span><canvas id="waveCv" width="300" height="56" style="width:100%;height:56px"></canvas><span></span></div>
  <label class="row">Tempo<input type="range" id="speed" min="0" max="4" step="0.05"><output id="speedV"></output></label>
  </div>
- <label class="row">Lichtfahnen<input type="range" id="trail" min="0" max="110" step="1"><output id="trailV"></output></label>
- <small>Lichtfahnen wirken im Tunnelflug.</small>
  <h4>Masterfilter</h4>
  <label class="row">Effekt<select id="fmode"><option value="0">Aus</option><option value="1">Lichttunnel</option><option value="2">Spiralnebel</option><option value="3">Interferenz</option><option value="6">Kaleidoskop</option><option value="9">Flüssiges Licht</option><option value="4">Ölfilm</option><option value="7">Glutwind</option><option value="8">Glutkern (Nachbelichten)</option><option value="10">Prisma</option><option value="5">Neonzeichnung</option><option value="12">Farbzeit</option><option value="11">Wandel im Takt</option></select><output></output></label>
  <label class="row">Stärke<input type="range" id="fstr" min="0" max="100"><output id="fstrV"></output></label>
@@ -152,10 +152,12 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <div class="acts"><button id="shareApp">App teilen</button><button id="aboutBtn">Über diese App</button></div>
  <h4>Welt</h4>
  <label class="row">Ort<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option></select><output></output></label>
- <label class="row">Sockel<select id="ped"><option value="-1">Passend zum Ort</option><option value="0">Klassisch, dunkel</option><option value="1">Nussholz</option><option value="2">Basaltsäulen</option><option value="3">Felsblock</option><option value="4">Steinstapel</option><option value="5">Sandhügel</option><option value="6">Lichtscheibe</option><option value="7">Ohne: liegt direkt auf</option><option value="8">Ohne: schwebt</option></select><output></output></label>
- <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
- <label class="row">Darstellung<select id="quality"><option value="auto">Automatisch</option><option value="lite">Flüssig (Handy)</option><option value="full">Schön (starke Grafik)</option></select><output></output></label>
+ <label class="row">Menschen<span><input type="checkbox" id="people" checked></span><output></output></label>
+ <label class="row">Insekten<span><input type="checkbox" id="bugs"> Bienen, Hummeln, Wespen</span><output></output></label>
  <div id="seaRows" hidden><label class="row">Vögel/Fische<span><input type="checkbox" id="birds" checked></span><output></output></label></div>
+ <label class="row">Sockel<select id="ped"><option value="-1">Passend zum Ort</option><option value="0">Klassisch, dunkel</option><option value="1">Nussholz</option><option value="2">Basaltsäulen</option><option value="3">Felsblock</option><option value="4">Steinstapel</option><option value="5">Sandhügel</option><option value="6">Lichtscheibe</option><option value="7">Ohne: liegt direkt auf</option><option value="8">Ohne: schwebt</option></select><output></output></label>
+ <label class="row">Stimmung<select id="amb"><option value="abend">Warmer Abend (Lampions, Fackeln)</option><option value="daemmerung">Dämmerung (blaue Stunde)</option><option value="kuehl">Kühl (Frost)</option><option value="dunkel">Fast dunkel</option><option value="finsternis">Finsternis</option><option value="smaragd">Smaragdhimmel (hell, grün)</option><option value="gold">Goldener Mittag (hell, gelb)</option><option value="wandel">Langsamer Wandel</option></select><output></output></label>
+ <label class="row">Darstellung<select id="quality"><option value="auto">Automatisch</option><option value="lite">Flüssig (Handy)</option><option value="full">Schön (starke Grafik)</option></select><output></output></label>
  <label class="row" id="rowRoom">Raumgröße<input type="range" id="room" min="0" max="1000" step="1"><output id="roomV"></output></label>
  <label class="row"><span></span><small id="roomV2"></small><output></output></label>
  <label class="row">Raumklang<span><input type="checkbox" id="sound"> einschalten</span><output></output></label>
@@ -165,7 +167,6 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <label class="row">Brandung<input type="range" id="v_waves" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Regen<input type="range" id="v_rain" min="0" max="1.5" step="0.05"><output></output></label>
  <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
- <label class="row">Menschen<span><input type="checkbox" id="people" checked></span><output></output></label>
 </section>
 
 
@@ -187,6 +188,7 @@ header,nav,#reset,#fs,#wakeUp{transition:opacity .5s,visibility 0s}
  <li>„Aufwachen“ (ganz oben oder unten tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ spiegelt die Umgebung außen auf den Facetten.</p>
+ <p>„Lichtbremse“ ist ein Blendschutz im Flug: Wird das Bild insgesamt sehr hell, dimmt sie es. Ein Doppelklick auf einen Regler setzt ihn zurück.</p>
  <h3>Wenn du es geschafft hast</h3>
  <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
  <h3>Schwingende Kurven</h3>

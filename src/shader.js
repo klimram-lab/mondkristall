@@ -182,12 +182,9 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
   float x=(clamp(1.5-d/w,0.,1.)*max(.0034/w,.35)*smoothstep(.12,.6,s)+.11*(exp(-d/g)-.0067)*smoothstep(.2,.9,s))*exp(-s*.05);
   if(x>best){best=x;age=uNow+1.-abs(texelFetch(uKnot,ivec2(i&1023,i>>10),0).w);}}
  return mix(vec3(1.,.20,.06),vec3(1.,.80,.50),exp(-age/9.))*best*2.4;}
-// Durchsichtige Spiegel: Ein Teil des Lichts kommt von draußen. Durch die erste Wand sieht man die Welt selbst
-// (gSeeW, gSeeP, gSeeD; der Aufrufer rechnet sie), durch alle weiteren ihren Grundton.
-uniform float uClear; vec3 gSeeW=vec3(0),gSeeP,gSeeD;
-#ifdef HASWORLD
-vec3 envLite(vec3 d);
-#endif
+// Durchsicht: Wo der Strahl zum ersten Mal auf eine Wand trifft, liegt dahinter die Welt. Er merkt sich die Stelle,
+// der Aufrufer rechnet die Welt dort und legt sie nur in die Schwärze zwischen den Linien.
+uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
  if(uGrid>0){lead=mix(DIM,1.,uSoft);thr*=lead;}
@@ -230,9 +227,7 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   // Wegweiser nach dem Verlassen der Strecke: orange = hier durch, blau = Gegenrichtung
   if(!gated&&(f==uGate.x||f==uGate.y)){gated=true;col+=thr*(f==uGate.x?vec3(.75,.24,0.):vec3(0.,.08,.45));} // nur das erste Tor im Blick
   if(mir)cell+=(f==uEnd.y?1:-1)*(odd==0?1:-1);
-#ifdef HASWORLD
-  if(uClear>0.){vec3 pass=thr*uClear*(1.-cov*part);if(b==0){gSeeW=pass;gSeeP=q;gSeeD=v;}else col+=pass*envLite(v);thr*=1.-uClear;}
-#endif
+  if(b==0&&uClear>0.){gSee=true;gSeeP=q;gSeeD=v;}
   // Verlust je Spiegelung, leicht grünlich-kühl (Glas + Metallschicht)
   thr*=(1.-cov*part)*uRefl*mix(vec3(.91,.985,.975),uTint>0.?vec3(1.,.90,.70):vec3(.70,.90,1.),abs(uTint));
   thr*=clamp(uDepth-float(b+1),0.,1.); // die Unendlichkeit lässt sich ausblenden, das Fernste zuerst
@@ -281,12 +276,43 @@ void main(){
  float inFrame=smoothstep(uB+fp,uB-fp,e)*min(1.,uB/max(fp,1e-6))*(1.-uOpen);
  vec3 glass=vec3(0);
  if(inFrame<.999){float fr=.06+.94*pow(1.-abs(dot(v,n)),5.);
-   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len);if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))>.004){float ts;glass+=gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,ts));}
+   fr=mix(fr,.06,uOpen);glass=traceInner(vP,v,len);
    // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
    glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
  float mk=uMark>0?tx(uFace,vF*2+1).z:0.;c+=markCol(mk)*mk*.06*(1.-inFrame)*(1.-uOpen); // Eingänge von außen erkennen
  gl_FragDepth=depthOf(dot(wp-uCam,uBas[2]));o=vec4(tone(c),1);}`;
+
+// ── Insekten ── je Punkt ein Tier: 0 Biene, 1 Hummel, 2 Wespe, 3 Hornisse; jedes mit eigener Bahn und eigenem Wesen
+const VS_SWARM=HEAD.replace(/vec3 rayDir.*\n/,'')+`out vec4 vK; flat out int vT;
+float h(float n){return fract(sin(n*91.7+3.1)*43758.5453);}
+vec3 path(int i,int T,float t){float f=float(i),dir=h(f+2.)<.5?-1.:1.,R=uRad*1.05+.12+h(f+1.)*h(f+1.)*1.7;
+ float sp=(T==1?.22:T==2?.62:T==3?.40:.45)*(.7+.6*h(f+3.)),a=f*2.39996+dir*t*sp+sin(t*(.5+h(f+4.))+f)*.9;
+ vec3 p=vec3(cos(a)*R,uC.y+(h(f+5.)-.45)*(uRad*1.8+.5)+sin(t*(.6+h(f+6.))+f*3.)*.22,sin(a)*R);
+ float j=T==2?.11:T==1?.035:.055,w=T==2?5.5:T==1?2.1:3.6;
+ p+=j*vec3(sin(t*w*1.3+f)+.5*sin(t*w*3.1+f*2.),sin(t*w*1.7+f*5.)*.7,cos(t*w+f*7.)+.5*cos(t*w*2.7+f));
+ p.y=max(p.y,.12);return p+vec3(uC.x,0,uC.z);}
+void main(){int i=gl_VertexID,T=i%8<3?0:i%8<5?1:i%8<7?2:3;vT=T;vec3 p=path(i,T,uTime),q=path(i,T,uTime+.06);
+ vec3 r=(p-uCam)*uBas,s=(q-uCam)*uBas;const float n=.001,f=900.;
+ gl_Position=vec4(r.x/uTan.x,r.y/uTan.y,((f+n)*r.z-2.*f*n)/(f-n),r.z);
+ float len=(T==0?.045:T==1?.062:T==2?.05:.072);gl_PointSize=clamp(len/max(r.z,.05)*uRes.y/uTan.y*.5*1.7,4.,90.);
+ vec2 dir=s.xy/max(s.z,.05)-r.xy/max(r.z,.05);dir=length(dir)>1e-6?normalize(dir):vec2(1,0);
+ vK=vec4(dir,fract(uTime*17.+float(i)*.37),depthOf(r.z));}`;
+const FS_SWARM=HEAD+`in vec4 vK; flat in int vT; out vec4 o;
+void main(){vec2 p=(gl_PointCoord-.5)*2.;p.y=-p.y;vec2 q=vec2(dot(p,vK.xy),dot(p,vec2(-vK.y,vK.x)));
+ float fat=vT==1?.34:vT==2?.17:vT==3?.25:.23,len=vT==2?.62:.58,aa=.08;
+ float body=1.-smoothstep(1.-aa*3.,1.+aa,length(q/vec2(len,fat)));
+ // Taille der Wespe und Hornisse
+ if(vT>=2)body*=smoothstep(.04,.10,abs(q.x-.05)+max(fat*.3-abs(q.y),0.));
+ float st=step(.5,fract((q.x+1.)*(vT==1?2.1:vT==0?3.6:3.1)));
+ vec3 c=vT==0?mix(vec3(.13,.08,.03),vec3(.78,.48,.08),st):vT==1?(q.x<-.34?vec3(.93,.90,.80):mix(vec3(.05,.04,.03),vec3(1.,.72,.04),st)):vT==2?mix(vec3(.03),vec3(1.,.87,.0),st):mix(vec3(.30,.09,.02),vec3(.98,.62,.08),st);
+ if(q.x>.34)c=vT==3?vec3(.55,.17,.04):vec3(.07,.05,.03);
+ c*=.55+.45*clamp(1.+q.y/fat*.6,0.,1.4);c*=max(.35,min(1.3,uAmbKey.r+uAmbKey.g+uAmbKey.b))*.8+.15;
+ // schwirrende Flügel
+ float fl=.55+.45*sin(vK.z*6.283),wing=0.;
+ for(int k=0;k<2;k++){float side=k==0?1.:-1.;vec2 w=q-vec2(-.02,side*(fat+.22*fl+.06));wing=max(wing,1.-smoothstep(.8,1.1,length(w/vec2(.34,.12+.20*fl))));}
+ float a=max(body,wing*.38);if(a<.02)discard;
+ o=vec4(mix(vec3(.80,.86,.92),c,body),a);gl_FragDepth=vK.w;}`;
 
 // Spiegelbild des Lichtkörpers in Politur, nassem Sand und Regenwasser (Kraft liegt im Alpha des Raums)
 const FS_MIR=HEAD+LEDCOL+INNER+TONE+`uniform int uScn; in vec3 vP; flat in int vF; out vec4 o;
@@ -302,9 +328,10 @@ void main(){vec3 C=vec3(uCam.x,-uCam.y,uCam.z),cam=(C-uC)/uRad,wp=uC+vP*uRad,v=n
 
 // ── 2c: Flug in die Unendlichkeit (Kamera innerhalb) ───────────────
 // Innen dieselbe Rechnung wie durchs Fenster (gleiche Durchlassfaktoren = kein Sprung)
-const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+TONE+`out vec4 o;
-vec3 seen(){if(max(gSeeW.r,max(gSeeW.g,gSeeW.b))<.004)return vec3(0);float t;return gSeeW*(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));}
-void main(){vec3 d=rayDir();vec3 c=traceInner((uCam-uC)/uRad,d,0.);c=(c+seen())*(1.-.06)*.92;o=vec4(tone(c),1);}`;
+const FS_DIVE=(k,l)=>SCN(k,30,l)+LEDCOL+INNER+ROOM+FILM+TONE+`out vec4 o;
+void main(){vec3 d=rayDir();vec3 c=tone(traceInner((uCam-uC)/uRad,d,0.)*(1.-.06)*.92);
+ if(gSee){float t;vec3 w=film(LITE?envLite(gSeeD):roomColor(uC+gSeeP*uRad,gSeeD,t));c+=clamp(w,0.,1.)*uClear*(1.-c);}
+ o=vec4(c,1);}`;
 
 // ── 2e: Lichtfahnen (helle Spuren der letzten Bilder) ──────────────
 const FS_TRAIL=`#version 300 es

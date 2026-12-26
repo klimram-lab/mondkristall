@@ -7,7 +7,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -125,19 +125,21 @@ function hit(o,d){let t0=-1e9,t1=1e9,f=-1;for(let i=0;i<solid.P.length;i++){cons
 // ── 4e: Zeichnen ───────────────────────────────────────────────────
 // Stimmungen als Mischgewichte: [Abend, Dämmerung, Kühl, Dunkel]
 // fünfter Wert: Finsternis (Raum ganz ausgelöscht)
-const MOODS={abend:[1,0,0,0,0],daemmerung:[0,1,0,0,0],kuehl:[0,0,1,0,0],dunkel:[0,0,0,1,0],finsternis:[0,0,0,1,1]};
+// ab dem sechsten Wert: Aufhellung je Farbe (R, G, B) und Himmelserscheinung (+1 grün, −1 gelb)
+const MOODS={abend:[1,0,0,0,0,1,1,1,0],daemmerung:[0,1,0,0,0,1,1,1,0],kuehl:[0,0,1,0,0,1,1,1,0],dunkel:[0,0,0,1,0,1,1,1,0],finsternis:[0,0,0,1,1,1,1,1,0],
+ smaragd:[0,.25,.95,0,0,1.35,2.05,1.5,1],gold:[.75,0,.6,0,0,2.1,1.8,1.05,-1]};
 const KEY=[[.95,.55,.27],[.25,.32,.7],[.6,.75,.95],[.05,.035,.025]],FILL=[[.2,.11,.06],[.07,.10,.24],[.15,.2,.28],[.006,.006,.01]];
 let mood=(MOODS[S.amb]||MOODS.abend).slice(),amb=[[0,0,0],[0,0,0]],time=0,skyAge=0;
 const wander={from:0,to:1,t:0,hold:4,fade:18};
 function ambience(dt){let t=MOODS[S.amb];
- if(!t){const w=wander;w.t+=dt;if(w.t>w.hold+w.fade){w.from=w.to;do{w.to=Math.random()*5|0}while(w.to===w.from);w.t=0;w.hold=10+Math.random()*25;w.fade=14+Math.random()*16}
+ if(!t){const w=wander;w.t+=dt;if(w.t>w.hold+w.fade){w.from=w.to;do{w.to=Math.random()*Object.keys(MOODS).length|0}while(w.to===w.from);w.t=0;w.hold=10+Math.random()*25;w.fade=14+Math.random()*16}
   const k=Math.max(0,(w.t-w.hold)/w.fade),f=k*k*(3-2*k);const M=Object.values(MOODS);t=M[w.from].map((v,i)=>v*(1-f)+M[w.to][i]*f)}
  mood=mood.map((m,i)=>m+(t[i]-m)*Math.min(1,dt*1.2));
  amb=[KEY,FILL].map(C=>[0,1,2].map(c=>mood.slice(0,4).reduce((s,m,i)=>s+m*C[i][c],0)));
  skyAge=mood[1]>.05?skyAge+dt:0}
 function common(p,c){gl.useProgram(p);gl.uniform3fv(p.u('uCam'),c.pos);gl.uniformMatrix3fv(p.u('uBas'),false,[...c.r,...c.u,...c.f]);
  gl.uniform2fv(p.u('uTan'),tans());gl.uniform2f(p.u('uRes'),cv.width,cv.height);gl.uniform3fv(p.u('uC'),center);gl.uniform1f(p.u('uRad'),rad);
- gl.uniform1f(p.u('uTime'),time);gl.uniform3fv(p.u('uAmbKey'),amb[0]);gl.uniform3fv(p.u('uAmbFill'),amb[1]);gl.uniform4fv(p.u('uMood'),mood.slice(0,4));gl.uniform1f(p.u('uVoid'),mood[4]);
+ gl.uniform1f(p.u('uTime'),time);gl.uniform3fv(p.u('uAmbKey'),amb[0]);gl.uniform3fv(p.u('uAmbFill'),amb[1]);gl.uniform4fv(p.u('uMood'),mood.slice(0,4));gl.uniform1f(p.u('uVoid'),mood[4]);gl.uniform4fv(p.u('uGrade'),mood.slice(5,9));
  gl.uniform1i(p.u('uNoise'),6);gl.uniform1f(p.u('uLamp'),lamp());gl.uniform1f(p.u('uFine'),smallest());gl.uniform1i(p.u('uBirds'),S.birds?1:0);gl.uniform1f(p.u('uAge'),skyAge);gl.uniform1f(p.u('uPix0'),2*tans()[1]/cv.height);
  gl.uniform1i(p.u('uPed'),pedType());gl.uniform1f(p.u('uPedH'),PEDH[pedType()]);
  gl.uniform1f(p.u('uPedR'),Math.max(.25,Math.min(pedType()<7?3:9,rad*(pedType()<7?.6:.75))));gl.uniform1i(p.u('uColMode'),S.col);gl.uniform1f(p.u('uHue'),S.hue);
@@ -211,7 +213,7 @@ function wallUniforms(p){const T=S.wall&&!(outside&&S.wall===3)?(flight?flight.t
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),S.see/100*.92);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
@@ -250,10 +252,14 @@ function roomLite(c){const w=Math.max(64,Math.round(cv.width*.62)),h=Math.max(64
   gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}
  gl.useProgram(PB);gl.uniform1i(PB.u('uCol'),8);gl.uniform1i(PB.u('uDep'),9);gl.uniform2f(PB.u('uRes'),cv.width,cv.height);
  gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,roomBuf.c);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,roomBuf.d);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindTexture(gl.TEXTURE_2D,null)}
+// Bienen, Hummeln, Wespen und Hornissen umschwirren den Körper; gezeichnet als kleine Punkte mit Tiefe
+let PS=null;
+function swarm(c){if(!PS)PS=prog(VS_SWARM,FS_SWARM);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PS,c);
+ gl.bindVertexArray(empty);gl.drawArrays(gl.POINTS,0,lite?24:48);gl.disable(gl.BLEND);gl.depthMask(true)}
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
  if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
-  common(PD,c);inner(PD,c);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
+  common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),S.see/100*.85); /* nur von innen */gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   if(t)blendTrail(t);return}
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.depthFunc(gl.ALWAYS);
@@ -265,9 +271,11 @@ function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,n
  gl.depthFunc(gl.LESS);common(PO,c);inner(PO,c);gl.uniform1f(PO.u('uOpen'),open||0);gl.bindVertexArray(vao);gl.enable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,meshCount);gl.disable(gl.CULL_FACE);
  if(peopleOn()){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);common(PP,c);
   const a=new Float32Array(24);People.list.forEach((p,i)=>a.set([p.x,p.z,p.ph,0],i*4));
-  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),People.list.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}}
+  gl.uniform4fv(PP.u('uPpl'),a);gl.uniform1i(PP.u('uPplN'),People.list.length);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
+ if(bugsOn()&&!open)swarm(c)}
 
-const peopleOn=()=>S.people&&!S.scene&&half()>rad+1.3;
+const peopleOn=()=>S.people&&half()>rad+1.3;
+const bugsOn=()=>S.bugs&&S.scene!==4&&mood[4]<.5;
 // Auflösung passt sich der Rechenleistung an; ruhiges Bild wird scharf gerechnet
 // Leistungsregler: q von 0 (sparsam) bis 1 (fein). Gemessen wird der Median von je 24 Bildabständen.
 let slow=0,cap=48,last=0,still=0,sharp=false,q=lite?.35:.5;
@@ -314,7 +322,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);moonFrame(dt);const moving=S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);const moving=bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));
