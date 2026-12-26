@@ -114,7 +114,7 @@ const fromPos=(id,p)=>LOG[id][0]*Math.pow(LOG[id][1]/LOG[id][0],p/1000);
 const FRAMES=[...Array(51).keys()].concat([55,60,65,70,75,80,85,90,95,100],[110,120,130,140,150,160,170,180,190,200]);
 const PALS=['Spektrum','OKLCH','Turbo','Viridis','Inferno','Glühen','Druck','Pastell'];
 const frameIdx=v=>FRAMES.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(FRAMES[b]-v)?i:b,0);
-const FMT={see:v=>+v?v+' %':'aus',sky:v=>+v?v+' %':'aus',reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kanten':' Kante'),spiral:v=>+v?v+(v>1?' Arme':' Arm'):'aus',size:v=>de(v,2)+' m',eye:v=>de(v,2)+' m',frame:v=>v+' mm',led:v=>v<1?de(v,2)+' mm':v<100?de(v,1)+' mm':v<995?de(v/10,0)+' cm':de(v/1000,2)+' m',tint:v=>+v?(v>0?'warm ':'kalt ')+Math.abs(v):'neutral',bright:v=>de(v,1)+'×',glow:v=>v+' %',refl:v=>v+' %',
+const FMT={ambl:v=>+v?(v>0?'heller ':'dunkler ')+Math.abs(v):'normal',see:v=>+v?v+' %':'aus',sky:v=>+v?v+' %':'aus',reach:v=>de(REACH[v],REACH[v]<1?2:REACH[v]%1?1:0)+(REACH[v]>1?' Kanten':' Kante'),spiral:v=>+v?v+(v>1?' Arme':' Arm'):'aus',size:v=>de(v,2)+' m',eye:v=>de(v,2)+' m',frame:v=>v+' mm',led:v=>v<1?de(v,2)+' mm':v<100?de(v,1)+' mm':v<995?de(v/10,0)+' cm':de(v/1000,2)+' m',tint:v=>+v?(v>0?'warm ':'kalt ')+Math.abs(v):'neutral',bright:v=>de(v,1)+'×',glow:v=>v+' %',refl:v=>v+' %',
  bounce:v=>v,hue:v=>'',dash:v=>de(v,v<2?2:v<10?1:0)+' cm',pal:v=>PALS[v],fstr:v=>v+' %',fshift:v=>v,kick:v=>v+' %',drift:v=>+v?v:'aus',bpm:v=>+v?v+' /min':'ruhig',brake:v=>+v?v+' %':'aus',speed:v=>+v?de(v,2):'steht',trail:v=>+v?v+' %':'aus',room:v=>de(v,v<10?1:0)+' m',m:v=>v,n:v=>v,idx:v=>(+v+1)+' / '+FAM[S.fam].count,kx:v=>bendText(v),ky:v=>bendText(v),kz:v=>bendText(v),span:v=>v+' Zellen',oper:v=>v+' s',oamp:v=>v+' %',ohold:v=>+v?v+' %':'nur kurz'};
 function bendText(v){return +v?(v>0?'+':'−')+de(Math.abs(v)*BEND*180/Math.PI,1)+'°':'gerade'}
 function label(id){$(id+'V').textContent=FMT[id](S[id])}
@@ -159,6 +159,8 @@ function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.
 $('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
  if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
   if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
+const ambUI=()=>{$('ambl').disabled=!!S.ambosc;$('ambosc').checked=!!S.ambosc};
+$('ambosc').onchange=e=>{S.ambosc=e.target.checked?1:0;ambUI();dirty=true};ambUI();
 $('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};
 // Doppelklick auf einen Regler: zurück auf seinen bewährten Ausgangswert
 for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEventListener('dblclick',()=>{const id=el.id;if(id==='idx')return;
@@ -218,7 +220,7 @@ const storePresets=()=>{try{localStorage.setItem(PKEY,JSON.stringify(presets))}c
 function syncUI(){
  for(const id of Object.keys(FMT)){$(id).value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id]}
  for(const id of['col','rule','dir','wave','amb','scene','ped','fmode','mark','wall','osc'])$(id).value=S[id];
- $('people').checked=S.people;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
+ $('people').checked=S.people;$('bugs').checked=!!S.bugs;ambUI();$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  oscUI();waveUI();famUI();for(const id of Object.keys(FMT))label(id)}
@@ -249,7 +251,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -268,7 +270,7 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ for(const k of CODE_MORE){const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
