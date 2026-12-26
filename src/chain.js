@@ -62,13 +62,16 @@ let tf=null,te=null,ext=1,low=0;
 // die ganze Kette um die Mitte rücken
 function recentre(){const all=C.list.flatMap(B=>B.v),m=[0,1,2].map(i=>(Math.min(...all.map(v=>v[i]))+Math.max(...all.map(v=>v[i])))/2);
  for(const B of C.list){B.v=B.v.map(v=>sub(v,m));B.c=sub(B.c,m);for(const f of B.faces){f.c=sub(f.c,m);f.d-=dot(f.n,m)}}}
-function upload(){recentre();const fd=new Float32Array(512*2*4),ed=new Float32Array(1024*2*4),ranges=[];let nf=0,ne=0;
- for(const B of C.list){ranges.push(nf,B.faces.length);for(const f of B.faces){fd.set([...f.n,f.d,f.door,ne,f.ids.length,0],nf*8);
-   f.ids.forEach((vi,j)=>{const a=B.v[vi],b=B.v[f.ids[(j+1)%f.ids.length]],m=norm(cross(f.n,sub(b,a)));ed.set([...m,dot(m,a)],ne*4);ne++});nf++}}
- gl.deleteTexture(tf);gl.deleteTexture(te);tf=tex(13,512*2/2,4/2,gl.RGBA32F,gl.RGBA,fd);te=tex(14,1024,2,gl.RGBA32F,gl.RGBA,ed);
- C.ranges=ranges;C.path=[];const all=C.list.flatMap(B=>B.v),span=Math.max(...all.map(len));ext=span;low=Math.min(...all.map(v=>v[1]));
+function upload(){recentre();data();const all=C.list.flatMap(B=>B.v),span=Math.max(...all.map(len));ext=span;low=Math.min(...all.map(v=>v[1]));C.path=[];
  rad=base.rad*Math.min(1,1.9/span);center=[0,base.floor-low*rad,0];
  S.dist=Math.max(base.dist,Math.min(half()-.2,rad*(span*2.8+1)));C.flying=false;say();dirty=true}
+// open[b][i]: 1 = Spiegel (nur im Rätsel); ohne open spiegelt jede Wand
+function data(open){const fd=new Float32Array(512*2*4),ed=new Float32Array(1024*2*4),ranges=[];let nf=0,ne=0;
+ C.list.forEach((B,bi)=>{ranges.push(nf,B.faces.length);B.faces.forEach((f,i)=>{fd.set([...f.n,f.d,f.door,ne,f.ids.length,open?open[bi][i]:1],nf*8);
+   f.ids.forEach((vi,j)=>{const a=B.v[vi],b=B.v[f.ids[(j+1)%f.ids.length]],m=norm(cross(f.n,sub(b,a)));ed.set([...m,dot(m,a)],ne*4);ne++});nf++})});
+ gl.deleteTexture(tf);gl.deleteTexture(te);tf=tex(13,512*2/2,4/2,gl.RGBA32F,gl.RGBA,fd);te=tex(14,1024,2,gl.RGBA32F,gl.RGBA,ed);
+ C.ranges=ranges}
+C.marks=open=>{data(open);dirty=true};
 let base=null;
 function msg(t){C.note=t;say()}
 function say(){const names=C.list.map(B=>B.name);$('chainName').textContent=names.join(' + ');
@@ -76,11 +79,11 @@ function say(){const names=C.list.map(B=>B.name);$('chainName').textContent=name
  const n=C.sel?C.list[C.sel[0]].faces[C.sel[1]].reg:0,pick=$('chainPick');pick.hidden=!n||C.flying;
  if(n&&pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(p.name,p.name)))}
  $('chainEdit').hidden=C.flying;$('chainFly').textContent=C.flying?'Aufwachen':'Durchfliegen'}
-C.start=()=>{if(Pick.on)Pick.stop();leaveViews();showPanel('');outside=null;
+C.start=()=>{if(Pick.on){Pick.compound=false;Pick.stop()}leaveViews();showPanel('');outside=null;
  if(solid.f.length>62||!body(solid.name,solid.v,solid.f).faces.some(f=>f.reg)){S.fam='platonisch';S.idx=1;famUI();buildSolid()}
  C.on=true;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
 C.reset=()=>{place();base={rad,floor:center[1]+solid.low*rad,dist:base?base.dist:S.dist,az:base?base.az:S.az-.6};C.list=[body(solid.name,solid.v,solid.f)];C.sel=null;C.note='';link();upload()};
-C.stop=()=>{C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}place();dirty=true};
+C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}place();dirty=true};
 // ── Flug: gerade aus; am Spiegel klappt Blick und Kurs um, am Tor geht es einfach weiter
 let F=null;
 function exit(b,p,d){const faces=C.list[b].faces;let t=1e9,face=null;
@@ -107,7 +110,7 @@ C.tap=(x,y)=>{if(C.flying){F.speed=F.speed>.5?.28:F.speed*1.5;return}
  const f=hit&&C.list[hit[0]].faces[hit[1]];C.sel=f&&f.reg&&f.door<0?hit:null;C.note=f&&!f.reg?'Diese Fläche ist nicht regelmäßig, hier passt nichts an.':'';say();dirty=true};
 // ── Zeichnen: ein eigenes Programm, die Rechnung von Sonne und Mond bleibt unberührt
 let prg=null;
-const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[4]; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright;
+const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[4]; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright,uBallR; uniform int uPick; uniform vec3 uBallA;
 out vec4 o;
 vec4 T(sampler2D s,int i){return texelFetch(s,ivec2(i&1023,i>>10),0);}
 const vec3 TINT[4]=vec3[4](vec3(.30,.62,1.),vec3(1.,.66,.22),vec3(1.,.36,.55),vec3(.35,.92,.55));
@@ -132,6 +135,10 @@ void main(){
   float t=1e9;int face=-1;
   for(int i=uBody[body].x;i<uBody[body].x+uBody[body].y;i++){vec4 pl=T(uCF,i*2);float den=dot(pl.xyz,v);if(den>1e-7){float x=max((pl.w-dot(pl.xyz,p))/den,0.);if(x<t){t=x;face=i;}}}
   if(face<0)break;
+  if(uPick>0&&body==0){float best=t;vec3 nb,cb;bool hb=false;
+   for(int j=0;j<2;j++){vec3 c=uBallA+(j==1?vec3(1.9,1.3,.2)*uBallR:vec3(0)),ob=p-c;float r=j==0?uBallR:uBallR*.55,pv=dot(ob,v),h=pv*pv-dot(ob,ob)+r*r;
+    if(h>0.){float x=-pv-sqrt(h);if(x>0.&&x<best){best=x;hb=true;nb=(ob+v*x)/r;cb=j==0?vec3(1.,.66,.20):vec3(.25,.65,1.);}}}
+   if(hb){col+=thr*cb*(.25+.75*max(dot(nb,normalize(vec3(.4,.8,.3))),0.));break;}}
   // der geflogene Weg, in jeder Spiegelung wieder zu sehen
   for(int s=0;s<uSegs;s++){if(int(uSegA[s].w)!=body)continue;vec3 a=uSegA[s].xyz,e=uSegB[s].xyz-a,r=p-a;
    float ee=dot(e,e),b=dot(v,e),c=dot(v,r),f=dot(e,r),q=ee-b*b;if(ee<1e-8)continue;
@@ -143,6 +150,8 @@ void main(){
   bool door=h.x>=0.;vec3 led=door?vec3(1.):TINT[body];
   col+=thr*led*uBright*(smoothstep(w*1.5,w*.5,e)*part+.10*exp(-e/(uB*4.)));
   if(door){body=int(h.x);p=q+v*1e-4;continue;} // Tor: nichts spiegelt, dahinter der nächste Kristall
+  // im Rätsel: blinde Wand, matt
+  if(uPick>0&&h.w<.5){col+=thr*(vec3(.10,.085,.11)+.075*pl.xyz+.03*TINT[body])*(.45+.75*abs(dot(v,pl.xyz)));break;}
   col+=thr*TINT[body]*.012;
   thr*=.87*vec3(.93,.97,.98);if(max(thr.r,max(thr.g,thr.b))<.02)break;
   v=reflect(v,pl.xyz);p=q;}
@@ -150,13 +159,13 @@ void main(){
  col=col/(1.+col*.25);o=vec4(pow(col,vec3(.4545)),1);}`;
 C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.u(n);
  gl.uniform1i(U('uCF'),13);gl.uniform1i(U('uCE'),14);const rg=new Int32Array(8);rg.set(C.ranges);gl.uniform2iv(U('uBody[0]'),rg);gl.uniform1i(U('uCount'),C.list.length);
- gl.uniform1i(U('uIn'),inside?F.b:-1);gl.uniform1i(U('uBounces'),lite?14:28);gl.uniform1i(U('uSelB'),C.sel?C.sel[0]:-1);gl.uniform1i(U('uSelF'),C.sel?C.sel[1]:-1);
+ gl.uniform1i(U('uIn'),inside?(Pick.on?(Pick.flight?Pick.flight.b:0):F.b):-1);gl.uniform1i(U('uBounces'),Pick.on?(lite?24:48):lite?14:28);gl.uniform1i(U('uSelB'),C.sel?C.sel[0]:-1);gl.uniform1i(U('uSelF'),C.sel?C.sel[1]:-1);
  const a=new Float32Array(192),b=new Float32Array(192);C.path.forEach((s,i)=>{a.set([...s.a,s.body],i*4);b.set([...s.b,0],i*4)});
- gl.uniform4fv(U('uSegA[0]'),a);gl.uniform4fv(U('uSegB[0]'),b);gl.uniform1i(U('uSegs'),C.path.length);
+ gl.uniform4fv(U('uSegA[0]'),a);gl.uniform4fv(U('uSegB[0]'),b);gl.uniform1i(U('uSegs'),Pick.on?0:C.path.length);gl.uniform1i(U('uPick'),Pick.on?1:0);if(Pick.on){const B=Pick.balls();gl.uniform3fv(U('uBallA'),B.a);gl.uniform1f(U('uBallR'),B.r)}
  gl.uniform1f(U('uPix'),2*tans()[1]/cv.height*.8);gl.uniform1f(U('uB'),.0045);gl.uniform1f(U('uBright'),.6);
  gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
 $('chainGo').onclick=()=>C.start();$('chainEnd').onclick=()=>C.stop();$('chainAdd').onclick=()=>attach($('chainPick').hidden?null:$('chainPick').value||null);
 $('chainPick').onchange=e=>{if(e.target.value)attach(e.target.value)};$('chainTurn').onclick=()=>variant('turn');$('chainUndo').onclick=()=>C.undo();
-$('chainShuffle').onclick=()=>C.shuffle();$('chainFly').onclick=()=>C.fly();
+$('chainPuzzle').onclick=()=>Pick.start(true);$('chainShuffle').onclick=()=>C.shuffle();$('chainFly').onclick=()=>C.fly();
 C.attach=attach;C.variant=variant;C.supply=supply;C.state=()=>F;
 return C})();

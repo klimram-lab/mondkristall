@@ -1,7 +1,9 @@
 // ── „Spiegel öffnen“: ein geschlossener Raum. Jede angetippte Fläche wird zum Spiegel oder wieder blind.
 // Die Welt ist dann genau das, was die Spiegelungen an den offenen Flächen erzeugen (Spiegelungsgruppe).
 const Pick=(()=>{
-const P={on:false,open:new Set(),yaw:.6,pit:-.25,found:new Set(),goals:[],flight:null};
+const P={on:false,open:new Set(),yaw:.6,pit:-.25,found:new Set(),goals:[],flight:null,compound:false};
+// bodies: Liste von Körpern {faces:[{n,d,c,door,plane}]}; planes: alle verschiedenen Spiegelebenen
+let bodies=[],planes=[],c0=[0,0,0],title='';
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // Kammer aus den offenen Ebenen: stehen zwei an einer gemeinsamen Kante, muss der Winkel 180°/m sein
 function meets(F,set,i,j){const a=F[i],b=F[j],c=dot(a.n,b.n),q=1-c*c;if(q<1e-6)return false;
@@ -47,37 +49,56 @@ function sizes(F){const out=new Set(),n=F.length,memo=new Set(),good=[];
 let store={};try{store=JSON.parse(localStorage.getItem(STORE+'-raeume')||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem(STORE+'-raeume',JSON.stringify(store))}catch(e){}};
 // Anzeige: keine Reihenfolge, nur eine Liste zum Abhaken
-function say(){const r=count(solid.P,P.open),k=keyOf(r);let line;
- if(r.bad)line='Zersplittert: zwei Spiegel stehen im Winkel '+r.bad.toFixed(1).replace('.',',')+'°, der geht nicht auf';
+// deckt sich eine Ebene mehrerer Flächen, ist es ein und derselbe Spiegel
+function collect(){bodies=[];planes=[];
+ const list=P.compound?Chain.list:[{name:solid.name,c:[0,0,0],faces:solid.P.map(p=>({n:p.n,d:p.d,c:p.c,door:-1}))}];
+ const all=P.compound?list.flatMap(B=>B.v):solid.v;
+ for(const B of list)bodies.push({faces:B.faces.map(f=>{let k=planes.findIndex(q=>dot(q.n,f.n)>.99999&&Math.abs(q.d-f.d)<1e-4);
+   if(k<0&&f.door<0){k=planes.length;planes.push({n:f.n,d:f.d,c:f.c,cut:all.some(v=>dot(f.n,v)>f.d+1e-3)})}
+   return{n:f.n,d:f.d,c:f.c,ids:f.ids,door:f.door,plane:f.door<0?k:-1,src:f}})});
+ c0=list[0].c;title=list.map(B=>B.name).join(' + ');P.r0=Math.min(...bodies[0].faces.map(f=>f.d-dot(f.n,c0)))}
+// Ein Spiegel, der mitten durch den Verbund schneidet, lässt die Spiegelbilder überlappen
+const rooms=set=>[...set].some(k=>planes[k].cut)?{cut:true}:count(planes,set);
+function marks(){if(P.compound)Chain.marks(bodies.map(B=>B.faces.map(f=>f.plane>=0&&P.open.has(f.plane)?1:0)))}
+function say(){const r=rooms(P.open),k=keyOf(r);let line;
+ if(r.cut)line='Dieser Spiegel schneidet durch den Verbund: die Bilder überlappen';
+ else if(r.bad)line='Zersplittert: zwei Spiegel stehen im Winkel '+r.bad.toFixed(1).replace('.',',')+'°, der geht nicht auf';
  else line=r===1?'Alles zu: 1 Raum':k[0]==='e'?['Ein Gang ohne Ende','Eine Ebene ohne Ende','Räume ohne Ende in alle Richtungen'][r.dim-1]:'Räume: '+r;
- if(P.goals.includes(k)&&!P.found.has(k)){P.found.add(k);store[solid.name]=[...P.found];keep();line+=' · neu!'}
- $('pickName').textContent=solid.name+' · '+P.found.size+' von '+P.goals.length;$('pickCount').textContent=line;
+ if(P.goals.includes(k)&&!P.found.has(k)){P.found.add(k);store[title]=[...P.found];keep();line+=' · neu!'}
+ $('pickName').textContent=title+' · '+P.found.size+' von '+P.goals.length;$('pickCount').textContent=line;
  $('pickList').replaceChildren(...P.goals.map(g=>{const e=document.createElement('span');e.textContent=label(g);e.className=(P.found.has(g)?'got':'')+(g===k?' now':'');return e}));
  $('pickRound').hidden=!P.flight&&!(typeof r==='number'&&r>1);$('pickRound').textContent=P.flight?'Landen':'Rundflug';
  $('pickFly').hidden=!!P.flight;$('pickHelp').textContent=P.flight?(P.flight.round?'Ziehen: umsehen':'Ziehen: lenken')+' · Tippen: schneller oder langsamer':'Fläche antippen: Spiegel auf oder zu · Ziehen: umsehen'}
-P.reset=()=>{P.open=new Set();P.flight=null;P.goals=sizes(solid.P);P.found=new Set((store[solid.name]||[]).filter(k=>P.goals.includes(k)));P.r0=Math.min(...solid.P.map(p=>p.d));say();dirty=true};
-P.start=()=>{if(Chain.on)Chain.stop();leaveViews();showPanel('');outside=null;if(solid.f.length>256){S.fam='platonisch';S.idx=1;famUI();buildSolid()}P.on=true;document.body.classList.add('pick');$('pick').hidden=false;P.reset()};
-P.stop=()=>{P.on=false;P.flight=null;document.body.classList.remove('pick');$('pick').hidden=true;dirty=true};
+P.reset=()=>{P.open=new Set();P.flight=null;collect();P.goals=sizes(planes.filter(q=>!q.cut));P.found=new Set((store[title]||[]).filter(k=>P.goals.includes(k)));marks();
+ for(const id of['pickCube','pickTri','pickHex','pickPrev','pickNext'])$(id).hidden=P.compound;for(const id of['pickShuffle','pickBuild'])$(id).hidden=!P.compound;say();dirty=true};
+P.start=compound=>{if(Chain.on&&!compound)Chain.stop();leaveViews();showPanel('');outside=null;P.compound=!!compound;
+ if(!compound&&solid.f.length>256){S.fam='platonisch';S.idx=1;famUI();buildSolid()}
+ if(compound)$('chain').hidden=true;P.on=true;document.body.classList.add('pick');$('pick').hidden=false;P.reset()};
+// zurück zum Zusammenbauen
+P.build=()=>{P.on=false;P.flight=null;P.compound=false;$('pick').hidden=true;$('chain').hidden=false;Chain.marks(null);dirty=true};
+P.stop=()=>{if(P.compound){P.build();return}P.on=false;P.flight=null;document.body.classList.remove('pick');$('pick').hidden=true;dirty=true};
 P.fwd=()=>[Math.sin(P.yaw)*Math.cos(P.pit),Math.sin(P.pit),Math.cos(P.yaw)*Math.cos(P.pit)];
-P.eye=()=>V3.mul(P.fwd(),-.82*P.r0); // im Körpermaß, nahe an der Wand im Rücken
+P.eye=()=>V3.add(c0,V3.mul(P.fwd(),-.82*P.r0)); // im Körpermaß, nahe an der Wand im Rücken
 // ── Fliegen: an offenen Spiegeln klappt Blick und Kurs um, an blinden Wänden gleitet man entlang ──
 const mirror=(v,n)=>V3.sub(v,V3.mul(n,2*dot(v,n))),turn=(a,b,w)=>V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w)));
 function rot(G,a,b,w){const x=turn(G[a],G[b],w),y=turn(G[b],V3.mul(G[a],-1),w);G[a]=x;G[b]=y}
-P.fly=()=>{const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));P.flight={p:[0,0,0],f,r,u:V3.cross(r,f),speed:.7};say();dirty=true};
+P.fly=()=>{const f=V3.norm(P.fwd()),r=V3.norm(V3.cross(f,[0,1,0]));P.flight={b:0,p:c0.slice(),f,r,u:V3.cross(r,f),speed:.7};say();dirty=true};
 P.land=()=>{P.flight=null;say();dirty=true};
 // Rundflug: ein Kreis um die Stelle, an der sich zwei Spiegel schneiden (bei einem Spiegel: um einen Punkt darauf),
 // in die eine Zelle zurückgefaltet. Der Halbmesser wird so klein, dass er überall im Körper bleibt.
-function fold(x,L){const M={p:x,flips:[]};for(let i=0;i<60;i++){const f=L.find(k=>dot(solid.P[k].n,M.p)>solid.P[k].d+1e-9);if(f===undefined)break;
-  const{n,d}=solid.P[f];M.p=V3.sub(M.p,V3.mul(n,2*(dot(n,M.p)-d)));M.flips.push(n)}return M}
-P.round=()=>{const L=[...P.open];if(!L.length||typeof count(solid.P,P.open)!=='number')return;
- let pair=null,best=0;for(const i of L)for(const j of L){if(i>=j)continue;const c=dot(solid.P[i].n,solid.P[j].n),m=Math.PI/(Math.PI-Math.acos(Math.max(-1,Math.min(1,c))));if(Math.abs(c)<.999&&m>best){best=m;pair=[i,j]}}
- let o,a;const n=solid.P[L[0]].n;
- if(pair){const A=solid.P[pair[0]],B=solid.P[pair[1]],c=dot(A.n,B.n),q=1-c*c;o=V3.add(V3.mul(A.n,(A.d-c*B.d)/q),V3.mul(B.n,(B.d-c*A.d)/q));a=V3.norm(V3.cross(A.n,B.n));o=V3.add(o,V3.mul(a,-dot(o,a)))}
- else{o=solid.P[L[0]].c;a=V3.norm(V3.cross(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0]))}
+function fold(x,L){const M={p:x,flips:[]};for(let i=0;i<60;i++){const f=L.find(k=>dot(planes[k].n,M.p)>planes[k].d+1e-9);if(f===undefined)break;
+  const{n,d}=planes[f];M.p=V3.sub(M.p,V3.mul(n,2*(dot(n,M.p)-d)));M.flips.push(n)}return M}
+// In welchem Körper liegt der Punkt? Zu blinden Wänden bleibt Abstand.
+function where(x){return bodies.findIndex(B=>B.faces.every(f=>dot(f.n,x)<=f.d+(f.door>=0||P.open.has(f.plane)?1e-6:-.05*P.r0)))}
+P.round=()=>{const L=[...P.open];if(!L.length||typeof rooms(P.open)!=='number')return;
+ let pair=null,best=0;for(const i of L)for(const j of L){if(i>=j)continue;const c=dot(planes[i].n,planes[j].n),m=Math.PI/(Math.PI-Math.acos(Math.max(-1,Math.min(1,c))));if(Math.abs(c)<.999&&m>best){best=m;pair=[i,j]}}
+ let o,a;const n=planes[L[0]].n;
+ if(pair){const A=planes[pair[0]],B=planes[pair[1]],c=dot(A.n,B.n),q=1-c*c;o=V3.add(V3.mul(A.n,(A.d-c*B.d)/q),V3.mul(B.n,(B.d-c*A.d)/q));a=V3.norm(V3.cross(A.n,B.n));o=V3.add(o,V3.mul(a,dot(c0,a)-dot(o,a)))}
+ else{o=planes[L[0]].c;a=V3.norm(V3.cross(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0]))}
  if(a[1]<0)a=V3.mul(a,-1);
- let e1=V3.sub([0,0,0],o);e1=V3.sub(e1,V3.mul(a,dot(e1,a)));const R0=V3.len(e1);e1=V3.norm(e1);const e2=V3.cross(a,e1);
+ let e1=V3.sub(c0,o);e1=V3.sub(e1,V3.mul(a,dot(e1,a)));const R0=V3.len(e1);e1=V3.norm(e1);const e2=V3.cross(a,e1);
  // nur blinde Wände brauchen Abstand, an den Spiegeln wird ja gefaltet
- const inside=R=>{for(let i=0;i<72;i++){const t=i/72*2*Math.PI,x=fold(V3.add(o,V3.mul(turn(e1,e2,t),R)),L).p;if(solid.P.some((p,k)=>dot(p.n,x)>p.d+(P.open.has(k)?1e-6:-.05*P.r0)))return false}return true};
+ const inside=R=>{for(let i=0;i<72;i++){const t=i/72*2*Math.PI,x=fold(V3.add(o,V3.mul(turn(e1,e2,t),R)),L).p;if(where(x)<0)return false}return true};
  let R;const o0=o;for(const h of[0,.25,-.25,.5,-.5,.75,-.75]){o=V3.add(o0,V3.mul(a,h*P.r0));R=[1,.9,1.1,.8,1.2,.7,1.35,.6,.5,1.5,.4,.3,.2,.12,.06].map(f=>f*R0).find(inside);if(R!==undefined)break}
  if(R===undefined){P.fly();return}
  P.flight={round:{o,a,e1,e2,R,L,t:0},speed:.7,look:0,tilt:0};P.step(0);say();dirty=true};
@@ -87,11 +108,12 @@ P.step=dt=>{const F=P.flight;if(!F)return;dt=Math.min(.1,dt||0);
   // etwas zur Mitte schauen, damit man den Ring sieht
   if(dot(G.r,radial)<0)rot(G,'f','r',.45+F.look);else rot(G,'f','r',-.45+F.look);rot(G,'f','u',F.tilt);
   for(const n of M.flips){G.f=mirror(G.f,n);G.r=mirror(G.r,n);G.u=mirror(G.u,n)}
-  F.p=M.p;F.f=G.f;F.r=G.r;F.u=G.u;return}
+  F.p=M.p;F.b=Math.max(0,where(M.p));F.f=G.f;F.r=G.r;F.u=G.u;return}
  let rest=F.speed*P.r0*dt;
- for(let i=0;i<10&&rest>1e-7;i++){let t=1e9,face=-1;solid.P.forEach((p,k)=>{const den=dot(p.n,F.f);if(den>1e-7){const lim=p.d-(P.open.has(k)?0:.12*P.r0),x=Math.max(0,(lim-dot(p.n,F.p))/den);if(x<t){t=x;face=k}}});
-  const go=Math.min(t,rest);F.p=V3.add(F.p,V3.mul(F.f,go));rest-=go;if(go<t||face<0)break;const n=solid.P[face].n;
-  if(P.open.has(face)){F.f=mirror(F.f,n);F.r=mirror(F.r,n);F.u=mirror(F.u,n)}
+ for(let i=0;i<14&&rest>1e-7;i++){let t=1e9,face=null;for(const f of bodies[F.b].faces){const den=dot(f.n,F.f);if(den>1e-7){const lim=f.d-(f.door>=0||P.open.has(f.plane)?0:.12*P.r0),x=Math.max(0,(lim-dot(f.n,F.p))/den);if(x<t){t=x;face=f}}}
+  const go=Math.min(t,rest);F.p=V3.add(F.p,V3.mul(F.f,go));rest-=go;if(go<t||!face)break;const n=face.n;
+  if(face.door>=0)F.b=face.door;
+  else if(P.open.has(face.plane)){F.f=mirror(F.f,n);F.r=mirror(F.r,n);F.u=mirror(F.u,n)}
   else{// blinde Wand: Kurs in die Wandebene drehen
    let g=V3.sub(F.f,V3.mul(n,dot(F.f,n)));if(V3.len(g)<.05)g=V3.sub(F.u,V3.mul(n,dot(F.u,n)));g=V3.norm(g);
    const k=V3.cross(F.f,g),s=V3.len(k),c=dot(F.f,g);if(s>1e-6){const ax=V3.mul(k,1/s),q=v=>V3.add(V3.add(V3.mul(v,c),V3.mul(V3.cross(ax,v),s)),V3.mul(ax,dot(ax,v)*(1-c)));F.r=q(F.r);F.u=q(F.u)}F.f=g}}};
@@ -101,12 +123,15 @@ P.drag=(dx,dy)=>{const F=P.flight;if(F&&F.round){F.look+=dx*.005;F.tilt=Math.max
 P.tap=(x,y)=>{if(P.flight){P.flight.speed=P.flight.speed>1.3?.35:P.flight.speed*1.45;return}
  const b=cv.getBoundingClientRect(),c=P.cam(),tn=tans(),nx=(x-b.left)/b.width*2-1,ny=1-(y-b.top)/b.height*2;
  const d=V3.norm(V3.add(c.f,V3.add(V3.mul(c.r,nx*tn[0]),V3.mul(c.u,ny*tn[1])))),o=P.eye();let best=1e9,f=-1;
- solid.P.forEach((p,i)=>{const den=dot(p.n,d);if(den>1e-9){const t=(p.d-dot(p.n,o))/den;if(t<best){best=t;f=i}}});
- if(f<0)return;P.open.has(f)?P.open.delete(f):P.open.add(f);say();dirty=true};
-P.uniforms=p=>{gl.uniform1i(p.u('uPick'),P.on?1:0);if(!P.on)return;const bits=new Uint32Array(8);for(const f of P.open)if(f<256)bits[f>>5]|=1<<(f&31);
+ let body=0,face=null,p=o;for(let i=0;i<6;i++){let t=1e9;face=null;for(const f of bodies[body].faces){const den=dot(f.n,d);if(den>1e-9){const x=(f.d-dot(f.n,p))/den;if(x<t){t=x;face=f}}}
+  if(!face||face.door<0)break;p=V3.add(p,V3.mul(d,t));body=face.door}
+ if(!face||face.plane<0)return;const k=face.plane;P.open.has(k)?P.open.delete(k):P.open.add(k);marks();say();dirty=true};
+// die beiden Kugeln zum Zählen, im ersten Körper
+P.balls=()=>({a:V3.add(c0,[.30*P.r0,-.34*P.r0,.22*P.r0]),r:.09*P.r0});
+P.uniforms=p=>{gl.uniform1i(p.u('uPick'),P.on&&!P.compound?1:0);if(!P.on||P.compound)return;const bits=new Uint32Array(8);for(const f of P.open)if(f<256)bits[f>>5]|=1<<(f&31);
  gl.uniform1uiv(p.u('uOpenBits[0]'),bits);const r=P.r0;gl.uniform3f(p.u('uBallA'),.30*r,-.34*r,.22*r);gl.uniform1f(p.u('uBallR'),.09*r);
  // gleiche Regeln für alle: nur gerade Spiegel, kein Faden, kein Gitter, keine Krümmung
  gl.uniform1i(p.u('uWall'),0);gl.uniform1i(p.u('uGrid'),0);gl.uniform1i(p.u('uMoon'),0);gl.uniform3f(p.u('uBend'),0,0,0);gl.uniform2i(p.u('uGate'),-1,-1);
  gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uDepth'),99);gl.uniform1f(p.u('uRefl'),.93);gl.uniform1i(p.u('uBounce'),Math.max(24,Math.round(cap)))};
-P.count=count;P.sizes=sizes;
+P.count=count;P.sizes=sizes;P.rooms=rooms;P.planes=()=>planes;P.bodies=()=>bodies;
 return P})();

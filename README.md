@@ -35,7 +35,7 @@ Nicht unter MIT:
 - `snd/birds.mp3`: kvgarlic, CC0 (https://freesound.org/people/kvgarlic/sounds/156826/)
 - `snd/stream.mp3`: gluckose, CC0 (https://freesound.org/people/gluckose/sounds/333987/)
 
-## Zusätzliche Spiele (Menü „Körper“)
+## Zusätzliche Spiele (Menü „Spiel“)
 
 - **Spiegel öffnen:** Jede angetippte Fläche wird zum Spiegel oder wieder blind; die Liste zeigt alle Raumzahlen des Körpers zum Abhaken. Mit Rundflug und Fliegen geht es durch die Räume.
 - **Kristalle andocken:** Bis zu vier Körper mit gleich großen regelmäßigen Flächen hängen aneinander; die Berührfläche ist ein Tor statt eines Spiegels.
