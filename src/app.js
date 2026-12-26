@@ -221,7 +221,7 @@ function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEd
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
  gl.uniform1f(p.u('uRefl'),S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.min(S.bounce,Math.round(cap)));
- gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);Pick.uniforms(p);}
+ gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
 // danach werden Bild und Puffer je Effekt miteinander verrechnet. Der Puffer hat eine feste Größe,
@@ -269,7 +269,7 @@ function eyeOutside(c){const F=flight;if(!F)return c.pos;const w=V3.mul(V3.add(m
   L=S.scene===1||S.scene===4?4000:S.scene===2?15:S.scene===3?6:Math.max(1,half()-.6),soft=(x,l)=>l*Math.tanh(x/l);
  return[center[0]+soft(w[0],L),Math.max(.4,center[1]+soft(w[1],S.scene===0?Math.max(.5,ceil()-center[1]-.4):3)),center[2]+soft(w[2],L)]}
 function scene(c,inside,open){world(S.scene);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
- if(Chain.on&&inside){gl.disable(gl.DEPTH_TEST);Chain.draw(c,true);return}
+ if((Chain.on||Pick.on)&&inside){gl.disable(gl.DEPTH_TEST);Chain.draw(c,true);return}
  if(inside){gl.disable(gl.DEPTH_TEST);const t=S.trail>0&&flight&&flight.leaving==null?trailTargets():null;
   if(t)gl.bindFramebuffer(gl.FRAMEBUFFER,t.cur.fb);
   common(PD,c);inner(PD,c);gl.uniform1f(PD.u('uClear'),Pick.on?0:S.see/100*.85); /* nur von innen */gl.uniform3fv(PD.u('uEye'),eyeOutside(c));gl.uniform1f(PD.u('uPedR'),0);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -335,7 +335,7 @@ function loop(now){requestAnimationFrame(loop);if(lite&&now-last<10)return; // 1
  const dt=Math.min(.1,(now-last)/1000||.016);
  const animLight=S.col===2||S.col===4||S.col===7||(S.col>=3&&S.speed>0);
  // Meer, Flammen und wandelndes Licht sind immer in Bewegung
- steer(dt);moonFrame(dt);const moving=Chain.flying||!!Pick.flight||S.ambosc||Math.abs(glow-Math.pow(2,S.ambl/100))>.01||bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
+ steer(dt);moonFrame(dt);const moving=Chain.flying||Pick.moving()||S.ambosc||Math.abs(glow-Math.pow(2,S.ambl/100))>.01||bugsOn()&&!flight||S.osc||!!outside||depthNow<60||coasting()||S.fmode||anim||(flight||peopleOn()||S.scene||mood[0]>.05||S.amb==='wandel')||animLight;
  if(!moving&&!dirty&&(still+=dt)>.25&&sharp){last=now;return}
  last=now;time+=dt;stepT=dt;beat=(beat+dt*S.bpm/60)%4800;ambience(dt);if(S.dir)flow=(flow+dt*S.speed*1.5*S.dir)%1000;else{osc=(osc+dt*S.speed*.25)%1000;flow=1.25*waveAt(S.wave,osc);drawWave()}rattle=(rattle+dt*S.speed*9)%10000;
  if(peopleOn()&&!flight)People.update(dt,rad+1,Math.min(half()-.4,13));

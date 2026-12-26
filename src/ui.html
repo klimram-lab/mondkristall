@@ -74,7 +74,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #allRows button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:6px 4px;font-size:13px}#allRows button[aria-pressed=true]{background:var(--acc);color:#20130a}#allRows button[aria-pressed=true] small{color:#20130a}
 #chain b{font-size:15px}#chainEdit[hidden]{display:none}#chainPick{max-width:200px}
 #pick,#chain{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none}
-#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:13px}.chips label[hidden]{display:none}.chips input{accent-color:var(--acc)}.chips label:has(:checked){border-color:var(--acc);background:rgba(232,167,101,.16)}
+#pickBodies button{border-width:2px}#pickBodies[hidden]{display:none}#pickList[hidden]{display:none}#pickList span{min-width:2em;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);opacity:.75}#pickList span.got{background:#b4452f;border-color:#ffb08a;color:#fff;font-weight:700;opacity:1}#pickList span.now{box-shadow:0 0 0 2px #ffd9a0}
 #pick[hidden],#chain[hidden]{display:none}#pick b{font-size:20px}#pick small{opacity:.7}#pick div,#chain div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto}
 .pick header,.pick nav,.pick #corner,.pick #toast,.pick #hud{display:none}.pick.menu #pick,.pick.menu #chain{display:none}
 </style></head><body>
@@ -84,8 +85,9 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <div id="pick" hidden>
  <b id="pickCount"></b>
  <div id="pickList"></div>
+ <div id="pickBodies" hidden></div>
  <small><span id="pickName"></span> · <span id="pickHelp"></span></small>
- <div><button id="pickRound" hidden>Rundflug</button><button id="pickHalt" hidden>Halt</button><button id="pickFly">Fliegen</button></div>
+ <div><button id="pickRound" hidden>Rundflug</button><button id="pickHalt" hidden>Halt</button><button id="pickFly">Fliegen</button><button id="pickMoon" aria-pressed="true">Mond</button><button id="pickTrail" aria-pressed="true">Rote Spur</button></div>
  <div><button id="pickCube">Würfel</button><button id="pickTri">3er-Prisma</button><button id="pickHex">6er-Prisma</button><button id="pickPrev" aria-label="voriger Körper">‹</button><button id="pickNext" aria-label="nächster Körper">›</button><button id="pickShuffle" hidden>Shuffle</button><button id="pickBuild" hidden>Umbauen</button><button id="pickClose">Alle zu</button><button id="pickEnd">Fertig</button></div>
 </div>
 <div id="chain" class="bar" hidden>
@@ -110,8 +112,10 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </section>
 
 <section class="panel" id="pGame" hidden>
- <div class="row"><span>Rätsel</span><button id="pickGo">Spiegel öffnen</button><span></span></div>
- <div class="row"><span>Verbund</span><button id="chainGo">Kristalle andocken</button><span></span></div>
+ <div class="duo"><button id="pickGo">Spiegel öffnen</button><button id="chainGo">Kristalle andocken</button></div>
+ <h4>Zuschalten</h4>
+ <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Spur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
+ <h4>Tunnel und Kurven</h4>
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
  <label class="row">Kurve Z<input type="range" id="kz" min="-100" max="100" step="1"><output id="kzV"></output></label>
@@ -125,8 +129,6 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <label class="row">Tunnel zeigen<select id="mark"><option value="0">Aus</option><option value="1">Nach Seitenzahl färben</option></select><output></output></label>
  <label class="row">Tunnelwände<select id="wall"><option value="0">Spiegel</option><option value="1">Deckend, grün</option><option value="2">Deckend, Regenbogen</option><option value="3">Deckend, Strecke</option></select><output></output></label>
  <label class="row">Farbfolge<input type="range" id="span" min="2" max="64" step="1"><output id="spanV"></output></label>
- <label class="row">Monde und Spiel<span><input type="checkbox" id="play"> Monde, Faden, Sonne</span><output></output></label>
- <label class="row" id="rowHelp">Hilfe im Flug<span><input type="checkbox" id="help"> Weg zeigen</span><output></output></label>
  <p id="ringInfo" class="note"></p>
 </section>
 
@@ -209,7 +211,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <li><b>Tippen</b> gibt Schub, jedes Mal ein Stück mehr. <b>Festhalten</b> ohne zu ziehen bremst bis zum Stillstand, Tippen fliegt weiter.</li>
  <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
  <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
- <li>„Spiegel öffnen“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst.</li>
+ <li>„Spiegel öffnen“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
  <li>„Kristalle andocken“ (Reiter Spiel): Bis zu vier Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Durchfliegen“, dann „Aufwachen“, um den Weg zu sehen.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
  <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>

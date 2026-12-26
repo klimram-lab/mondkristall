@@ -110,7 +110,7 @@ C.tap=(x,y)=>{if(C.flying){F.speed=F.speed>.5?.28:F.speed*1.5;return}
  const f=hit&&C.list[hit[0]].faces[hit[1]];C.sel=f&&f.reg&&f.door<0?hit:null;C.note=f&&!f.reg?'Diese Fläche ist nicht regelmäßig, hier passt nichts an.':'';say();dirty=true};
 // ── Zeichnen: ein eigenes Programm, die Rechnung von Sonne und Mond bleibt unberührt
 let prg=null;
-const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[4]; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright,uBallR; uniform int uPick; uniform vec3 uBallA;
+const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[4]; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright,uMoonR; uniform int uPick,uMoonB; uniform vec3 uMoonP; uniform mat3 uMoonM;
 out vec4 o;
 vec4 T(sampler2D s,int i){return texelFetch(s,ivec2(i&1023,i>>10),0);}
 const vec3 TINT[4]=vec3[4](vec3(.30,.62,1.),vec3(1.,.66,.22),vec3(1.,.36,.55),vec3(.35,.92,.55));
@@ -135,15 +135,18 @@ void main(){
   float t=1e9;int face=-1;
   for(int i=uBody[body].x;i<uBody[body].x+uBody[body].y;i++){vec4 pl=T(uCF,i*2);float den=dot(pl.xyz,v);if(den>1e-7){float x=max((pl.w-dot(pl.xyz,p))/den,0.);if(x<t){t=x;face=i;}}}
   if(face<0)break;
-  if(uPick>0&&body==0){float best=t;vec3 nb,cb;bool hb=false;
-   for(int j=0;j<2;j++){vec3 c=uBallA+(j==1?vec3(1.9,1.3,.2)*uBallR:vec3(0)),ob=p-c;float r=j==0?uBallR:uBallR*.55,pv=dot(ob,v),h=pv*pv-dot(ob,ob)+r*r;
-    if(h>0.){float x=-pv-sqrt(h);if(x>0.&&x<best){best=x;hb=true;nb=(ob+v*x)/r;cb=j==0?vec3(1.,.66,.20):vec3(.25,.65,1.);}}}
-   if(hb){col+=thr*cb*(.25+.75*max(dot(nb,normalize(vec3(.4,.8,.3))),0.));break;}}
+  // ein kleiner Mond: rechts hell, links dunkel, ein roter Krater. Im Spiegelbild sind die Seiten vertauscht.
+  if(body==uMoonB){vec3 ob=p-uMoonP;float pv=dot(ob,v),h=pv*pv-dot(ob,ob)+uMoonR*uMoonR;
+   if(h>0.){float x=-pv-sqrt(h);if(x>0.&&x<t){vec3 nb=(ob+v*x)/uMoonR,m=transpose(uMoonM)*nb;
+     float grain=fract(sin(dot(floor(m*11.),vec3(12.99,78.23,37.72)))*43758.55);
+     vec3 c=mix(vec3(.10,.11,.16),vec3(1.,.93,.76),smoothstep(-.08,.08,m.x))*(.82+.3*grain);
+     c=mix(c,vec3(.95,.20,.10),smoothstep(.83,.87,dot(m,normalize(vec3(.45,.55,-.7)))));
+     col+=thr*c*(.45+.55*abs(dot(nb,v)));break;}}}
   // der geflogene Weg, in jeder Spiegelung wieder zu sehen
   for(int s=0;s<uSegs;s++){if(int(uSegA[s].w)!=body)continue;vec3 a=uSegA[s].xyz,e=uSegB[s].xyz-a,r=p-a;
    float ee=dot(e,e),b=dot(v,e),c=dot(v,r),f=dot(e,r),q=ee-b*b;if(ee<1e-8)continue;
    float x=q>1e-9?clamp((b*f-c*ee)/q,0.,t):0.,u=clamp((b*x+f)/ee,0.,1.);x=clamp(b*u-c,0.,t);
-   float dist=length(r+v*x-e*u),w=max(uIn<0?.012:.005,(travelled+x)*uPix);if(dist<w*8.&&travelled+x>.15)col+=thr*(uIn<0?vec3(2.4,.45,.12):vec3(1.,.36,.12)*.8)*exp(-(travelled+x-near)*(uIn<0?.3:.2))*(smoothstep(w*1.6,w*.4,dist)+.15*exp(-dist/(w*2.)));}
+   float dist=length(r+v*x-e*u),w=max(uIn<0?.012:.007,(travelled+x)*uPix);if(dist<w*8.&&travelled+x>.15)col+=thr*(uIn<0?vec3(2.4,.22,.14):vec3(1.3,.08,.06))*exp(-(travelled+x-near)*(uIn<0?.3:.2))*(smoothstep(w*1.6,w*.4,dist)+.15*exp(-dist/(w*2.)));}
   vec3 q=p+v*t;travelled+=t;vec4 pl=T(uCF,face*2),h=T(uCF,face*2+1);
   float e=1e9;for(int j=int(h.y);j<int(h.y+h.z);j++){vec4 m=T(uCE,j);e=min(e,dot(m.xyz,q)-m.w);}
   e=max(e,0.);float w=max(uB,travelled*uPix*.8),part=uB/w;
@@ -159,13 +162,16 @@ void main(){
  col=col/(1.+col*.25);o=vec4(pow(col,vec3(.4545)),1);}`;
 C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.u(n);
  gl.uniform1i(U('uCF'),13);gl.uniform1i(U('uCE'),14);const rg=new Int32Array(8);rg.set(C.ranges);gl.uniform2iv(U('uBody[0]'),rg);gl.uniform1i(U('uCount'),C.list.length);
- gl.uniform1i(U('uIn'),inside?(Pick.on?(Pick.flight?Pick.flight.b:0):F.b):-1);gl.uniform1i(U('uBounces'),Pick.on?(lite?24:48):lite?14:28);gl.uniform1i(U('uSelB'),C.sel?C.sel[0]:-1);gl.uniform1i(U('uSelF'),C.sel?C.sel[1]:-1);
- const a=new Float32Array(192),b=new Float32Array(192);C.path.forEach((s,i)=>{a.set([...s.a,s.body],i*4);b.set([...s.b,0],i*4)});
- gl.uniform4fv(U('uSegA[0]'),a);gl.uniform4fv(U('uSegB[0]'),b);gl.uniform1i(U('uSegs'),Pick.on?0:C.path.length);gl.uniform1i(U('uPick'),Pick.on?1:0);if(Pick.on){const B=Pick.balls();gl.uniform3fv(U('uBallA'),B.a);gl.uniform1f(U('uBallR'),B.r)}
+ gl.uniform1i(U('uIn'),inside?(Pick.on?Pick.here():F.b):-1);gl.uniform1i(U('uBounces'),Pick.on?(lite?24:48):lite?14:28);gl.uniform1i(U('uSelB'),C.sel?C.sel[0]:-1);gl.uniform1i(U('uSelF'),C.sel?C.sel[1]:-1);
+ const way=Pick.on?Pick.way():C.path,a=new Float32Array(192),b=new Float32Array(192);way.forEach((s,i)=>{a.set([...s.a,s.body],i*4);b.set([...s.b,0],i*4)});
+ gl.uniform4fv(U('uSegA[0]'),a);gl.uniform4fv(U('uSegB[0]'),b);gl.uniform1i(U('uSegs'),way.length);gl.uniform1i(U('uPick'),Pick.on?1:0);const M=Pick.on?Pick.moon():null;gl.uniform1i(U('uMoonB'),M?M.b:-1);
+ if(M){gl.uniform3fv(U('uMoonP'),M.p);gl.uniform1f(U('uMoonR'),M.r);gl.uniformMatrix3fv(U('uMoonM'),false,M.m)}
  gl.uniform1f(U('uPix'),2*tans()[1]/cv.height*.8);gl.uniform1f(U('uB'),.0045);gl.uniform1f(U('uBright'),.6);
  gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
 $('chainGo').onclick=()=>C.start();$('chainEnd').onclick=()=>C.stop();$('chainAdd').onclick=()=>attach($('chainPick').hidden?null:$('chainPick').value||null);
 $('chainPick').onchange=e=>{if(e.target.value)attach(e.target.value)};$('chainTurn').onclick=()=>variant('turn');$('chainUndo').onclick=()=>C.undo();
 $('chainPuzzle').onclick=()=>Pick.start(true);$('chainShuffle').onclick=()=>C.shuffle();$('chainFly').onclick=()=>C.fly();
+// Für das Rätsel mit einem einzelnen Körper: genau dieser, an seinem Platz
+C.single=()=>{C.list=[body(solid.name,solid.v,solid.f)];data()};
 C.attach=attach;C.variant=variant;C.supply=supply;C.state=()=>F;
 return C})();
