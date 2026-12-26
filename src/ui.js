@@ -279,7 +279,7 @@ for(const id of['showGame','showWork']){try{$(id).checked=localStorage.getItem(S
 function presetUI(){const box=$('presets');box.textContent='';
  const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p);toast(name+' geladen')};w.appendChild(b);
   if(del){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label',name+' löschen');x.onclick=del;w.appendChild(x)}box.appendChild(w)};
- if(shown('showGame'))[GAME1,GAME2,GAME3,GAME4].forEach((g,i)=>chip('Spiel '+(i+1),g));
+ if(shown('showGame'))[GAME1,GAME2,GAME3,GAME4,GAME5].forEach((g,i)=>chip('Spiel '+(i+1),g));
  if(shown('showWork'))[FACTORY,FACTORY2,FACTORY3,FACTORY4,FACTORY5,FACTORY6].forEach((g,i)=>chip('Werk '+(i+1),g));
  if(before)chip('↶ Vorheriges',before);
  presets.forEach(p=>chip('Preset '+p.nr,p.data,()=>askDelete(p)))}

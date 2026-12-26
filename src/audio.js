@@ -50,7 +50,7 @@ const Sound={ctx:null,on:false,buf:{},gain:{},vol:{birds:.6,stream:0,waves:.55,r
   src.start(t,from,len)},
  // Raummaße -> Hallparameter (mittlere freie Weglänge 4V/S, Nachhall nach Sabine)
  room(){const W=this.roomW,H=roomHeight(W),V=W*W*H,S=2*W*W+4*W*H;return{mfp:4*V/S,rt:Math.min(14,.161*V/(S*.12)*this.hall),pre:W/2/343}},
- apply(){if(!this.ctx)return;for(const k in this.vol)if(this.vol[k]>0)this.fetchFor(k);const t=this.ctx.currentTime,r=this.room();
+ apply(){if(!this.ctx||!this.asked)return;for(const k in this.vol)if(this.vol[k]>0)this.fetchFor(k);const t=this.ctx.currentTime,r=this.room();
   for(const k in this.gain)this.gain[k].gain.setTargetAtTime(this.vol[k],t,.1);
   this.wet.gain.setTargetAtTime(this.sea?.04:Math.min(.85,.22+Math.sqrt(this.roomW)/28)*Math.sqrt(this.hall),t,.15);
   this.dry.gain.setTargetAtTime(this.sea?.9:Math.max(.3,.85-this.roomW/450-this.hall*.1),t,.15);
