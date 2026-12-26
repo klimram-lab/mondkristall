@@ -40,7 +40,7 @@ function link(){for(const X of C.list)for(const f of X.faces)f.door=-1;
  C.list.forEach((B,i)=>{if(!B.at)return;const[b,f]=B.at;C.list[b].faces[f].door=i;B.faces[B.k].door=b})}
 function free(){const out=[];C.list.forEach((B,b)=>B.faces.forEach((f,i)=>{if(f.door<0&&f.reg)out.push([b,i])}));return out}
 // Ansetzen: erste Lage, die ohne Überschneidung passt. want = Körpername oder null (Zufall)
-function attach(want){if(C.list.length>=4)return msg('Mehr als vier werden es nicht.');
+function attach(want){C.flip=null;C.try=null;if(C.list.length>=4)return msg('Mehr als vier werden es nicht.');
  let spots=C.sel&&C.list[C.sel[0]]&&C.list[C.sel[0]].faces[C.sel[1]].door<0?[C.sel]:free();
  // von selbst lieber seitlich oder oben, damit man das neue Stück auch sieht
  const view=norm([Math.sin(S.az),0,Math.cos(S.az)]),score=([b,f])=>{const n=C.list[b].faces[f].n;return Math.abs(dot(n,view))-.3*n[1]+Math.random()*.5};
@@ -55,7 +55,20 @@ function variant(kind){const B=C.list[C.list.length-1];if(!B.at)return;const[b,f
  let k=faces.indexOf(B.k),turn=B.turn,N=null;
  for(let t=0;t<faces.length*n&&!N;t++){if(kind==='turn'){turn=(turn+1)%n;if(!turn)k=(k+1)%faces.length}else{k=(k+1)%faces.length;if(!k)turn=(turn+1)%n}N=dock(B.spec,b,f,faces[k],turn)}
  C.list.push(N||B);link();upload()}
-C.undo=()=>{if(C.list.length>1){C.list.pop();link();upload();msg('')}};
+// Durchblättern: an der gewählten Fläche den nächsten oder vorigen passenden Kristall ansetzen
+C.flip=null;
+C.step1=dir=>{let fl=C.flip;
+ if(!fl){const s=C.sel;if(!s||C.list[s[0]].faces[s[1]].door>=0)return;if(C.list.length>=4)return msg('Mehr als vier werden es nicht.');fl={b:s[0],f:s[1],i:dir>0?-1:0,on:false}}
+ const n=C.list[fl.b].faces[fl.f].reg,cand=fits(n);
+ if(fl.on){C.list.pop();link()}
+ for(let t=1;t<=cand.length;t++){const i=((fl.i+dir*t)%cand.length+cand.length)%cand.length,spec=cand[i],faces=body(spec.name,spec.v,spec.f).faces;
+  for(let k=0;k<faces.length;k++){if(faces[k].reg!==n)continue;const B=dock(spec,fl.b,fl.f,k,0);if(!B)continue;
+   C.list.push(B);link();C.flip={b:fl.b,f:fl.f,i,on:true,of:cand.length};C.sel=[fl.b,fl.f];C.act=C.list.length-1;C.try=null;upload();msg('');return}}
+ C.flip=null;upload();msg('An dieser Fläche passt kein Kristall, ohne sich zu durchdringen.')};
+C.act=0;C.try=null;
+C.color=dir=>{const now=C.try&&C.try[0]===C.act?C.try[1]:Paint.get(C.act);C.try=[C.act,(now+dir+Paint.NAMES.length)%Paint.NAMES.length];say();dirty=true};
+C.keep=()=>{if(C.try){Paint.set(...C.try);const i=C.try[0];C.try=null;msg(`Kristall ${i+1} bleibt ${Paint.NAMES[Paint.get(i)]}.`)}};
+C.undo=()=>{C.flip=null;C.try=null;C.sel=null;if(C.list.length>1){C.list.pop();link();upload();msg('')}};
 C.shuffle=()=>{C.sel=null;const total=2+Math.floor(Math.random()*3);C.list.length=1;link();for(let i=0;i<30&&C.list.length<total;i++)attach(null);upload();msg('')};
 // Der Anbau als Text: Grundkörper | Familie,Nummer,an Körper,an Fläche,eigene Fläche,Drehung ; …
 const FAMS=['platonisch','archimedisch','prisma','antiprisma','johnson'],baseKey=()=>S.fam+':'+S.idx+':'+S.m+':'+S.n;
@@ -94,12 +107,16 @@ function say(){const names=C.list.map(B=>B.name);$('chainName').textContent=name
  $('chainNote').textContent=C.note||(C.flying?'Ziehen: lenken · Tippen: schneller oder langsamer':C.sel?'Fläche gewählt ('+C.list[C.sel[0]].faces[C.sel[1]].reg+'-Eck). Wähle einen Kristall oder „Anhängen“.':'Fläche antippen, dann anhängen. Ziehen: drehen');
  const n=C.sel?C.list[C.sel[0]].faces[C.sel[1]].reg:0,pick=$('chainPick');pick.hidden=!n||C.flying;
  if(n&&pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(p.name,p.name)))}
- $('chainEdit').hidden=C.flying;$('chainFly').textContent=C.flying?'Aufwachen':'Durchfliegen'}
+ $('chainEdit').hidden=C.flying;
+ C.act=Math.min(C.act,C.list.length-1);
+ const fl=C.flip,can=!C.flying&&(fl||C.sel&&C.list[C.sel[0]].faces[C.sel[1]].door<0);$('chainFlip').hidden=!can;
+ $('flipName').textContent=fl?`${fl.i+1} von ${fl.of}: ${C.list[C.list.length-1].name}`:'Kandidaten durchblättern';
+ $('chainColor').hidden=C.flying;const col=C.try&&C.try[0]===C.act?C.try[1]:Paint.get(C.act);$('colName').textContent=`Kristall ${C.act+1}: ${Paint.NAMES[col]}`;$('colKeep').disabled=!(C.try&&C.try[1]!==Paint.get(C.act));$('chainFly').textContent=C.flying?'Aufwachen':'Durchfliegen'}
 C.start=()=>{if(Pick.on){Pick.compound=false;Pick.stop()}leaveViews();showPanel('');outside=null;
  const bs=solid.base||solid;if(bs.f.length>62||!body(bs.name,bs.v,bs.f).faces.some(f=>f.reg)){S.fam='platonisch';S.idx=1;S.dock='';famUI();buildSolid()}
- C.on=true;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
+ C.on=true;C.flip=null;C.try=null;C.act=0;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
 C.reset=()=>{if(solid.base)solid=solid.base;place();base={rad,floor:center[1]+solid.low*rad,dist:base?base.dist:S.dist,az:base?base.az:S.az-.6};assemble(solid,S.dock);C.sel=null;C.note='';link();upload()};
-C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}buildSolid();dirty=true};
+C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.flip=null;C.try=null;C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}buildSolid();dirty=true};
 // Anbauten wieder abnehmen
 C.clear=()=>{S.dock='';if(C.on){C.list.length=1;C.sel=null;link();upload();msg('')}else{switchBody()}};
 // ── Flug: gerade aus; am Spiegel klappt Blick und Kurs um, am Tor geht es einfach weiter
@@ -125,13 +142,15 @@ C.tap=(x,y)=>{if(C.flying){F.speed=F.speed>.5?.28:F.speed*1.5;return}
  C.list.forEach((B,bi)=>{let t0=-1e9,t1=1e9,face=-1;for(let i=0;i<B.faces.length;i++){const f=B.faces[i],den=dot(f.n,d),num=f.d-dot(f.n,o);
     if(Math.abs(den)<1e-9){if(num<0)return}else{const t=num/den;if(den<0){if(t>t0){t0=t;face=i}}else t1=Math.min(t1,t)}}
   if(t0<t1&&t0>0&&t0<best){best=t0;hit=[bi,face]}});
- const f=hit&&C.list[hit[0]].faces[hit[1]];C.sel=f&&f.reg&&f.door<0?hit:null;C.note=f&&!f.reg?'Diese Fläche ist nicht regelmäßig, hier passt nichts an.':'';say();dirty=true};
+ const f=hit&&C.list[hit[0]].faces[hit[1]];C.sel=f&&f.reg&&f.door<0?hit:null;C.flip=null;C.try=null;if(hit)C.act=hit[0];C.note=f&&!f.reg?'Diese Fläche ist nicht regelmäßig, hier passt nichts an.':'';say();dirty=true};
 // ── Zeichnen: ein eigenes Programm, die Rechnung von Sonne und Mond bleibt unberührt
 let prg=null;
+// ohne eigene Farbe bekommt jeder Kristall eine Hilfsfarbe, damit man sie auseinanderhält
+const HELP=[[.30,.62,1],[1,.66,.22],[1,.36,.55],[.35,.92,.55]];
 const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[4]; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright,uMoonR; uniform int uPick,uMoonB; uniform vec3 uMoonP; uniform mat3 uMoonM;
 out vec4 o;
 vec4 T(sampler2D s,int i){return texelFetch(s,ivec2(i&1023,i>>10),0);}
-const vec3 TINT[4]=vec3[4](vec3(.30,.62,1.),vec3(1.,.66,.22),vec3(1.,.36,.55),vec3(.35,.92,.55));
+uniform vec3 TINT[4];
 void main(){
  vec3 ro=(uCam-uC)/uRad,d=rayDir(),p=ro,col=vec3(0),thr=vec3(1);int body=uIn;float travelled=0.,depth=0.,near=0.;
  if(uIn<0){float best=1e9;
@@ -179,6 +198,7 @@ void main(){
  gl_FragDepth=depth;
  col=col/(1.+col*.25);o=vec4(pow(col,vec3(.4545)),1);}`;
 C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.u(n);
+ gl.uniform3fv(U('TINT[0]'),HELP.flatMap((h,i)=>{const c=C.try&&C.try[0]===i?C.try[1]:Paint.get(i);return c?Paint.RGB[c]:h}));
  gl.uniform1i(U('uCF'),13);gl.uniform1i(U('uCE'),14);const rg=new Int32Array(8);rg.set(C.ranges);gl.uniform2iv(U('uBody[0]'),rg);gl.uniform1i(U('uCount'),C.list.length);
  gl.uniform1i(U('uIn'),inside?(Pick.on?Pick.here():F.b):-1);gl.uniform1i(U('uBounces'),Pick.on?(lite?24:48):lite?14:28);gl.uniform1i(U('uSelB'),C.sel?C.sel[0]:-1);gl.uniform1i(U('uSelF'),C.sel?C.sel[1]:-1);
  const way=Pick.on?Pick.way():C.path,a=new Float32Array(192),b=new Float32Array(192);way.forEach((s,i)=>{a.set([...s.a,s.body],i*4);b.set([...s.b,0],i*4)});
@@ -187,7 +207,10 @@ C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.
  gl.uniform1f(U('uPix'),2*tans()[1]/cv.height*.8);gl.uniform1f(U('uB'),.0045);gl.uniform1f(U('uBright'),.6);
  gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
 $('chainGo').onclick=()=>C.start();$('dockOff1').onclick=$('dockOff2').onclick=()=>C.clear();$('chainEnd').onclick=()=>C.stop();$('chainAdd').onclick=()=>attach($('chainPick').hidden?null:$('chainPick').value||null);
-$('chainPick').onchange=e=>{if(e.target.value)attach(e.target.value)};$('chainTurn').onclick=()=>variant('turn');$('chainUndo').onclick=()=>C.undo();
+$('chainPick').onchange=e=>{if(e.target.value){C.flip=null;attach(e.target.value)}};
+$('flipPrev').onclick=()=>C.step1(-1);$('flipNext').onclick=()=>C.step1(1);$('colPrev').onclick=()=>C.color(-1);$('colNext').onclick=()=>C.color(1);$('colKeep').onclick=()=>C.keep();
+addEventListener('keydown',e=>{if(!C.on||C.flying||Pick.on||e.target.closest('input,select,textarea'))return;
+ const a={ArrowLeft:()=>C.step1(-1),ArrowRight:()=>C.step1(1),ArrowUp:()=>C.color(1),ArrowDown:()=>C.color(-1),Enter:()=>C.keep()}[e.key];if(a){e.preventDefault();a()}});$('chainTurn').onclick=()=>variant('turn');$('chainUndo').onclick=()=>C.undo();
 $('chainPuzzle').onclick=()=>Pick.start(true);$('chainShuffle').onclick=()=>C.shuffle();$('chainFly').onclick=()=>C.fly();
 // Für das Rätsel mit einem einzelnen Körper: genau dieser, an seinem Platz
 C.single=()=>{const s=solid.base||solid;C.list=[body(s.name,s.v,s.f)];data()};

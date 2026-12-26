@@ -193,6 +193,7 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
 uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 // Angedockte Kristalle: je Teil ein Flächenbereich; wo zwei sich berühren, geht der Strahl ungespiegelt durchs Tor
 uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
+uniform int uPainted; uniform vec3 uPaint[4];
 // Zugedeckte Flächen: dort endet das Licht, dunkel oder in einer eigenen Farbe je Richtung
 uniform int uShutOn,uShutLook; uniform highp uint uShut[8];
 bool shutFace(int f){return uShutOn>0&&f<256&&(uShut[f>>5]&(1u<<uint(f&31)))!=0u;}
@@ -232,6 +233,8 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   vec3 lc=dashes(q,edge,fp);
   float mk=uMark>0?tx(uFace,f*2+1).z:0.;
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
+  // Kristallfarbe: Licht und Glas des Kristalls, in dem der Strahl gerade läuft
+  if(uPainted>0){vec3 pc=uPaint[gPart];if(pc.x+pc.y+pc.z<2.99){lc=mix(lc,pc*max(lc.r,max(lc.g,lc.b))*1.15,.9);col+=thr*pc*.011;thr*=mix(vec3(1),pc,.10);}}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
   if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}

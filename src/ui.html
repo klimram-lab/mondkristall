@@ -92,6 +92,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #vpop{position:fixed;z-index:30;width:80px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:rgba(22,14,10,.96);font-size:12px;text-align:center}#vpop[hidden]{display:none}
 #vpop .vt{position:relative;width:30px;height:128px;border-radius:15px;background:rgba(255,255,255,.12);overflow:hidden;touch-action:none;cursor:ns-resize}#vpop .vt i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}
 .chips.world label{padding:6px 9px}
+.flip{display:flex;align-items:center;justify-content:center;gap:6px}.flip[hidden]{display:none}.flip span{min-width:13em;text-align:center}.flip button{min-width:44px}
 </style></head><body>
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
@@ -106,6 +107,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </div>
 <div id="chain" class="bar" hidden>
  <b id="chainName"></b><span id="chainNote"></span>
+ <div id="chainFlip" class="flip" hidden><button id="flipPrev" aria-label="voriger Kristall">‹</button><span id="flipName"></span><button id="flipNext" aria-label="nächster Kristall">›</button></div>
+ <div id="chainColor" class="flip"><button id="colPrev" aria-label="vorige Farbe">‹</button><span id="colName"></span><button id="colNext" aria-label="nächste Farbe">›</button><button id="colKeep">Behalten</button></div>
  <div id="chainEdit"><select id="chainPick" hidden></select><button id="chainAdd">Anhängen</button><button id="chainTurn">Drehen</button><button id="chainUndo">Zurück</button><button id="chainShuffle">Shuffle</button></div>
  <div><button id="chainPuzzle">Rätsel</button><button id="chainFly">Durchfliegen</button><button id="chainEnd">Fertig</button></div>
 </div>
@@ -120,6 +123,9 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pBody" hidden>
  <div class="step" id="dockRow2" hidden><button id="dockOff2">Anbauten abnehmen</button></div>
+ <label class="row">Kristallfarbe<select id="paint"></select><output></output></label>
+ <div id="paintWho" hidden><label class="row">für<select id="paintPart"></select><output></output></label></div>
+ <div class="step"><button id="paintPrev">‹ Farbe</button><button id="paintNext">Farbe ›</button></div>
  <div id="fams"></div>
  <div id="rowIdx"><label class="row">Körper<input type="range" id="idx" min="0" step="1"><output id="idxV"></output></label>
   <div class="step"><button data-step="-1">‹ zurück</button><span id="brief"></span><button data-step="1">weiter ›</button></div></div>

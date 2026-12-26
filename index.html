@@ -96,6 +96,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 #vpop{position:fixed;z-index:30;width:80px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:rgba(22,14,10,.96);font-size:12px;text-align:center}#vpop[hidden]{display:none}
 #vpop .vt{position:relative;width:30px;height:128px;border-radius:15px;background:rgba(255,255,255,.12);overflow:hidden;touch-action:none;cursor:ns-resize}#vpop .vt i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}
 .chips.world label{padding:6px 9px}
+.flip{display:flex;align-items:center;justify-content:center;gap:6px}.flip[hidden]{display:none}.flip span{min-width:13em;text-align:center}.flip button{min-width:44px}
 </style></head><body>
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
@@ -110,6 +111,8 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </div>
 <div id="chain" class="bar" hidden>
  <b id="chainName"></b><span id="chainNote"></span>
+ <div id="chainFlip" class="flip" hidden><button id="flipPrev" aria-label="voriger Kristall">‹</button><span id="flipName"></span><button id="flipNext" aria-label="nächster Kristall">›</button></div>
+ <div id="chainColor" class="flip"><button id="colPrev" aria-label="vorige Farbe">‹</button><span id="colName"></span><button id="colNext" aria-label="nächste Farbe">›</button><button id="colKeep">Behalten</button></div>
  <div id="chainEdit"><select id="chainPick" hidden></select><button id="chainAdd">Anhängen</button><button id="chainTurn">Drehen</button><button id="chainUndo">Zurück</button><button id="chainShuffle">Shuffle</button></div>
  <div><button id="chainPuzzle">Rätsel</button><button id="chainFly">Durchfliegen</button><button id="chainEnd">Fertig</button></div>
 </div>
@@ -124,6 +127,9 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pBody" hidden>
  <div class="step" id="dockRow2" hidden><button id="dockOff2">Anbauten abnehmen</button></div>
+ <label class="row">Kristallfarbe<select id="paint"></select><output></output></label>
+ <div id="paintWho" hidden><label class="row">für<select id="paintPart"></select><output></output></label></div>
+ <div class="step"><button id="paintPrev">‹ Farbe</button><button id="paintNext">Farbe ›</button></div>
  <div id="fams"></div>
  <div id="rowIdx"><label class="row">Körper<input type="range" id="idx" min="0" step="1"><output id="idxV"></output></label>
   <div class="step"><button data-step="-1">‹ zurück</button><span id="brief"></span><button data-step="1">weiter ›</button></div></div>
@@ -1382,6 +1388,7 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
 uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 // Angedockte Kristalle: je Teil ein Flächenbereich; wo zwei sich berühren, geht der Strahl ungespiegelt durchs Tor
 uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
+uniform int uPainted; uniform vec3 uPaint[4];
 // Zugedeckte Flächen: dort endet das Licht, dunkel oder in einer eigenen Farbe je Richtung
 uniform int uShutOn,uShutLook; uniform highp uint uShut[8];
 bool shutFace(int f){return uShutOn>0&&f<256&&(uShut[f>>5]&(1u<<uint(f&31)))!=0u;}
@@ -1421,6 +1428,8 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   vec3 lc=dashes(q,edge,fp);
   float mk=uMark>0?tx(uFace,f*2+1).z:0.;
   if(mk>0.){lc=mix(lc,markCol(mk)*max(lc.r,max(lc.g,lc.b))*1.3,mk);col+=thr*markCol(mk)*mk*.022;}
+  // Kristallfarbe: Licht und Glas des Kristalls, in dem der Strahl gerade läuft
+  if(uPainted>0){vec3 pc=uPaint[gPart];if(pc.x+pc.y+pc.z<2.99){lc=mix(lc,pc*max(lc.r,max(lc.g,lc.b))*1.15,.9);col+=thr*pc*.011;thr*=mix(vec3(1),pc,.10);}}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
   if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
   if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}
@@ -1764,7 +1773,7 @@ const FACTORY3={"S":{"fam":"antiprisma","idx":0,"m":5,"n":1,"size":10,"frame":15
 const FACTORY5={v:2,S:{kx:0,ky:0,kz:0,mark:0,wall:0,span:8,fam:'johnson',idx:41,m:5,n:1,size:2.95,frame:40,led:98.53,bright:.687,glow:61,refl:47,az:.997,dist:7.069,eye:1.352,pitch:0,
  col:3,hue:.55,dash:1.48,rule:1,reach:0,spiral:0,speed:.2,dir:-1,trail:89,pal:4,fmode:8,fstr:100,fshift:15,kick:45,drift:20,bpm:14,brake:60,
  room:300,amb:'wandel',scene:2,ped:-1,birds:false,people:true,bounce:11,wave:1,tint:-100},vol:{birds:.15,stream:.1,waves:.15,rain:.35},hall:2.5};
-const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',mod:'',fx:0,fhue:0,shut:'',wallcol:1,ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
+const FACTORY={v:2,S:{kx:0,ky:0,kz:0,osc:0,see:0,sky:0,bugs:1,dock:'',mod:'',fx:0,fhue:0,shut:'',wallcol:1,paint:'',ambosc:0,ambl:0,oper:14,oamp:100,ohold:35,mark:0,wall:0,span:8,fam:'johnson',idx:14,m:5,n:1,size:3,frame:18,led:7,bright:1.25,glow:45,refl:88,az:.62,dist:6.2,eye:1.7,pitch:0,
  col:1,hue:.6,dash:1.48,rule:0,reach:0,spiral:0,speed:.2,dir:1,trail:0,pal:4,fmode:0,fstr:40,fshift:15,kick:45,drift:20,bpm:0,brake:0,
  room:14,amb:'dunkel',scene:0,ped:8,birds:false,people:false,bounce:30,wave:1,tint:-35},vol:{birds:0,stream:.1,waves:.15,rain:.15},hall:2.5};
 const FACTORY4={"v":2,"S":{"fam":"johnson","idx":91,"m":5,"n":1,"size":10,"frame":150,"led":9.9,"bright":27.91,"glow":113,"refl":73,"az":11.3215,"dist":7.23,"eye":2.941,"pitch":0,"col":6,"hue":0.55,"dash":1.478,"rule":2,"reach":1,"spiral":35,"speed":3.65,"dir":0,"trail":65,"pal":4,"fmode":2,"fstr":45,"fshift":10,"kick":55,"drift":35,"bpm":118,"brake":95,"room":103.07,"amb":"kuehl","scene":0,"ped":8,"birds":true,"people":true,"bounce":33,"wave":0,"tint":85},"vol":{"birds":0.05,"stream":0.6,"waves":0,"rain":0.05},"hall":1.75};
@@ -1995,7 +2004,7 @@ function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEd
  gl.uniform1f(p.u('uCut'),lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);
  const C=solid.parts;gl.uniform1i(p.u('uParts'),C?C.length:0);if(C){const a=new Int32Array(8);C.forEach((q,i)=>a.set([q.first,q.count],i*2));gl.uniform2iv(p.u('uPart[0]'),a);
   gl.uniform1i(p.u('uStartPart'),flight?flight.b||0:0);gl.uniform1i(p.u('uRule'),0)}
- Shut.uniforms(p);}
+ Shut.uniforms(p);Paint.uniforms(p);}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
 // danach werden Bild und Puffer je Effekt miteinander verrechnet. Der Puffer hat eine feste Größe,
@@ -2647,7 +2656,7 @@ function link(){for(const X of C.list)for(const f of X.faces)f.door=-1;
  C.list.forEach((B,i)=>{if(!B.at)return;const[b,f]=B.at;C.list[b].faces[f].door=i;B.faces[B.k].door=b})}
 function free(){const out=[];C.list.forEach((B,b)=>B.faces.forEach((f,i)=>{if(f.door<0&&f.reg)out.push([b,i])}));return out}
 // Ansetzen: erste Lage, die ohne Überschneidung passt. want = Körpername oder null (Zufall)
-function attach(want){if(C.list.length>=4)return msg('Mehr als vier werden es nicht.');
+function attach(want){C.flip=null;C.try=null;if(C.list.length>=4)return msg('Mehr als vier werden es nicht.');
  let spots=C.sel&&C.list[C.sel[0]]&&C.list[C.sel[0]].faces[C.sel[1]].door<0?[C.sel]:free();
  // von selbst lieber seitlich oder oben, damit man das neue Stück auch sieht
  const view=norm([Math.sin(S.az),0,Math.cos(S.az)]),score=([b,f])=>{const n=C.list[b].faces[f].n;return Math.abs(dot(n,view))-.3*n[1]+Math.random()*.5};
@@ -2662,7 +2671,20 @@ function variant(kind){const B=C.list[C.list.length-1];if(!B.at)return;const[b,f
  let k=faces.indexOf(B.k),turn=B.turn,N=null;
  for(let t=0;t<faces.length*n&&!N;t++){if(kind==='turn'){turn=(turn+1)%n;if(!turn)k=(k+1)%faces.length}else{k=(k+1)%faces.length;if(!k)turn=(turn+1)%n}N=dock(B.spec,b,f,faces[k],turn)}
  C.list.push(N||B);link();upload()}
-C.undo=()=>{if(C.list.length>1){C.list.pop();link();upload();msg('')}};
+// Durchblättern: an der gewählten Fläche den nächsten oder vorigen passenden Kristall ansetzen
+C.flip=null;
+C.step1=dir=>{let fl=C.flip;
+ if(!fl){const s=C.sel;if(!s||C.list[s[0]].faces[s[1]].door>=0)return;if(C.list.length>=4)return msg('Mehr als vier werden es nicht.');fl={b:s[0],f:s[1],i:dir>0?-1:0,on:false}}
+ const n=C.list[fl.b].faces[fl.f].reg,cand=fits(n);
+ if(fl.on){C.list.pop();link()}
+ for(let t=1;t<=cand.length;t++){const i=((fl.i+dir*t)%cand.length+cand.length)%cand.length,spec=cand[i],faces=body(spec.name,spec.v,spec.f).faces;
+  for(let k=0;k<faces.length;k++){if(faces[k].reg!==n)continue;const B=dock(spec,fl.b,fl.f,k,0);if(!B)continue;
+   C.list.push(B);link();C.flip={b:fl.b,f:fl.f,i,on:true,of:cand.length};C.sel=[fl.b,fl.f];C.act=C.list.length-1;C.try=null;upload();msg('');return}}
+ C.flip=null;upload();msg('An dieser Fläche passt kein Kristall, ohne sich zu durchdringen.')};
+C.act=0;C.try=null;
+C.color=dir=>{const now=C.try&&C.try[0]===C.act?C.try[1]:Paint.get(C.act);C.try=[C.act,(now+dir+Paint.NAMES.length)%Paint.NAMES.length];say();dirty=true};
+C.keep=()=>{if(C.try){Paint.set(...C.try);const i=C.try[0];C.try=null;msg(`Kristall ${i+1} bleibt ${Paint.NAMES[Paint.get(i)]}.`)}};
+C.undo=()=>{C.flip=null;C.try=null;C.sel=null;if(C.list.length>1){C.list.pop();link();upload();msg('')}};
 C.shuffle=()=>{C.sel=null;const total=2+Math.floor(Math.random()*3);C.list.length=1;link();for(let i=0;i<30&&C.list.length<total;i++)attach(null);upload();msg('')};
 // Der Anbau als Text: Grundkörper | Familie,Nummer,an Körper,an Fläche,eigene Fläche,Drehung ; …
 const FAMS=['platonisch','archimedisch','prisma','antiprisma','johnson'],baseKey=()=>S.fam+':'+S.idx+':'+S.m+':'+S.n;
@@ -2701,12 +2723,16 @@ function say(){const names=C.list.map(B=>B.name);$('chainName').textContent=name
  $('chainNote').textContent=C.note||(C.flying?'Ziehen: lenken · Tippen: schneller oder langsamer':C.sel?'Fläche gewählt ('+C.list[C.sel[0]].faces[C.sel[1]].reg+'-Eck). Wähle einen Kristall oder „Anhängen“.':'Fläche antippen, dann anhängen. Ziehen: drehen');
  const n=C.sel?C.list[C.sel[0]].faces[C.sel[1]].reg:0,pick=$('chainPick');pick.hidden=!n||C.flying;
  if(n&&pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(p.name,p.name)))}
- $('chainEdit').hidden=C.flying;$('chainFly').textContent=C.flying?'Aufwachen':'Durchfliegen'}
+ $('chainEdit').hidden=C.flying;
+ C.act=Math.min(C.act,C.list.length-1);
+ const fl=C.flip,can=!C.flying&&(fl||C.sel&&C.list[C.sel[0]].faces[C.sel[1]].door<0);$('chainFlip').hidden=!can;
+ $('flipName').textContent=fl?`${fl.i+1} von ${fl.of}: ${C.list[C.list.length-1].name}`:'Kandidaten durchblättern';
+ $('chainColor').hidden=C.flying;const col=C.try&&C.try[0]===C.act?C.try[1]:Paint.get(C.act);$('colName').textContent=`Kristall ${C.act+1}: ${Paint.NAMES[col]}`;$('colKeep').disabled=!(C.try&&C.try[1]!==Paint.get(C.act));$('chainFly').textContent=C.flying?'Aufwachen':'Durchfliegen'}
 C.start=()=>{if(Pick.on){Pick.compound=false;Pick.stop()}leaveViews();showPanel('');outside=null;
  const bs=solid.base||solid;if(bs.f.length>62||!body(bs.name,bs.v,bs.f).faces.some(f=>f.reg)){S.fam='platonisch';S.idx=1;S.dock='';famUI();buildSolid()}
- C.on=true;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
+ C.on=true;C.flip=null;C.try=null;C.act=0;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
 C.reset=()=>{if(solid.base)solid=solid.base;place();base={rad,floor:center[1]+solid.low*rad,dist:base?base.dist:S.dist,az:base?base.az:S.az-.6};assemble(solid,S.dock);C.sel=null;C.note='';link();upload()};
-C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}buildSolid();dirty=true};
+C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.flip=null;C.try=null;C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}buildSolid();dirty=true};
 // Anbauten wieder abnehmen
 C.clear=()=>{S.dock='';if(C.on){C.list.length=1;C.sel=null;link();upload();msg('')}else{switchBody()}};
 // ── Flug: gerade aus; am Spiegel klappt Blick und Kurs um, am Tor geht es einfach weiter
@@ -2732,13 +2758,15 @@ C.tap=(x,y)=>{if(C.flying){F.speed=F.speed>.5?.28:F.speed*1.5;return}
  C.list.forEach((B,bi)=>{let t0=-1e9,t1=1e9,face=-1;for(let i=0;i<B.faces.length;i++){const f=B.faces[i],den=dot(f.n,d),num=f.d-dot(f.n,o);
     if(Math.abs(den)<1e-9){if(num<0)return}else{const t=num/den;if(den<0){if(t>t0){t0=t;face=i}}else t1=Math.min(t1,t)}}
   if(t0<t1&&t0>0&&t0<best){best=t0;hit=[bi,face]}});
- const f=hit&&C.list[hit[0]].faces[hit[1]];C.sel=f&&f.reg&&f.door<0?hit:null;C.note=f&&!f.reg?'Diese Fläche ist nicht regelmäßig, hier passt nichts an.':'';say();dirty=true};
+ const f=hit&&C.list[hit[0]].faces[hit[1]];C.sel=f&&f.reg&&f.door<0?hit:null;C.flip=null;C.try=null;if(hit)C.act=hit[0];C.note=f&&!f.reg?'Diese Fläche ist nicht regelmäßig, hier passt nichts an.':'';say();dirty=true};
 // ── Zeichnen: ein eigenes Programm, die Rechnung von Sonne und Mond bleibt unberührt
 let prg=null;
+// ohne eigene Farbe bekommt jeder Kristall eine Hilfsfarbe, damit man sie auseinanderhält
+const HELP=[[.30,.62,1],[1,.66,.22],[1,.36,.55],[.35,.92,.55]];
 const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[4]; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright,uMoonR; uniform int uPick,uMoonB; uniform vec3 uMoonP; uniform mat3 uMoonM;
 out vec4 o;
 vec4 T(sampler2D s,int i){return texelFetch(s,ivec2(i&1023,i>>10),0);}
-const vec3 TINT[4]=vec3[4](vec3(.30,.62,1.),vec3(1.,.66,.22),vec3(1.,.36,.55),vec3(.35,.92,.55));
+uniform vec3 TINT[4];
 void main(){
  vec3 ro=(uCam-uC)/uRad,d=rayDir(),p=ro,col=vec3(0),thr=vec3(1);int body=uIn;float travelled=0.,depth=0.,near=0.;
  if(uIn<0){float best=1e9;
@@ -2786,6 +2814,7 @@ void main(){
  gl_FragDepth=depth;
  col=col/(1.+col*.25);o=vec4(pow(col,vec3(.4545)),1);}`;
 C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.u(n);
+ gl.uniform3fv(U('TINT[0]'),HELP.flatMap((h,i)=>{const c=C.try&&C.try[0]===i?C.try[1]:Paint.get(i);return c?Paint.RGB[c]:h}));
  gl.uniform1i(U('uCF'),13);gl.uniform1i(U('uCE'),14);const rg=new Int32Array(8);rg.set(C.ranges);gl.uniform2iv(U('uBody[0]'),rg);gl.uniform1i(U('uCount'),C.list.length);
  gl.uniform1i(U('uIn'),inside?(Pick.on?Pick.here():F.b):-1);gl.uniform1i(U('uBounces'),Pick.on?(lite?24:48):lite?14:28);gl.uniform1i(U('uSelB'),C.sel?C.sel[0]:-1);gl.uniform1i(U('uSelF'),C.sel?C.sel[1]:-1);
  const way=Pick.on?Pick.way():C.path,a=new Float32Array(192),b=new Float32Array(192);way.forEach((s,i)=>{a.set([...s.a,s.body],i*4);b.set([...s.b,0],i*4)});
@@ -2794,7 +2823,10 @@ C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.
  gl.uniform1f(U('uPix'),2*tans()[1]/cv.height*.8);gl.uniform1f(U('uB'),.0045);gl.uniform1f(U('uBright'),.6);
  gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
 $('chainGo').onclick=()=>C.start();$('dockOff1').onclick=$('dockOff2').onclick=()=>C.clear();$('chainEnd').onclick=()=>C.stop();$('chainAdd').onclick=()=>attach($('chainPick').hidden?null:$('chainPick').value||null);
-$('chainPick').onchange=e=>{if(e.target.value)attach(e.target.value)};$('chainTurn').onclick=()=>variant('turn');$('chainUndo').onclick=()=>C.undo();
+$('chainPick').onchange=e=>{if(e.target.value){C.flip=null;attach(e.target.value)}};
+$('flipPrev').onclick=()=>C.step1(-1);$('flipNext').onclick=()=>C.step1(1);$('colPrev').onclick=()=>C.color(-1);$('colNext').onclick=()=>C.color(1);$('colKeep').onclick=()=>C.keep();
+addEventListener('keydown',e=>{if(!C.on||C.flying||Pick.on||e.target.closest('input,select,textarea'))return;
+ const a={ArrowLeft:()=>C.step1(-1),ArrowRight:()=>C.step1(1),ArrowUp:()=>C.color(1),ArrowDown:()=>C.color(-1),Enter:()=>C.keep()}[e.key];if(a){e.preventDefault();a()}});$('chainTurn').onclick=()=>variant('turn');$('chainUndo').onclick=()=>C.undo();
 $('chainPuzzle').onclick=()=>Pick.start(true);$('chainShuffle').onclick=()=>C.shuffle();$('chainFly').onclick=()=>C.fly();
 // Für das Rätsel mit einem einzelnen Körper: genau dieser, an seinem Platz
 C.single=()=>{const s=solid.base||solid;C.list=[body(s.name,s.v,s.f)];data()};
@@ -2856,6 +2888,26 @@ $('shutDone').onclick=()=>T.setMode(false);$('shutAll').onclick=()=>T.all(true);
 $('gameTrail').checked=T.cord;
 $('wallcol').onchange=e=>{S.wallcol=+e.target.value;dirty=true};
 return T})();
+// ── Kristallfarbe: jedem Kristall eine eigene Glasfarbe, als Voreinstellung gespeichert ──
+const Paint=(()=>{
+const NAMES=['klar','Rubin','Bernstein','Gold','Smaragd','Aquamarin','Saphir','Amethyst','Rosenquarz'];
+const RGB=[[1,1,1],[1,.10,.14],[1,.45,.05],[1,.78,.22],[.10,.85,.35],[.10,.85,.80],[.14,.30,1],[.58,.18,1],[1,.42,.62]];
+const P={NAMES,RGB,act:0};
+P.list=()=>{const a=String(S.paint||'').split(',').map(Number);return[0,1,2,3].map(i=>a[i]>0&&a[i]<NAMES.length?a[i]|0:0)};
+P.get=i=>P.list()[i];
+P.set=(i,c)=>{const a=P.list();a[i]=(c+NAMES.length)%NAMES.length;S.paint=a.some(x=>x)?a.join():'';P.sync();dirty=true};
+P.uniforms=p=>{const a=P.list();gl.uniform1i(p.u('uPainted'),a.some(x=>x)?1:0);gl.uniform3fv(p.u('uPaint[0]'),a.flatMap(i=>RGB[i]))};
+// Zeile im Reiter „Körper“
+P.sync=()=>{const n=solid?.parts?solid.parts.length:1;P.act=Math.min(P.act,n-1);$('paintWho').hidden=n<2;
+ if(n>1&&$('paintPart').options.length!==n)$('paintPart').replaceChildren(...Array.from({length:n},(_,i)=>new Option('Kristall '+(i+1),i)));
+ if(n>1){[...$('paintPart').options].forEach((o,i)=>o.textContent=`${i+1}: ${C_name(i)}`);$('paintPart').value=P.act}
+ $('paint').value=P.get(P.act)};
+const C_name=i=>solid.name.split(' + ')[i]||'';
+$('paint').replaceChildren(...NAMES.map((n,i)=>new Option(n,i)));
+$('paint').onchange=e=>P.set(P.act,+e.target.value);
+$('paintPart').onchange=e=>{P.act=+e.target.value;P.sync()};
+$('paintPrev').onclick=()=>P.set(P.act,P.get(P.act)-1);$('paintNext').onclick=()=>P.set(P.act,P.get(P.act)+1);
+return P})();
 // ── Wetter und Leben in der Luft: Libellen, Blüten, Funken, Regen, Vögel, Blitze, Nordlicht ──
 const Fx=(()=>{
 const BIT={dragon:1,petals:2,sparks:4,rain:8,bolt:16,aurora:32};
@@ -2994,7 +3046,9 @@ function updateInfo(){let E=0;solid.f.forEach(f=>E+=f.length);
  $('name').textContent=solid.name;for(const id of['dockRow1','dockRow2'])$(id).hidden=!solid.parts;const I=solid.info;$('counts').textContent=`${solid.f.length} Flächen · ${E/2} Kanten · ${solid.v.length} Ecken`;
  if(I){$('world').textContent=worldText(I);$('sunny').textContent=sunText(I);$('lanes').textContent=laneText(I);$('brief').textContent=brief(I)}
  else{$('world').textContent=solid.parts.length+' Kristalle, an den Berührflächen ein Tor statt eines Spiegels.';$('sunny').textContent='Sonne, Monde und Tunnelwände ruhen im Verbund.';$('lanes').textContent='';$('brief').textContent='Verbund'}
- document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx))}
+ document.querySelectorAll('#allRows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.at===S.fam+S.idx));
+ if(painting)Paint.sync()}
+let painting=false;
 // Aus den Zahlen von bodyInfo (geo.js) werden Sätze
 const SHAPE={3:'Dreieck',4:'Viereck',5:'Fünfeck',6:'Sechseck',7:'Siebeneck',8:'Achteck',10:'Zehneck',12:'Zwölfeck'},shape=n=>SHAPE[n]||n+'-Eck';
 const REACHES=['Insel','Schacht','Ebene','Raum'];
@@ -3230,7 +3284,7 @@ function syncUI(){
  Fx.sync();$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
- oscUI();waveUI();famUI();for(const id of Object.keys(FMT))label(id);Mod.load()}
+ oscUI();waveUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}
 function applyPreset(p){stopSwing();outside=null;leaveViews();for(const k of CODE_MORE)S[k]=FACTORY.S[k];/* ältere Presets: gerade und offen */restore(JSON.parse(JSON.stringify(p)));syncUI();buildSolid();roomChanged();syncUI();dirty=true}
 let before=null; // Zustand vor dem letzten Einfügen
 function presetUI(){const box=$('presets');box.textContent='';
@@ -3258,7 +3312,7 @@ const send=(text,url,ok)=>{if(HOSTED&&touchDevice&&navigator.share)navigator.sha
 const CODE_KEYS=['fam','idx','m','n','size','frame','led','bright','glow','refl','az','dist','eye','pitch','col','hue','dash','rule','reach','spiral','speed','dir','trail','pal','fmode','fstr','fshift','kick','drift','bpm','brake','room','amb','scene','ped','birds','people','bounce','wave','tint'];
 const CODE_VOL=['birds','stream','waves','rain'];
 // Später Dazugekommenes steht hinter Ton und Hall, damit ältere Codes und ältere Fassungen weiter lesen können
-const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue'];
+const CODE_MORE=['kx','ky','kz','mark','wall','span','osc','oper','oamp','ohold','see','sky','bugs','ambosc','ambl','dock','shut','wallcol','mod','fx','fhue','paint'];
 const checksum=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36).padStart(7,'0')};
 const short=v=>typeof v==='number'?+v.toPrecision(5):typeof v==='boolean'?+v:v;
 function encodePreset(d){const a=[...CODE_KEYS.map(k=>short(d.S[k])),CODE_VOL.map(k=>short(d.vol[k])),short(d.hall)];
@@ -3280,7 +3334,8 @@ function cleanPreset(d){
  o.S.dock=typeof d.S.dock==='string'&&d.S.dock.length<200&&/^[a-z]+:\d+:\d+:\d+(\|\d+(,\d+){5}(;\d+(,\d+){5}){0,2})$/.test(d.S.dock)?d.S.dock:'';
  o.S.shut=typeof d.S.shut==='string'&&d.S.shut.length<1400&&/^[^|<>]{1,200}\|\d{1,3}(,\d{1,3}){0,255}$/.test(d.S.shut)?d.S.shut:'';o.S.wallcol=d.S.wallcol===0?0:1;
  o.S.mod=typeof d.S.mod==='string'&&d.S.mod.length<500&&/^([a-z]+,\d{1,3},\d{1,4},\d{1,4}(;|$)){0,24}$/.test(d.S.mod)?d.S.mod:'';
- for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,63],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
+ o.S.paint=typeof d.S.paint==='string'&&/^[0-8](,[0-8]){0,3}$/.test(d.S.paint)?d.S.paint:'';
+ for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,63],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);
  for(const k of CODE_VOL)o.vol[k]=num(d.vol?.[k],0,1.5,o.vol[k]);o.hall=num(d.hall,0,2.5,o.hall);return o}
 // Sucht den Code in beliebigem Text (ganze Nachricht, Zeilenumbrüche) oder liest das alte Textformat
@@ -3318,7 +3373,7 @@ $('aboutClose').onclick=()=>about.close();about.addEventListener('close',()=>sho
 $('copySource').onclick=()=>navigator.clipboard?.writeText(source).then(()=>{$('copySource').textContent='Quelltext kopiert'},()=>{$('copySource').textContent='Kopieren ist hier gesperrt'});
 // ── 5e: Start ──────────────────────────────────────────────────────
 People.init();$('col').value=S.col;$('wave').value=S.wave;waveUI();$('fmode').value=S.fmode;$('mark').value=S.mark;$('wall').value=S.wall;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('rule').value=S.rule;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;$('dir').value=S.dir;$('amb').value=S.amb;$('scene').value=S.scene;$('ped').value=S.ped;$('people').checked=S.people;$('bugs').checked=!!S.bugs;$('birds').checked=S.birds;
-$('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);Mod.load();
+$('rowHue').hidden=S.col!==1;$('dashRows').hidden=S.col<3;famUI();for(const id of Object.keys(FMT))label(id);Mod.load();painting=true;Paint.sync();
 buildSolid();roomChanged();requestAnimationFrame(loop);showControls();
 // Preset aus dem Link übernehmen (nur unter eigener Adresse)
 function fromLink(){if(!HOSTED||!location.hash.includes('LK1.'))return;const r=decodePreset(decodeURIComponent(location.hash.slice(1)));history.replaceState(null,'',location.pathname);
