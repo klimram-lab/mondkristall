@@ -159,7 +159,7 @@ document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel)
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else if(Pick.on)Pick.stop();else if(Chain.on){Chain.flying?Chain.fly():Chain.stop()}else goOut()}});
 // Tastatur im Flug: Leertaste hält an und fliegt weiter, Pfeile rauf und runter ändern das Tempo
 addEventListener('keydown',e=>{if(!flight||flight.done||flight.leaving!=null||e.target.closest('input,select,textarea,button,summary,dialog'))return;
- if(e.key===' '){if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
+ if(e.key===' '){if(Chrono.hold()){e.preventDefault();return}if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){throttle(e.key==='ArrowUp'?.25:-.25,0);e.preventDefault()}});
 // Hinaus geht es immer über den Blick auf den ganzen Weg; beim zweiten Mal sofort
 function goOut(){if(!flight)return;if(play&&flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
@@ -177,6 +177,19 @@ $('winGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI()
  $('straight').click();S.wall=0;$('wall').value=0;showPanel('');plunge();if(!flight)return;
  flight.halt=true;flight.goal=false;{const F=flight,c=basis([0,0,0],V3.norm([F.f[0],0,F.f[2]+1e-6]),[0,1,0]);Object.assign(F,{p:[0,0,0],r:c.r,u:c.u,f:c.f,h:c.f})}Shut.window(true);Moon.on=false;$('hud').hidden=true;
  toast('Tippe eine Fläche an, sie wird zum Fenster. Ziehen: umschauen.')};
+// Zeittour: direkt vor die rote Wand der selbst gebauten Strecke, der erste Schub startet den Countdown
+$('tourGo').onclick=()=>{if(Chain.on)Chain.stop();if(!solid.gate){toast('Noch keine Strecke: Unter „Körper“ Kristalle andocken, einen antippen und „Zeit-Tor“ drücken.');return}
+ before=JSON.parse(JSON.stringify(snapshot()));presetUI();Shut.window(false);if(Pick.on){Pick.compound=false;Pick.stop()}Shut.setMode(false);leaveViews();outside=null;
+ $('straight').click();S.wall=0;$('wall').value=0;showPanel('');plunge();if(!flight)return;
+ const g=solid.gate[0],P=solid.P[g],k=solid.part[g],own=solid.parts[k],vs=[];for(let i=own.first;i<own.first+own.count;i++)vs.push(...solid.f[i].map(v=>solid.v[v]));
+ const mid=V3.mul(vs.reduce(V3.add,[0,0,0]),1/vs.length),in_=V3.sub(mid,P.c);let far=1e9;for(let i=own.first;i<own.first+own.count;i++){const Q=solid.P[i],den=V3.dot(Q.n,in_);if(i!==g&&den>1e-6)far=Math.min(far,(Q.d-V3.dot(Q.n,P.c))/den)}
+ const p=V3.add(P.c,V3.mul(in_,Math.min(far*.9,2.2))),f=V3.norm(V3.sub(P.c,p)),c=basis([0,0,0],f,Math.abs(f[1])>.95?[0,0,1]:[0,1,0]);
+ Object.assign(flight,{p,b:k,r:c.r,u:c.u,f:c.f,h:c.f,halt:true,run:0,goal:false});Moon.on=false;$('hud').hidden=true;Chrono.arm();dirty=true};
+const INFO={pick:'Tippe Flächen an und sieh zu, wie die Spiegelwelt mit jeder wächst.',
+ sun:'Du fliegst als kleiner Mond durch den Kristall. Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche.',
+ win:'Du stehst im Kristall. Jede angetippte Fläche wird zum Fenster in die Umgebung.',
+ tour:'Die Rennstrecke baust du selbst: Unter „Körper“ Kristalle andocken, einen antippen, „Zeit-Tor“. „Tor drehen“ schaltet die rote Fläche weiter. „Zeittour“ setzt dich vor die rote Wand, Antippen zählt 3, 2, 1. Die Uhr läuft, bis du wieder durch die rote Wand fliegst.'};
+for(const b of document.querySelectorAll('.info'))b.onclick=()=>{const p=$('gameInfo'),same=!p.hidden&&p.dataset.k===b.dataset.info;p.dataset.k=b.dataset.info;p.textContent=INFO[b.dataset.info];p.hidden=same};
 // „Der Sonne hinterher“: stellt alles ein, was das Spiel braucht, und taucht ein. Vorher gemerkt unter „↶ Vorheriges“.
 $('sunGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
  Shut.window(false);if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;

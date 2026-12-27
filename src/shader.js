@@ -210,6 +210,9 @@ vec3 cord(vec3 o,vec3 d,float far){float best=0.,home=0.;
   if(s>.12)best=max(best,(smoothstep(w*1.7,w*.4,dist)+.16*exp(-dist/(w*2.5)))*exp(-s*.045)*smoothstep(.12,.5,s));}
  vec3 h=uCord[0]-o;float s=dot(h,d);if(s>.2&&s<far)home=exp(-length(h-d*s)/max(.035,s*uPix*4.))*exp(-s*.02);
  return vec3(.95,.012,.006)*best*1.1+vec3(1.,.72,.35)*home*1.6;}
+// Zeit-Tor: eine halb durchsichtige rote Wand mit schwarz-weiß gestricheltem Rahmen
+vec4 torWand(vec3 q,float e,float w){if(e<w*8.)return vec4(vec3(step(.5,fract(dot(q,vec3(1.,.73,1.31))*9.))*.95),.94);return vec4(.80,.015,.03,.24);}
+bool isTor(int f){return uParts>0&&(f==uTimeF.x||f==uTimeF.y);}
 void enterPart(int f){for(int k=0;k<uParts;k++)if(f>=uPart[k].x&&f<uPart[k].x+uPart[k].y)gPart=k;}
 vec3 traceInner(vec3 p,vec3 v,float len){
  vec3 col=vec3(0),thr=vec3(1);vec3 p0=p,v0=v,gc=vec3(0),es=uStar;mat3 Q=mat3(1.);float L1=1e3,L2=1e3,link=-1.,lead=1.;int tris=0;bool fresh=true;
@@ -239,7 +242,8 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   // Kristallfarbe: Licht und Glas des Kristalls, in dem der Strahl gerade läuft
   if(uPainted>0){vec3 pc=uPaint[gPart];if(pc.x+pc.y+pc.z<2.99){lc=mix(lc,pc*max(lc.r,max(lc.g,lc.b))*1.15,.9);col+=thr*pc*.011;thr*=mix(vec3(1),pc,.10);}}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
-  if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){if(f==uTimeF.x||f==uTimeF.y)col+=thr*vec3(1.,.72,.18)*(.12+.65*exp(-e/(uW*14.)));gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
+  if(isTor(f)){vec4 T=torWand(q,e,uW);if(b>0&&T.r<.85&&e>=uW*8.)T.a=.07;col+=thr*T.rgb*T.a;thr*=1.-T.a;}
+  if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
   if((uDark&(1<<gPart))!=0){col+=thr*vec3(.004,.0035,.005)*(1.-cov*part);break;} // schwarzer Kristall: nichts spiegelt
   if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}
   if(uWin>0){float fr=.06+.55*pow(1.-abs(dot(v,pl.xyz)),4.);
@@ -316,6 +320,7 @@ void main(){
    // „Welt im Glas“: die Facetten werfen die Umgebung stärker zurück
    glass=glass*(1.-fr)*.92*(1.-uSky*.55)+env*(fr*.6+uSky*.8)*(1.-uOpen);}
  vec3 c=mix(glass,frame,inFrame);
+ if(isTor(vF)){vec4 T=torWand(vP,e,uW);c=mix(c,T.rgb,T.a*(1.-uOpen));}
  float mk=uMark>0?tx(uFace,vF*2+1).z:0.;c+=markCol(mk)*mk*.06*(1.-inFrame)*(1.-uOpen); // Eingänge von außen erkennen
  gl_FragDepth=depthOf(dot(wp-uCam,uBas[2]));o=vec4(tone(c),1);}`;
 

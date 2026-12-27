@@ -53,18 +53,26 @@ function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=tr
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
 // Das Mausrad oder zwei Finger: Je schneller man schon ist, desto größer der Schritt. Rückwärts geht es durch die Null.
-function throttle(dv,dw){const F=flight,top=FASTEST*rad;if(F.leaving!=null||F.done)return;if(dv)F.halt=false;F.speed=clamp(F.speed+dv*(rad*.35+Math.abs(F.speed)*.7),-top,top);
+function throttle(dv,dw){const F=flight,top=FASTEST*rad;if(F.leaving!=null||F.done||dv&&Chrono.hold())return;if(dv)F.halt=false;F.speed=clamp(F.speed+dv*(rad*.35+Math.abs(F.speed)*.7),-top,top);
  F.spin=clamp(F.spin+dw,-5,5);dirty=true;hudText()}
 // Ein Klick gibt Schub, Festhalten bremst bis zum Stillstand
-function thrust(){const F=flight,least=.3*rad;F.speed=F.halt||Math.abs(F.speed)<least?least*(F.speed<0?-1:1):clamp(F.speed*1.5,-FASTEST*rad,FASTEST*rad);F.halt=false;dirty=true}
-// Stoppuhr am Zeit-Tor: durchfliegen startet, wieder in derselben Richtung stoppt
-const Chrono=(()=>{let from=0,way=0,best=0,last=0,timer=0;
+function thrust(){if(Chrono.hold())return;const F=flight,least=.3*rad;F.speed=F.halt||Math.abs(F.speed)<least?least*(F.speed<0?-1:1):clamp(F.speed*1.5,-FASTEST*rad,FASTEST*rad);F.halt=false;dirty=true}
+// Stoppuhr am Zeit-Tor: durchfliegen startet, wieder in derselben Richtung stoppt.
+// Zeittour: man steht vor der roten Wand, der erste Schub zählt 3, 2, 1 herunter, dann läuft die Uhr.
+const Chrono=(()=>{let from=0,way=0,best=0,last=0,timer=0,armed=false,count=0;
  const box=()=>$('chrono'),fmt=ms=>{const s=ms/1000;return(s>=60?Math.floor(s/60)+':'+(s%60<10?'0':''):'')+(s%60).toFixed(1).replace('.',',')+' s'};
  const show=t=>{box().hidden=false;box().textContent=t};
- return{cross(i){const g=solid.gate;if(!g)return;const dir=i===g[0]?1:i===g[1]?-1:0;if(!dir)return;const now=performance.now();
-   if(!from){from=now;way=dir;show(fmt(0));timer=setInterval(()=>{if(from)show(fmt(performance.now()-from)+(best?'\nBest '+fmt(best):''))},100);return}
+ const run=dir=>{from=performance.now();way=dir;show(fmt(0));clearInterval(timer);timer=setInterval(()=>{if(from)show(fmt(performance.now()-from)+(best?'\nBest '+fmt(best):''))},100)};
+ const off=()=>{clearInterval(timer);clearInterval(count);count=0;armed=false;from=0};
+ return{cross(i){const g=solid.gate;if(!g||armed||count)return;const dir=i===g[0]?1:i===g[1]?-1:0;if(!dir)return;const now=performance.now();
+   if(!from)return run(dir);
+   if(!way){way=dir;if(now-from<6000)return} // das ist noch die Startlinie
    if(dir!==way||now-from<800)return;last=now-from;from=0;clearInterval(timer);const record=!best||last<best;if(record)best=last;show(fmt(last)+(record?'\nBestzeit':'\nBest '+fmt(best)))},
-  reset(){from=best=0;clearInterval(timer);box().hidden=true}}})();
+  arm(){off();armed=true;show('Antippen: Start')},
+  // fängt den Schub ab, solange die Tour noch nicht läuft
+  hold(){if(count)return true;if(!armed)return false;armed=false;let n=3;show(String(n));count=setInterval(()=>{if(--n)return show(String(n));clearInterval(count);count=0;
+     if(!flight)return;flight.halt=false;flight.speed=.3*rad;dirty=true;run(0);show('Los!')},800);return true},
+  reset(){off();best=0;box().hidden=true}}})();
 const braking=()=>ptr.size===1&&!multi&&moved<=8&&performance.now()-downAt>HOLD;
 function brake(dt){const F=flight,k=Math.exp(-dt*3);F.speed*=k;F.spin=Math.abs(F.spin)<.05?0:F.spin*k;if(Math.abs(F.speed)<.03*rad)F.halt=true}
 // Geradeaus im Spiegelraum: an jeder Fläche wird Ort und Blick gespiegelt, es gibt keinen Ausgang
@@ -80,7 +88,8 @@ function fly(dt,F=flight){
   for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-(P.door>=0?0:.0004/rad)-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
   F.p=V3.add(F.p,V3.mul(v,t));rest-=t;
-  if(h.door>=0){if(F===flight)Chrono.cross(solid.P.indexOf(h));F.b=h.door;continue} // durchs Tor: nichts spiegelt
+  if(F===flight&&solid.gate)Chrono.cross(solid.P.indexOf(h));
+  if(h.door>=0){F.b=h.door;continue} // durchs Tor: nichts spiegelt
   // zugedeckt: kein Spiegel, man gleitet an der Wand entlang
   if(Shut.has(h)){const n=h.n,f0=V3.mul(F.h,sg);let g=V3.sub(f0,V3.mul(n,V3.dot(f0,n)));if(V3.len(g)<.06)g=V3.sub(F.u,V3.mul(n,V3.dot(F.u,n)));g=V3.norm(V3.sub(g,V3.mul(n,.04)));
    const k=V3.cross(f0,g),s=V3.len(k),c=V3.dot(f0,g);if(s>1e-6){const a=V3.mul(k,1/s),q=v=>V3.add(V3.add(V3.mul(v,c),V3.mul(V3.cross(a,v),s)),V3.mul(a,V3.dot(a,v)*(1-c)));F.f=q(F.f);F.r=q(F.r);F.u=q(F.u);F.h=q(F.h)}continue}if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);
