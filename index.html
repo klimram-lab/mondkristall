@@ -210,7 +210,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 
 <section class="panel" id="pRoom" hidden>
  <h4>Welt</h4>
- <label class="row">Szenerie<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option><option value="7">Canyon, Oase und Stufenpyramiden</option></select><output></output></label>
+ <label class="row">Szenerie<select id="scene"><option value="0">Galerie mit Korkwänden</option><option value="1">Offene See, Sandbank</option><option value="2">Felsenreich unter großem Mond</option><option value="3">Lavahöhle</option><option value="4">Meeresgrund</option><option value="5">Felsentempel, weiße Säulen</option><option value="6">Nachtwald mit Totempfählen und Lagerfeuern</option><option value="7">Canyon, Oase und Stufenpyramiden</option><option value="8">Mond, Südpol mit Eiskrater</option><option value="9">Schwarzes Loch und Trümmerfeld</option></select><output></output></label>
  <div class="chips world"><label><input type="checkbox" id="people" checked> Menschen</label><label><input type="checkbox" id="crowd"> Mehr Menschen</label><label><input type="checkbox" id="bugs"> Insekten</label><label><input type="checkbox" id="birds"> Vögel, Fische</label><label><input type="checkbox" data-fx="spirit"> Krafttiere</label><label><input type="checkbox" data-fx="dragon"> Libellen</label><label><input type="checkbox" data-fx="petals"> Kirschblüten</label><label><input type="checkbox" data-fx="sparks"> Funken</label><label><input type="checkbox" data-fx="rain"> Regen</label><label><input type="checkbox" data-fx="bolt"> Blitze</label><label><input type="checkbox" data-fx="aurora"> Nordlicht</label></div>
  <label class="row">Schwebehöhe<input type="range" id="hover" min="0" max="4" step="0.02"><output id="hoverV"></output></label>
  <label class="row">Augenhöhe<input type="range" id="eye" min="0.12" max="4.85" step="0.01"><output id="eyeV"></output></label>
@@ -737,6 +737,8 @@ vec3 lightAt(vec3 p,vec3 n){
   L+=vec3(.16,.25,.46)*max(dot(n,vec3(-.437,.372,-.819)),0.)*.95+vec3(.007,.011,.022)*(.7+.3*n.y);
   for(int i=0;i<3;i++){vec3 l=vec3(i==0?-6.:i==1?7.4:3.2,.55,i==0?-4.8:i==1?-7.6:10.6)-p;float d2=dot(l,l),fl=.8+.32*vn(vec2(uTime*3.1+float(i)*13.,float(i)))*vn(vec2(uTime*1.3,float(i)*5.));
    L+=vec3(3.4,1.05,.22)*fl*max(dot(n,l*inversesqrt(d2))*.85+.15,0.)/(1.+d2*.42);}}
+ else if(uScene==8){L+=vec3(1.7,1.62,1.52)*max(dot(n,vec3(.905,.122,.408)),0.)+vec3(.03,.045,.08);}
+ else if(uScene==9){L+=vec3(1.5,.75,.28)*max(dot(n,vec3(-.119,.149,-.981)),0.)+vec3(.55,.52,.50)*max(dot(n,vec3(.55,.62,.35)),0.)+vec3(.05,.12,.18)*max(dot(n,vec3(.38,.20,.90)),0.)+.02;}
  else if(uScene==7){L+=moodMix(vec3(1.6,.80,.36),vec3(.14,.10,.16),vec3(.6,.66,.72),vec3(.04,.05,.10))*max(dot(n,vec3(-.585,.215,-.782))*1.2,0.)+moodMix(vec3(.20,.14,.13),vec3(.07,.10,.20),vec3(.22,.26,.31),vec3(.007,.010,.019));}
  else if(uScene==2){vec3 m=vec3(-.438,.302,-.847);
   L+=moodMix(vec3(1.25,.60,.24),vec3(.32,.58,.60),vec3(.60,.72,.88),vec3(.10,.06,.05))*max(dot(n,m)*1.2,0.)
@@ -1533,10 +1535,194 @@ vec3 desert(vec3 o,vec3 d,out float t){
  c+=moodMix(vec3(.9,.55,.25),vec3(.3,.3,.45),vec3(.7,.75,.8),vec3(.0))*motes(o,d,min(t,14.),-.004,.016,.04)*.14;
  return c;}
 
+// ── Mond, Südpol: flach stehende Sonne, Krater in Krater, im großen Kessel ewige Nacht mit Wassereis ──
+const vec3 LSUN=vec3(.905,.122,.408);
+const vec2 ICEC=vec2(-19.,-17.);
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float krater(vec2 p,float cell,float salt){
+ vec2 g=p/cell,i=floor(g-.5);float h=0.;
+ for(int x=0;x<2;x++)for(int y=0;y<2;y++){vec2 c=i+vec2(x,y);float a=h21(c+salt),b=h21(c+salt+7.3),e=h21(c+salt+13.1);if(e<.25)continue;
+  float R=.11+.21*a*a,d=length(g-c-.5-(vec2(b,h21(c+salt+3.7))-.5)*.36)/R;if(d>1.9)continue;
+  float frisch=.45+.55*h21(c+salt+5.);
+  h+=R*cell*frisch*((d<1.?-.34*(1.-d*d):0.)+.11*exp(-sq((d-1.)/.28)));}
+ return h;}
+float mterr(vec2 p,float far){
+ float r=length(p);
+ float h=(fbm(p*.025+4.)-.5)*5.*smoothstep(14.,60.,r)+krater(p,46.,1.)*smoothstep(12.,26.,r)+krater(p,15.,2.)*smoothstep(uPedR+2.,9.,r);
+ if(far<70.)h+=krater(p,4.6,3.)*smoothstep(uPedR,uPedR+2.5,r);
+ if(far<22.)h+=krater(p,1.35,4.)*.45+(vn(p*2.2)-.5)*.025;
+ // der große Kessel
+ float d=length(p-ICEC)/13.;if(d<1.9)h=h*smoothstep(.6,1.3,d)+(d<1.?-5.2*(1.-d*d*d*d):0.)+1.5*exp(-sq((d-1.05)/.26));
+ // ferne Berge, darunter ein Tafelberg wie der Mons Mouton
+ float m=length((p-vec2(-30.,-150.))*vec2(1.,1.5));h+=17.*smoothstep(70.,32.,m)*(1.+.12*fbm(p*.06));
+ h+=max(0.,fbm(p*.012+11.)-.45)*55.*smoothstep(90.,170.,r);
+ return h;}
+// Erde, tief über dem Horizont, von derselben Sonne beschienen
+vec3 erde(vec3 d,vec3 c){
+ const vec3 E=vec3(-.352,.190,-.916);vec3 a=normalize(cross(E,vec3(0,1,0))),b=cross(a,E);
+ vec2 q=vec2(dot(d,a),dot(d,b))/.050;if(dot(d,E)<0.)return c;float r=length(q);
+ if(r<1.){vec3 n=a*q.x+b*q.y-E*sqrt(1.-r*r);float dl=smoothstep(-.08,.25,dot(n,LSUN));
+  vec2 s=vec2(atan(n.x,n.z)*2.2,n.y*3.2);float land=smoothstep(.52,.60,fbm5(s+3.)),cl=smoothstep(.45,.75,fbm5(s*vec2(1.3,2.1)+vec2(uTime*.002,9.)+fbm(s*2.)));
+  vec3 col=mix(vec3(.015,.075,.22),vec3(.13,.12,.06),land);col=mix(col,vec3(.75,.78,.82),max(cl,smoothstep(.78,.92,abs(n.y))));
+  col=col*dl*1.25+vec3(.10,.22,.55)*pow(r,4.)*(.25+dl);return col;}
+ return c+vec3(.10,.24,.60)*exp(-(r-1.)*14.)*.5*smoothstep(-.4,.4,dot(a*q.x+b*q.y,LSUN));}
+vec3 mondHimmel(vec3 d){
+ vec3 c=vec3(.0006,.0007,.0010);
+ vec3 g=d*190.;vec3 i=floor(g);float h=h31(i);if(h>.988){float s=length(g-i-.5);c+=vec3(.8,.85,1.)*smoothstep(.38,.08,s)*(h-.988)*45.;}
+ c=erde(d,c);
+ float mu=dot(d,LSUN);if(mu>0.)c+=vec3(1.,.95,.85)*(smoothstep(.99994,.99997,mu)*6.+pow(mu,900.)*.5+pow(mu,60.)*.05);
+ return c;}
+// Landefähre in der Ferne: hoch, schlank, silbern, auf vier Beinen
+float starship(vec3 p){
+ float y=p.y,r=length(p.xz),R=1.5*(y>11.?sqrt(max(1.-sq((y-11.)/5.2),0.)):1.);
+ float body=max(r-R,max(1.6-y,y-16.2))*.8;
+ vec2 q=abs(p.xz);if(q.x<q.y)q=q.yx;vec3 l=vec3(q.x,y,q.y),A=vec3(1.3,3.0,0),B=vec3(3.1,.15,0),pa=l-A,ba=B-A;
+ float leg=length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.))-.13;
+ return min(min(body,leg),length(vec3(l.x-3.1,y-.1,l.z))-.3);}
+vec3 moon(vec3 o,vec3 d,out float t){
+ float x=.05,px=x,tt=1e9,maxT=320.;
+ if(d.y<.22){int N=LITE?84:110;for(int i=0;i<N;i++){vec3 p=o+d*x;if(x>maxT||(d.y>0.&&p.y>24.))break;float g=p.y-mterr(p.xz,x);
+   if(g<.003*x){float a=px,b=x;for(int j=0;j<5;j++){float m=(a+b)*.5;vec3 q=o+d*m;if(q.y<mterr(q.xz,m))b=m;else a=m;}tt=b;break;}
+   px=x;x+=clamp(g*.55,.08+x*.032,1.4+x*.14);}
+  if(tt>1e8&&d.y<.0)tt=min(x,maxT);}
+ t=min(tt,600.);vec3 c;
+ if(tt<599.){vec3 p=o+d*tt;float e=max(.03,tt*.003);float h0=mterr(p.xz,tt);
+  vec3 n=normalize(vec3(h0-mterr(p.xz+vec2(e,0),tt),e,h0-mterr(p.xz+vec2(0,e),tt)));
+  float fp=tt*uPix0,det=clamp(1.4-fp*9.,0.,1.);
+  // Regolith: feiner grauer Staub mit hellem Auswurf und dunklen Körnern
+  float alb=.135+.06*(fbm(p.xz*.13)-.5)+.035*(vn(p.xz*5.)-.5)*det+.03*(vn(p.xz*23.)-.5)*det;
+  n=normalize(n+vec3(vn(p.xz*11.)-.5,0.,vn(p.xz*11.+5.)-.5)*.24*det);
+  float id,ce=cells(p.xz*1.7,id);if(det>0.&&id>.86){float st=smoothstep(.16,.05,ce);alb*=1.+st*.3;}
+  float sh=1.;{float s=.45;for(int i=0;i<(LITE?14:24);i++){vec3 q=p+LSUN*s+vec3(0,.03,0);float g=q.y-mterr(q.xz,tt+s*.5);sh=min(sh,clamp(.5+g/(s*.014+.03),0.,1.));if(sh<.02)break;s+=max(.22+s*.13,g*.8);}}
+  float ndl=max(dot(n,LSUN),0.);
+  // Hapke in Kurzform: rückwärts zur Sonne hin heller
+  float opp=1.+.55*pow(max(dot(-d,LSUN),0.),6.),ls=2.*ndl/(ndl+max(dot(n,-d),0.)+.08);
+  c=vec3(1.,.97,.93)*alb*ls*sh*3.0*opp*(.45+.55*smoothstep(0.,.25,ndl));
+  c+=alb*(vec3(.030,.040,.062)+vec3(.05,.045,.04)*max(-dot(n.xz,LSUN.xz),0.))*(.6+.4*n.y);
+  // Wassereis im ewigen Schatten
+  float dk=length(p.xz-ICEC)/13.;if(dk<.86){float f=smoothstep(.55,.74,fbm(p.xz*.55)+.25*vn(p.xz*2.3))*smoothstep(.86,.55,dk)*(1.-sh);
+   float glit=step(.93,h21(floor(p.xz*14.)))*(.6+.4*sin(uTime*1.3+h21(floor(p.xz*14.)+2.)*40.));
+   c=mix(c,vec3(.035,.085,.150)*(.6+.9*vn(p.xz*3.)*vn(p.xz*11.)),f*.85)+vec3(.55,.8,1.)*glit*f*.6*det;}
+  c+=alb*bodyLight(p,n)*.6;
+  c*=mix(.45,1.,smoothstep(uPedR*.6,uPedR*1.9,length(p.xz-uC.xz)));
+ }else c=mondHimmel(d);
+ // die Fähre am Rand des Kessels
+ {vec3 base=vec3(-47.,0.,-50.);base.y=1.0;vec3 m=base+vec3(0,8.,0)-o;float tc=dot(m,d),R=9.5;
+  if(tc>0.&&dot(m,m)-tc*tc<R*R){float s=max(tc-R,0.);for(int i=0;i<48;i++){vec3 p=o+d*s-base;float g=starship(p);
+     if(g<.004*(1.+s*.03)){if(s<t){t=s;vec2 e=vec2(.05,0);vec3 n=normalize(vec3(starship(p+e.xyy)-g,starship(p+e.yxy)-g,starship(p+e.yyx)-g));
+       float ndl=max(dot(n,LSUN),0.),sp=pow(max(dot(reflect(d,n),LSUN),0.),24.);vec3 alb=p.y>1.7&&p.y<11.&&n.z>.3?vec3(.10):vec3(.62,.63,.66);
+       if(abs(fract(p.y*.75)-.5)>.47)alb*=.6;c=alb*(vec3(2.2,2.1,2.0)*ndl+vec3(.035,.042,.06))+vec3(1.,.95,.85)*sp*1.3;
+       if(p.y>12.4&&p.y<13.&&fract(atan(p.x,p.z)*2.5)<.35&&n.z>0.)c+=vec3(.9,.7,.4);}break;}
+     s+=g;if(s>tc+R)break;}}}
+ gMir=0.;
+ c=mix(c,lum(c)*vec3(1.9,.55,.45),uBlood*.7);
+ return c;}
+
+// ── Trümmerfeld vor einem Schwarzen Loch ──
+const vec3 BHD=vec3(-.119,.149,-.981); const vec3 BHN=vec3(.219,.942,.253);
+float vn3(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);
+ return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb3(vec3 p){float s=0.,a=.5;for(int i=0;i<(LITE?3:5);i++){s+=a*vn3(p);p=p*2.03+1.7;a*=.5;}return s/(LITE?.875:.97);}
+// Spiralgalaxie: logarithmische Arme in ihrer eigenen geneigten Ebene
+vec3 galaxie(vec3 d,vec3 c,float size,float tilt,float roll,float arms,vec3 tint){
+ float m=dot(d,c);if(m<cos(size*2.6))return vec3(0);vec3 a=normalize(cross(c,vec3(0,1,0))),b=cross(a,c);
+ vec2 q=vec2(dot(d,a),dot(d,b))/size;q=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*q;q.y/=tilt;
+ float r=length(q),an=atan(q.y,q.x);if(r>2.4)return vec3(0);
+ float arm=.5+.5*cos(arms*(an-log(r+.02)*3.1)+uTime*.01),n=vn(q*7.+3.),n2=vn(q*19.);
+ float disk=exp(-r*2.3),a_=pow(arm,2.2)*smoothstep(.06,.3,r);
+ vec3 col=vec3(1.,.86,.62)*(exp(-r*r*26.)*1.3+exp(-r*7.)*.35);
+ col+=tint*disk*(a_*(.55+.9*n*n)+.07);
+ col+=vec3(1.,.45,.60)*disk*a_*smoothstep(.72,.88,n2)*.7;
+ col*=1.-.55*disk*smoothstep(.45,.75,pow(.5+.5*cos(arms*(an-log(r+.02)*3.1)+1.3),2.)*n+.1)*smoothstep(.05,.2,r);
+ return col*smoothstep(2.4,1.2,r);}
+vec3 sterne(vec3 d,float sc,float thr_,float gain){vec3 g=d*sc,i=floor(g);float h=h31(i);if(h<thr_)return vec3(0);
+ vec3 off=vec3(h31(i+1.7),h31(i+4.1),h31(i+9.3))*.5+.25;float s=length(g-i-off);float k=(h-thr_)/(1.-thr_);
+ return mix(vec3(1.,.75,.55),vec3(.65,.80,1.),h31(i+2.9))*smoothstep(.30,.02,s)*(.15+k*k*k*2.)*gain;}
+vec3 weltall(vec3 d){
+ vec3 c=vec3(.0016,.0018,.0042);
+ // Milchstraße: ein schräges Band mit Staubschleiern und hellem Kern
+ const vec3 MN=vec3(.48,.80,-.36);const vec3 MC=vec3(.80,-.30,.52);
+ float lat=dot(d,normalize(MN)),band=exp(-sq(lat/.17)),core=pow(max(dot(d,normalize(MC)),0.),5.);
+ if(band>.01){float n=fb3(d*5.5),dust=fb3(d*11.+3.7);
+  c+=mix(vec3(.085,.100,.165),vec3(.34,.23,.13),core)*band*(.25+1.7*n*n)*(1.+1.6*core);
+  c*=1.-.82*smoothstep(.46,.66,dust)*exp(-sq((lat+.015*sin(d.x*9.))/.075));}
+ c+=sterne(d,260.,.985-.02*band,.55)+sterne(d,120.,.993-.006*band,1.0)+sterne(d,46.,.996,2.2);
+ // Emissionsnebel in der Gegenrichtung zum Loch
+ float neb=smoothstep(.05,.92,dot(d,normalize(vec3(.38,.20,.90))));
+ if(neb>0.){vec3 w=d*3.2+(vec3(fb3(d*2.6+1.),fb3(d*2.6+5.),fb3(d*2.6+9.))-.5)*2.4;float a=fb3(w+uTime*.004),b=fb3(w*1.9+11.);
+  float gas=smoothstep(.42,.80,a)*neb;
+  c+=mix(vec3(.55,.06,.16),vec3(.03,.32,.40),smoothstep(.35,.68,b))*gas*(.35+1.1*smoothstep(.5,.75,fb3(w*4.)))*.85;
+  c+=vec3(1.,.72,.42)*smoothstep(.62,.86,a*b*2.)*neb*.20;
+  c*=1.-.7*smoothstep(.52,.70,fb3(w*2.7+21.))*neb;
+  c+=sterne(d,80.,.985,1.6)*gas;}
+ c+=galaxie(d,normalize(vec3(-.80,.36,-.48)),.135,.46,.5,2.,vec3(.42,.58,1.));
+ c+=galaxie(d,normalize(vec3(.66,.52,-.54)),.075,.80,2.1,3.,vec3(.62,.55,1.))*.9;
+ c+=galaxie(d,normalize(vec3(-.45,.66,.60)),.052,.28,-.7,2.,vec3(.9,.7,.55))*.9;
+ c+=galaxie(d,normalize(vec3(.20,-.55,-.55)),.10,.62,1.2,4.,vec3(.35,.75,.9))*.8;
+ return c;}
+// Das Loch: der Sehstrahl wird wirklich gekrümmt (Schwarzschild, in Einheiten des Horizontradius).
+// Die Scheibe erscheint darum auch über und unter dem Schatten
+vec3 schwarzesLoch(vec3 d){
+ float cosA=dot(d,BHD);const float D=23.;
+ if(cosA<.74){return weltall(d);}
+ vec3 p=-BHD*D,v=d;float s0=max(0.,D*cosA-16.);p+=v*s0;
+ float h2=dot(cross(p,v),cross(p,v));vec3 col=vec3(0);float a=1.;
+ vec3 e1=normalize(cross(BHN,vec3(0,0,1))),e2=cross(BHN,e1);
+ float side=dot(p,BHN);bool fell=false;
+ int N=LITE?70:130;float stepk=LITE?1.5:1.;
+ for(int i=0;i<N;i++){float r=length(p);if(r<1.){fell=true;break;}if(r>18.&&dot(p,v)>0.)break;
+  float dt=clamp((r-1.)*.11,.04,1.3)*stepk;
+  v+=-1.5*h2*p/pow(r,5.)*dt;vec3 q=p+v*dt;float s2=dot(q,BHN);
+  if(side*s2<0.){vec3 h=mix(p,q,side/(side-s2));float rr=length(h);
+   if(rr>2.6&&rr<12.&&a>.02){float an=atan(dot(h,e2),dot(h,e1)),om=uTime*1.6/pow(rr,1.5);
+    vec2 sp=vec2(cos(an+om),sin(an+om));float st=fbm(sp*(2.+rr*.15)+vec2(rr*2.6,rr*.7))*.6+vn(sp*9.+rr*6.5)*.4;
+    float dens=smoothstep(2.6,3.3,rr)*smoothstep(12.,6.5,rr)*(.25+1.5*smoothstep(.32,.72,st));
+    // wer auf uns zukommt, leuchtet heller und bläulicher
+    vec3 orb=normalize(cross(BHN,h));float beta=.52/sqrt(max(rr-1.,.6)),dop=sqrt(1.-beta*beta)/(1.-beta*dot(orb,-normalize(v)));
+    float heat=pow(3./rr,1.35)*dop;
+    vec3 hot=mix(vec3(.85,.22,.04),vec3(1.,.62,.22),smoothstep(.25,.7,heat));hot=mix(hot,vec3(1.,.94,.85),smoothstep(.7,1.25,heat));hot=mix(hot,vec3(.75,.85,1.),smoothstep(1.3,1.9,heat));
+    float al=clamp(dens*.85,0.,.96);col+=a*al*hot*heat*heat*dop*1.7*(1.-.3*smoothstep(8.,12.,rr));a*=1.-al;}}
+  side=s2;p=q;}
+ // zum Rand des Feldes hin läuft die Ablenkung aus, ohne Kante
+ if(!fell){col+=a*weltall(normalize(mix(d,normalize(v),smoothstep(.74,.93,cosA))));}
+ return col;}
+// Brocken: Lage und Größe fest gewürfelt, ein dichter Haufen und lose Stücke ringsum
+vec4 brocken(int i){float f=float(i),a=h21(vec2(f,1.)),b=h21(vec2(f,2.)),c=h21(vec2(f,3.)),e=h21(vec2(f,4.));
+ if(i<26){vec3 u=vec3(a-.5,b-.5,c-.5);u*=1.+1.6*e*e;return vec4(vec3(19.,3.,-13.)+u*vec3(15.,9.,13.),.35+1.9*pow(h21(vec2(f,5.)),3.)+.25*e);}
+ float an=a*6.2831853,r=9.+38.*b*b+6.*e;return vec4(cos(an)*r,2.+(c-.42)*(7.+r*.55),sin(an)*r,.20+1.6*pow(e,4.)+r*.012);}
+float fels(vec3 p,float R,float seed){
+ float a=uTime*.05*(h21(vec2(seed,8.))-.5)+seed;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;p.xy=mat2(cos(a*.7),sin(a*.7),-sin(a*.7),cos(a*.7))*p.xy;
+ vec3 q=p/R;float l=length(q*vec3(1.,1.25,.9));
+ float bump=(vn3(q*1.6+seed)-.5)*.75+(vn3(q*3.7+seed*3.)-.5)*.28+(vn3(q*9.+seed)-.5)*.08;
+ return (l-.82-bump)*R*.55;}
+vec3 space(vec3 o,vec3 d,out float t){
+ t=600.;int hit_=-1;
+ for(int i=0;i<(LITE?44:70);i++){vec4 s=brocken(i);vec3 m=s.xyz-o;float tc=dot(m,d),R=s.w*1.35;
+  if(tc<0.||tc-R>t||dot(m,m)-tc*tc>R*R)continue;
+  float x=max(tc-R,0.);for(int k=0;k<(LITE?20:34);k++){vec3 p=o+d*x-s.xyz;float g=fels(p,s.w,float(i));
+   if(g<.003*(1.+x*.05)){if(x<t){t=x;hit_=i;}break;}x+=g;if(x>tc+R||x>t)break;}}
+ vec3 c;
+ if(hit_>=0){vec4 s=brocken(hit_);vec3 p=o+d*t-s.xyz;float sd=float(hit_),g=fels(p,s.w,sd);vec2 e=vec2(.02+s.w*.012,0);
+  vec3 n=normalize(vec3(fels(p+e.xyy,s.w,sd)-g,fels(p+e.yxy,s.w,sd)-g,fels(p+e.yyx,s.w,sd)-g));
+  float gr=vn3(p*7./max(s.w,.6)+sd),alb=.09+.10*gr+.05*h21(vec2(sd,9.));
+  vec3 rock=mix(vec3(1.,.93,.85),vec3(.8,.85,1.),h21(vec2(sd,11.)))*alb*(.8+.4*vn3(p*19./max(s.w,.8)));
+  // warmes Licht von der Scheibe, kaltes vom Nebel
+  float warm=max(dot(n,BHD),0.),cold=max(dot(n,normalize(vec3(.38,.20,.90))),0.),key=max(dot(n,normalize(vec3(.55,.62,.35))),0.);
+  c=rock*(vec3(3.2,1.55,.55)*warm+vec3(.20,.55,.75)*cold+vec3(.85,.80,.75)*key+.07);
+  c+=vec3(1.,.55,.2)*pow(1.-max(dot(n,-d),0.),3.)*max(dot(d,BHD),0.)*.55;
+  c+=rock*bodyLight(o+d*t,n);
+ }else c=schwarzesLoch(d);
+ // feiner Staub und Splitter
+ c+=vec3(.9,.6,.35)*motes(o,d,min(t,18.),.0,.02,.05)*.10;
+ gMir=0.;
+ c=mix(c,lum(c)*vec3(1.9,.55,.45),uBlood*.7);
+ return c;}
+
 // liefert Farbe, t = Trefferentfernung
 vec3 roomColorLit(vec3 o,vec3 d,out float t){
  vec3 c;
- if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else if(uScene==6)c=forest(o,d,t);else if(uScene==7)c=desert(o,d,t);else c=gallery(o,d,t);
+ if(uScene==1)c=seascape(o,d,t);else if(uScene==2)c=rockscape(o,d,t);else if(uScene==3)c=cave(o,d,t);else if(uScene==4)c=undersea(o,d,t);else if(uScene==5)c=temple(o,d,t);else if(uScene==6)c=forest(o,d,t);else if(uScene==7)c=desert(o,d,t);else if(uScene==8)c=moon(o,d,t);else if(uScene==9)c=space(o,d,t);else c=gallery(o,d,t);
  vec3 pn;float tp=pedHit(o,d,t,pn);
  if(tp>0.){t=tp;vec3 p=o+d*t;vec3 alb=pedColor(p,pn,t*uPix0);gMir=0.;
   c=alb*(lightAt(p,pn)*(uPed==5?1.:1.5)+uAmbFill*(uPed==5?.4:1.))+ledTint(vec3(0,-1,0))*uLamp*alb*max(pn.y,0.)*.9;
@@ -1551,7 +1737,7 @@ vec3 roomColorLit(vec3 o,vec3 d,out float t){
 // Schlanke Umgebung für Spiegelungen auf dem Glas: nur Himmel, Wasser oder Raumton
 vec3 graded(vec3 c,vec3 d,float sky);
 vec3 envLite(vec3 d){vec3 c;
- if(uScene==1||uScene==7)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==6)c=mix(vec3(.010,.016,.030),vec3(.055,.030,.016),smoothstep(.35,-.3,d.y));else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
+ if(uScene==8)c=mondHimmel(d)+(d.y<0.?vec3(.09,.087,.083)*smoothstep(0.,-.3,d.y):vec3(0));else if(uScene==9)c=weltall(d);else if(uScene==1||uScene==7)c=skyBase(d);else if(uScene==2)c=rockBase(d);else if(uScene==3)c=caveAir()*(1.6-d.y);else if(uScene==4)c=waterCol(d.y);else if(uScene==6)c=mix(vec3(.010,.016,.030),vec3(.055,.030,.016),smoothstep(.35,-.3,d.y));else if(uScene==5)c=moodMix(vec3(.34,.23,.15),vec3(.08,.11,.23),vec3(.30,.34,.42),vec3(.012,.015,.026))*(1.+.4*d.y);
  else c=moodMix(vec3(.16,.075,.035),vec3(.07,.09,.19),vec3(.17,.20,.24),vec3(.008,.007,.007))*(1.+.4*d.y);
  if(uScene==0||uScene==5)c=mix(c,vec3(.14,.014,.012)*(1.+.4*d.y),uBlood);
  return graded(c,d,.5)*(1.-uVoid);}
@@ -2347,11 +2533,11 @@ const roomHeight=w=>w<16?Math.max(3,Math.min(5,3+(w-3)*.2)):5*Math.sqrt(w/16);
 // Orte: 0 Galerie, 1 See, 2 Felsenreich, 3 Lavahöhle, 4 Meeresgrund, 5 Felsentempel
 // roomNeed: ein angedocktes Gebilde macht die Galerie so weit und hoch, wie es sie braucht
 let roomNeed=[0,0];
-const half=()=>S.scene?[0,30,14,14,16,27,15,16][S.scene]:Math.max(S.room/2,roomNeed[0]);
-const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:S.scene===7?22:14):Math.max(roomHeight(S.room),roomNeed[1]);
+const half=()=>S.scene?[0,30,14,14,16,27,15,16,16,16][S.scene]:Math.max(S.room/2,roomNeed[0]);
+const ceil=()=>S.scene?(S.scene===5?23:S.scene===6?19:S.scene>=7?22:14):Math.max(roomHeight(S.room),roomNeed[1]);
 // so weit darf man selbst hinaus und hinauf
-const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5,34][S.scene]:half();
-const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17,20][S.scene]:ceil()-.15;
+const camHalf=()=>S.scene?[0,90,20,14,40,17.6,14.5,34,34,30][S.scene]:half();
+const camTop=()=>S.scene?[0,45,30,13.7,13.8,21,17,20,20,20][S.scene]:ceil()-.15;
 // ── Einstellungen merken (bleiben auch nach einer neuen Version) ───
 const STORE='mondkristall1';
 const BEND=.0005; // Regler ±100 entspricht rund 3° Kippung
@@ -2436,7 +2622,7 @@ function buildSolid(){
 // Sockel: -1 passend zum Ort; 0 klassisch, 1 Holz, 2 Basalt, 3 Fels, 4 Steine, 5 Sand, 6 Lichtscheibe, 7 ohne, 8 schwebend
 const PEDH=[.25,.3,.36,.34,.42,.24,.035,.002,.45];
 // Sockel gibt es nicht mehr: Der Kristall liegt auf (7) oder schwebt (8). S.hover in Metern, -1 = Höhe aus alten Presets
-const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3,5][S.scene]:S.ped];
+const oldHeight=()=>S.ped===7?0:PEDH[S.ped<0||S.ped>8?[1,4,3,2,5,3,3,5,5,8][S.scene]:S.ped];
 const hoverWish=()=>S.hover>=0?S.hover:oldHeight();
 let hov=0;
 const pedType=()=>hov<.005?7:8;
@@ -3982,7 +4168,7 @@ $('hall').oninput=e=>{Sound.hall=+e.target.value;$('hallV').textContent=Math.rou
 $('amb').onchange=e=>{S.amb=e.target.value;dirty=true};
 const hoverUI=()=>{const h=hoverWish();$('hover').value=h;$('hoverV').textContent=h<.005?'liegt auf':de(h,2)+' m'};
 $('hover').oninput=e=>{leaveViews();S.hover=+e.target.value;roomChanged();hoverUI();dirty=true};
-$('scene').onchange=e=>{S.scene=+e.target.value;if(S.scene===1&&Sound.vol.waves<.3){Sound.vol.waves=.8;Sound.vol.stream=0;$('v_waves').value=.8;$('v_stream').value=0}if(S.scene===7){S.amb='abend';$('amb').value=S.amb}if(S.scene===6){S.fx|=64;Fx.sync();S.amb='dunkel';$('amb').value=S.amb;if(!Sound.vol.fire){Sound.vol.fire=.7;$('v_fire').value=.7;Sound.apply()}}roomChanged();dirty=true};
+$('scene').onchange=e=>{S.scene=+e.target.value;if(S.scene===1&&Sound.vol.waves<.3){Sound.vol.waves=.8;Sound.vol.stream=0;$('v_waves').value=.8;$('v_stream').value=0}if(S.scene===7){S.amb='abend';$('amb').value=S.amb}if(S.scene>=8){S.bugs=0;S.people=false;$('people').checked=false}if(S.scene===6){S.fx|=64;Fx.sync();S.amb='dunkel';$('amb').value=S.amb;if(!Sound.vol.fire){Sound.vol.fire=.7;$('v_fire').value=.7;Sound.apply()}}roomChanged();dirty=true};
 $('birds').onchange=e=>{S.birds=e.target.checked;dirty=true};
 $('crowd').onchange=e=>{S.crowd=e.target.checked?1:0;if(S.crowd){S.people=true;$('people').checked=true}dirty=true};
 $('people').onchange=e=>{S.people=e.target.checked;dirty=true};
