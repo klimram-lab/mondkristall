@@ -328,10 +328,10 @@ function cleanPreset(d){
   else if(k==='frame')o.S[k]=num(v,0,200,def);else if(k==='idx')o.S[k]=Math.round(num(v,0,1e4,0));
   else{if(k==='reach'&&!d.v&&typeof v==='number')v+=3;const r=LOG[k]||[+$(k).min,+$(k).max];o.S[k]=num(v,r[0],r[1],def);if(['m','n','reach','pal','spiral','bounce'].includes(k))o.S[k]=Math.round(o.S[k])}}
  if(known<3)return null;
- o.S.dock=typeof d.S.dock==='string'&&d.S.dock.length<200&&/^[a-z]+:\d+:\d+:\d+(\|\d+(,\d+){5}(;\d+(,\d+){5}){0,2})$/.test(d.S.dock)?d.S.dock:'';
+ o.S.dock=typeof d.S.dock==='string'&&d.S.dock.length<1500&&/^[a-z]+:\d+:\d+:\d+\|(\d+(,\d+){5}|c(,\d+){4}|g(,\d+){2})(;(\d+(,\d+){5}|c(,\d+){4}|g(,\d+){2})){0,23}$/.test(d.S.dock)?d.S.dock:'';
  o.S.shut=typeof d.S.shut==='string'&&d.S.shut.length<1400&&/^[^|<>]{1,200}\|\d{1,3}(,\d{1,3}){0,255}$/.test(d.S.shut)?d.S.shut:'';o.S.wallcol=d.S.wallcol===0?0:1;
  o.S.mod=typeof d.S.mod==='string'&&d.S.mod.length<500&&/^([a-z]+,\d{1,3},\d{1,4},\d{1,4}(;|$)){0,24}$/.test(d.S.mod)?d.S.mod:'';
- o.S.paint=typeof d.S.paint==='string'&&/^[0-8](,[0-8]){0,3}$/.test(d.S.paint)?d.S.paint:'';
+ o.S.paint=typeof d.S.paint==='string'&&/^\d(,\d){0,23}$/.test(d.S.paint)?d.S.paint:'';
  for(const k of CODE_MORE){if(k==='dock'||k==='shut'||k==='wallcol'||k==='mod'||k==='paint'||k==='hover'||k==='snd')continue;const[lo,hi]={mark:[0,1],wall:[0,3],span:[2,64],osc:[0,6],oper:[3,60],oamp:[10,250],ohold:[0,80],see:[0,100],sky:[0,100],bugs:[0,1],ambosc:[0,1],fx:[0,127],crowd:[0,1],kblend:[0,2],fhue:[0,100]}[k]||[-100,100];o.S[k]=Math.round(num(d.S[k],lo,hi,FACTORY.S[k]))}
  o.S.hover=num(d.S.hover,-1,4,-1);o.S.snd=d.S.snd===0?0:1;
  const f=FAM[o.S.fam];if(!f.mn)o.S.idx=Math.min(o.S.idx,f.count-1);

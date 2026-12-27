@@ -192,8 +192,9 @@ vec3 lone(vec3 p,vec3 v,float L1,float link,float L2){
 // der Aufrufer rechnet die Welt dort und legt sie nur in die Schwärze zwischen den Linien.
 uniform float uClear; bool gSee=false; vec3 gSeeP,gSeeD;
 // Angedockte Kristalle: je Teil ein Flächenbereich; wo zwei sich berühren, geht der Strahl ungespiegelt durchs Tor
-uniform int uParts,uStartPart; uniform ivec2 uPart[4]; int gPart=0;
-uniform int uPainted; uniform vec3 uPaint[4];
+uniform int uParts,uStartPart; uniform ivec2 uPart[24]; int gPart=0;
+uniform int uDark; uniform ivec2 uTimeF; // schwarze Kristalle (ein Bit je Teil), Zeit-Tor von beiden Seiten
+uniform int uPainted; uniform vec3 uPaint[24];
 // Zugedeckte Flächen: dort endet das Licht, dunkel oder in einer eigenen Farbe je Richtung
 uniform int uShutOn,uShutLook; uniform highp uint uShut[8];
 // „Fenster öffnen“: zugedeckt ist Wand, aufgedeckt ist Glas zur Umgebung, das nur leise spiegelt
@@ -238,7 +239,8 @@ vec3 traceInner(vec3 p,vec3 v,float len){
   // Kristallfarbe: Licht und Glas des Kristalls, in dem der Strahl gerade läuft
   if(uPainted>0){vec3 pc=uPaint[gPart];if(pc.x+pc.y+pc.z<2.99){lc=mix(lc,pc*max(lc.r,max(lc.g,lc.b))*1.15,.9);col+=thr*pc*.011;thr*=mix(vec3(1),pc,.10);}}
   col+=thr*lc*uBright*(cov*part+uGlow*.16*exp(-e/(uW*3.+.004+max(uGlow-1.,0.)*.011)));
-  if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
+  if(uParts>0){float w=tx(uFace,f*2+1).w;if(w<-.5){if(f==uTimeF.x||f==uTimeF.y)col+=thr*vec3(1.,.72,.18)*(.12+.65*exp(-e/(uW*14.)));gPart=int(-w+.5)-1;thr*=1.-cov*part;p=q;continue;}} // Tor
+  if((uDark&(1<<gPart))!=0){col+=thr*vec3(.004,.0035,.005)*(1.-cov*part);break;} // schwarzer Kristall: nichts spiegelt
   if(shutFace(f)){col+=thr*shutColor(pl.xyz,v)*(1.-cov*part);break;}
   if(uWin>0){float fr=.06+.55*pow(1.-abs(dot(v,pl.xyz)),4.);
    if(!gWin){gWin=true;gWinP=q;gWinD=v;gWinW=thr*(1.-fr)*(1.-cov*part);}

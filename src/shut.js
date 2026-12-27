@@ -11,7 +11,8 @@ const allFaces=()=>solid.P.map((p,i)=>i).filter(i=>i<256&&!(solid.P[i].door>=0))
 T.build=()=>{read();if(T.win&&!T.set.size){T.set=new Set(allFaces());write()}if(!T.set.size)S.shut='';sizes=null;info();say()};
 const info=()=>{if(!T.set.size&&!T.win)return;$('world').textContent=T.win?`${solid.f.length-T.set.size} von ${solid.f.length} Fenstern offen.`:`${T.set.size} von ${solid.f.length} Flächen zugedeckt.`;$('sunny').textContent='Sonne und Monde ruhen, solange etwas zugedeckt ist.';$('lanes').textContent=''};
 T.any=()=>T.set.size>0;
-T.has=P=>T.win||T.set.size>0&&T.set.has(solid.P.indexOf(P));
+// auch schwarze Kristalle spiegeln den Flug nicht
+T.has=P=>{if(T.win)return true;const i=solid.P.indexOf(P);return T.set.has(i)||i>=0&&Paint.get(solid.part?solid.part[i]:0)===Paint.DARK};
 function changed(){write();if(flight){flight.goal=flight.done=false;Moon.on=false}updateInfo();info();say();dirty=true}
 T.toggle=f=>{if(f>=256||solid.P[f].door>=0)return;T.set.has(f)?T.set.delete(f):T.set.add(f);changed()};
 T.all=shut=>{T.set=new Set(shut?allFaces():[]);changed()};

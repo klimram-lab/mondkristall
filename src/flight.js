@@ -26,7 +26,7 @@ function goView(j){const from=camera();view=j;const to=viewCamera(views[j].face)
  const v=views[j];$('ringT').textContent=`Ansicht ${j+1} von ${views.length} · ${v.sides}-Eck · ${v.tunnel?'Tunnel':'Kaleidoskop'}`;
  $('ringH').textContent=views.length>1?'Mitte: eintauchen · daneben: nächste Ansicht':'Mitte antippen: eintauchen';$('ring').hidden=false;active()}
 // Ansichtsmodus verlassen und an derselben Stelle wieder frei gehen
-function leaveViews(){if(view>=0&&solid&&center){const c=camera();S.az=Math.atan2(c.pos[0],c.pos[2]);S.dist=Math.hypot(c.pos[0],c.pos[2]);S.eye=Math.max(.12,c.pos[1]);S.pitch=0;$('eye').value=S.eye;label('eye')}
+function leaveViews(){Chrono.reset();if(view>=0&&solid&&center){const c=camera();S.az=Math.atan2(c.pos[0],c.pos[2]);S.dist=Math.hypot(c.pos[0],c.pos[2]);S.eye=Math.max(.12,c.pos[1]);S.pitch=0;$('eye').value=S.eye;label('eye')}
  view=-1;views=null;anim=null;flight=null;$('ring').hidden=true;$('hud').hidden=true;document.body.classList.remove('diving')}
 function camera(){if(anim&&anim.now)return anim.now;if(view>=0)return viewCamera(views[view].face)||orbitCamera();return orbitCamera()}
 
@@ -48,7 +48,7 @@ const hudText=()=>{}; // im Flug bleiben Zahlen und Worte aus dem Bild
 function fadeCut(){const fr=frameState(0);render(fr.cam,fr.inside,fr.open);const f=$('fade'),g=f.getContext('2d');f.width=cv.width;f.height=cv.height;g.drawImage(cv,0,0);
  f.style.transition='none';f.style.opacity=1;f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity=0}
 // Nach dem Aufwachen nur das Objekt, am selben Standort wie vor dem Antippen
-function wake(){fadeCut();Moon.stop();wakeQuiet();Shut.window(false)}
+function wake(){Chrono.reset();fadeCut();Moon.stop();wakeQuiet();Shut.window(false)}
 function wakeQuiet(){flight=null;view=-1;views=null;anim=null;$('hud').hidden=true;$('ring').hidden=true;document.body.classList.remove('diving');dirty=true}
 const look=(yaw,pitch)=>{const F=flight,rot=(a,b,w)=>[V3.add(V3.mul(a,Math.cos(w)),V3.mul(b,Math.sin(w))),V3.add(V3.mul(b,Math.cos(w)),V3.mul(a,-Math.sin(w)))];
  [F.f,F.r]=rot(F.f,F.r,yaw);[F.f,F.u]=rot(F.f,F.u,pitch)};
@@ -57,6 +57,14 @@ function throttle(dv,dw){const F=flight,top=FASTEST*rad;if(F.leaving!=null||F.do
  F.spin=clamp(F.spin+dw,-5,5);dirty=true;hudText()}
 // Ein Klick gibt Schub, Festhalten bremst bis zum Stillstand
 function thrust(){const F=flight,least=.3*rad;F.speed=F.halt||Math.abs(F.speed)<least?least*(F.speed<0?-1:1):clamp(F.speed*1.5,-FASTEST*rad,FASTEST*rad);F.halt=false;dirty=true}
+// Stoppuhr am Zeit-Tor: durchfliegen startet, wieder in derselben Richtung stoppt
+const Chrono=(()=>{let from=0,way=0,best=0,last=0,timer=0;
+ const box=()=>$('chrono'),fmt=ms=>{const s=ms/1000;return(s>=60?Math.floor(s/60)+':'+(s%60<10?'0':''):'')+(s%60).toFixed(1).replace('.',',')+' s'};
+ const show=t=>{box().hidden=false;box().textContent=t};
+ return{cross(i){const g=solid.gate;if(!g)return;const dir=i===g[0]?1:i===g[1]?-1:0;if(!dir)return;const now=performance.now();
+   if(!from){from=now;way=dir;show(fmt(0));timer=setInterval(()=>{if(from)show(fmt(performance.now()-from)+(best?'\nBest '+fmt(best):''))},100);return}
+   if(dir!==way||now-from<800)return;last=now-from;from=0;clearInterval(timer);const record=!best||last<best;if(record)best=last;show(fmt(last)+(record?'\nBestzeit':'\nBest '+fmt(best)))},
+  reset(){from=best=0;clearInterval(timer);box().hidden=true}}})();
 const braking=()=>ptr.size===1&&!multi&&moved<=8&&performance.now()-downAt>HOLD;
 function brake(dt){const F=flight,k=Math.exp(-dt*3);F.speed*=k;F.spin=Math.abs(F.spin)<.05?0:F.spin*k;if(Math.abs(F.speed)<.03*rad)F.halt=true}
 // Geradeaus im Spiegelraum: an jeder Fläche wird Ort und Blick gespiegelt, es gibt keinen Ausgang
@@ -72,7 +80,7 @@ function fly(dt,F=flight){
   for(const P of faces){const den=V3.dot(P.n,v);if(den>1e-9){const x=(P.d-(P.door>=0?0:.0004/rad)-V3.dot(P.n,F.p))/den;if(x<t){t=x;h=P}}}
   t=Math.max(0,t);if(!h||t>=rest){F.p=V3.add(F.p,V3.mul(v,rest));break}
   F.p=V3.add(F.p,V3.mul(v,t));rest-=t;
-  if(h.door>=0){F.b=h.door;continue} // durchs Tor: nichts spiegelt
+  if(h.door>=0){if(F===flight)Chrono.cross(solid.P.indexOf(h));F.b=h.door;continue} // durchs Tor: nichts spiegelt
   // zugedeckt: kein Spiegel, man gleitet an der Wand entlang
   if(Shut.has(h)){const n=h.n,f0=V3.mul(F.h,sg);let g=V3.sub(f0,V3.mul(n,V3.dot(f0,n)));if(V3.len(g)<.06)g=V3.sub(F.u,V3.mul(n,V3.dot(F.u,n)));g=V3.norm(V3.sub(g,V3.mul(n,.04)));
    const k=V3.cross(f0,g),s=V3.len(k),c=V3.dot(f0,g);if(s>1e-6){const a=V3.mul(k,1/s),q=v=>V3.add(V3.add(V3.mul(v,c),V3.mul(V3.cross(a,v),s)),V3.mul(a,V3.dot(a,v)*(1-c)));F.f=q(F.f);F.r=q(F.r);F.u=q(F.u);F.h=q(F.h)}continue}if(F===flight)Moon.note(F.p,F.u,Moon.t+dt*(1-rest/Math.max(whole,1e-9)),true);

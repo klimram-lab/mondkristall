@@ -242,11 +242,14 @@ function wallUniforms(p){const T=S.wall&&!solid.parts&&!(outside&&S.wall===3)?(f
 function inner(p,c){view0=c.f;gl.uniform1i(p.u('uFace'),0);gl.uniform1i(p.u('uEdge'),1);gl.uniform1i(p.u('uGuess'),2);
  const small=smallest(),B=Math.min(S.frame/1000/rad,small*.3),W=Math.min(S.led/2000/rad,small*1.05);
  gl.uniform1f(p.u('uB'),B);gl.uniform1f(p.u('uW'),W);gl.uniform1f(p.u('uPix'),2*tans()[1]/cv.height*.7);
- gl.uniform1f(p.u('uRefl'),deep()?1-(1-S.refl/100)*.35:S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),deep()?Math.round(cap):Math.min(S.bounce,Math.round(cap)));
+ gl.uniform1f(p.u('uRefl'),deep()?1-(1-S.refl/100)*.35:S.refl/100);gl.uniform1f(p.u('uTint'),S.tint/100);gl.uniform3f(p.u('uBend'),K[0]*BEND,K[1]*BEND,K[2]*BEND);gl.uniform1i(p.u('uMark'),S.mark);gl.uniform1f(p.u('uClear'),0);gl.uniform1f(p.u('uSky'),S.sky/100);wallUniforms(p);moonUniforms(p);gl.uniform1i(p.u('uBounce'),Math.round((deep()?Math.round(cap):Math.min(S.bounce,Math.round(cap)))*depthShare(solid.parts?solid.parts.length:1)));
  gl.uniform1f(p.u('uCut'),deep()?.0012:lite?.03:.015);gl.uniform1f(p.u('uBright'),S.bright);gl.uniform1f(p.u('uGlow'),S.glow/100);
- const C=solid.parts;gl.uniform1i(p.u('uParts'),C?C.length:0);if(C){const a=new Int32Array(8);C.forEach((q,i)=>a.set([q.first,q.count],i*2));gl.uniform2iv(p.u('uPart[0]'),a);
+ const C=solid.parts;gl.uniform1i(p.u('uParts'),C?C.length:0);if(C){const a=new Int32Array(48);C.forEach((q,i)=>a.set([q.first,q.count],i*2));gl.uniform2i(p.u('uTimeF'),...(solid.gate||[-1,-1]));gl.uniform2iv(p.u('uPart[0]'),a);
   gl.uniform1i(p.u('uStartPart'),flight?flight.b||0:0);gl.uniform1i(p.u('uRule'),0)}
  Shut.uniforms(p);Paint.uniforms(p);}
+// Ab dem fünften Kristall sinkt die Spiegelungstiefe sanft, damit das Bild flüssig bleibt
+function depthShare(n){return n>4?Math.max(.6,1-.025*(n-4)):1}
+function depthNote(n){if(n<=4)return'';const all=deep()?128:S.bounce;return`${n} Kristalle: Spiegelungstiefe ${Math.round(all*depthShare(n))} statt ${all}.`}
 function render(c,inside,open){scene(c,inside,open);master(inside)}
 // Masterfilter: das fertige Bild speist einen Rückkopplungspuffer (bewegt sich weiter, verblasst langsam),
 // danach werden Bild und Puffer je Effekt miteinander verrechnet. Der Puffer hat eine feste Größe,

@@ -1,7 +1,8 @@
 // ── Andocken: mehrere Kristalle mit gleich großen regelmäßigen Flächen hängen aneinander.
 // Wo zwei sich berühren, ist kein Spiegel, sondern ein Tor. Mathematisch: Lichtbahnen in der Vereinigung der Körper.
 const Chain=(()=>{
-const C={on:false,flying:false,list:[],sel:null,path:[]};
+const C={on:false,flying:false,list:[],sel:null,path:[],gate:null,from:null};
+const MAX=24,nameOf=B=>B.conn?'Verbindungsstück':Namen(B.name);
 const add=V3.add,sub=V3.sub,mul=V3.mul,dot=V3.dot,cross=V3.cross,norm=V3.norm,len=V3.len;
 const mid=vs=>mul(vs.reduce(add,[0,0,0]),1/vs.length);
 function regular(vs){const c=mid(vs),r=len(sub(vs[0],c)),e=len(sub(vs[1],vs[0]));
@@ -37,10 +38,35 @@ function dock(spec,b,f,k,turn){const P=C.list[b],pf=P.faces[f],n=pf.ids.length,p
  for(let i=0;i<C.list.length;i++)if(i!==b&&overlap(B,C.list[i]))return null;
  Object.assign(B,{spec,at:[b,f],k,turn});return B}
 function link(){for(const X of C.list)for(const f of X.faces)f.door=-1;
- C.list.forEach((B,i)=>{if(!B.at)return;const[b,f]=B.at;C.list[b].faces[f].door=i;B.faces[B.k].door=b})}
+ C.list.forEach((B,i)=>{for(const[at,k]of[[B.at,B.k],[B.to,B.k2]]){if(!at)continue;const[b,f]=at;C.list[b].faces[f].door=i;B.faces[k].door=b}});
+ // liegen zwei Flächen genau aufeinander, hat sich ein Kreis von selbst geschlossen
+ for(let i=0;i<C.list.length;i++)for(let j=i+1;j<C.list.length;j++)for(const a of C.list[i].faces)if(a.door<0)for(const b of C.list[j].faces)
+  if(b.door<0&&a.ids.length===b.ids.length&&len(sub(a.c,b.c))<1e-3&&dot(a.n,b.n)<-.999){a.door=j;b.door=i;break}
+ if(C.gate&&!(C.list[C.gate[0]]?.faces[C.gate[1]]?.door>=0))C.gate=null}
+// ── Verbindungsstück: die konvexe Hülle zweier freier Flächen, gleich welche Ecken und Größen
+function hull(pts){const faces=[],seen=new Set();
+ for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++)for(let k=j+1;k<pts.length;k++){
+  let n=cross(sub(pts[j],pts[i]),sub(pts[k],pts[i]));const l=len(n);if(l<1e-6)continue;n=mul(n,1/l);
+  const side=pts.map(p=>dot(n,sub(p,pts[i])));if(side.some(x=>x>2e-4)){if(side.some(x=>x<-2e-4))continue;n=mul(n,-1)}
+  const ids=pts.map((p,q)=>q).filter(q=>Math.abs(dot(n,sub(pts[q],pts[i])))<=2e-4),key=ids.join();if(seen.has(key))continue;seen.add(key);
+  const c=mid(ids.map(q=>pts[q])),x=norm(sub(pts[ids[0]],c)),y=cross(n,x),ang=q=>Math.atan2(dot(sub(pts[q],c),y),dot(sub(pts[q],c),x));
+  faces.push(ids.sort((a,b)=>ang(a)-ang(b)))}
+ return faces}
+function connect(a,b){const A=C.list[a[0]]?.faces[a[1]],Z=C.list[b[0]]?.faces[b[1]];if(!A||!Z||a[0]===b[0])return null;
+ const va=A.ids.map(i=>C.list[a[0]].v[i]),vz=Z.ids.map(i=>C.list[b[0]].v[i]);
+ // die beiden Flächen müssen einander ansehen; eine gemeinsame Kante ist erlaubt (dann entsteht ein Keil)
+ const faces_=(n,c,ps)=>{const d=ps.map(p=>dot(n,sub(p,c)));return d.every(x=>x>-2e-4)&&d.some(x=>x>1e-3)};
+ if(!faces_(A.n,A.c,vz)||!faces_(Z.n,Z.c,va))return null;
+ const pts=[],put=p=>{let i=pts.findIndex(q=>len(sub(p,q))<1e-3);if(i<0)i=pts.push(p)-1;return i},ia=va.map(put),iz=vz.map(put);
+ if(pts.length<4)return null;
+ const B=body('Verbindungsstück',pts,hull(pts));
+ const find=ids=>B.faces.findIndex(f=>f.ids.length===ids.length&&f.ids.every(i=>ids.includes(i)));
+ const k=find(ia),k2=find(iz);if(k<0||k2<0)return null;
+ for(let i=0;i<C.list.length;i++)if(overlap(B,C.list[i]))return null;
+ Object.assign(B,{conn:true,at:[...a],to:[...b],k,k2,spec:null});return B}
 function free(){const out=[];C.list.forEach((B,b)=>B.faces.forEach((f,i)=>{if(f.door<0&&f.reg)out.push([b,i])}));return out}
 // Ansetzen: erste Lage, die ohne Überschneidung passt. want = Körpername oder null (Zufall)
-function attach(want){if(C.list.length>=4)return msg('Mehr als vier werden es nicht.');
+function attach(want){if(C.list.length>=MAX)return msg(`Mehr als ${MAX} werden es nicht.`);
  let spots=C.sel&&C.list[C.sel[0]]&&C.list[C.sel[0]].faces[C.sel[1]].door<0?[C.sel]:free();
  // von selbst lieber seitlich oder oben, damit man das neue Stück auch sieht
  const view=norm([Math.sin(S.az),0,Math.cos(S.az)]),score=([b,f])=>{const n=C.list[b].faces[f].n;return Math.abs(dot(n,view))-.3*n[1]+Math.random()*.5};
@@ -58,19 +84,21 @@ function replace(i,spec,k0,turn0){const old=C.list.slice(),[pb,pf]=old[i].at,n=o
  for(let a=0;a<tries.length;a++){const[k,turn]=tries[(start+a)%tries.length];C.list=old.slice(0,i);link();
   const B=dock(spec,pb,pf,k,turn);if(!B)continue;C.list.push(B);link();let ok=true;
   for(let j=i+1;j<old.length&&ok;j++){const X=old[j],[b,f]=X.at;let N=null;
-   if(b!==i)N=dock(X.spec,b,f,X.k,X.turn);
+   if(X.conn)N=connect(X.at,X.to);
+   else if(b!==i)N=dock(X.spec,b,f,X.k,X.turn);
    else{const m=old[i].faces[f].reg,order=C.list[i].faces.map((x,q)=>q).sort((p,q)=>(q===f)-(p===f));
     for(const q of order){const face=C.list[i].faces[q];if(face.reg!==m||face.door>=0)continue;if(N=dock(X.spec,i,q,X.k,X.turn))break}}
    if(N){C.list.push(N);link()}else ok=false}
   if(ok)return true}
  C.list=old;link();return false}
-function variant(){const i=C.pick??C.list.length-1;if(i<1)return;const B=C.list[i];if(replace(i,B.spec,B.k,B.turn)){upload();msg('')}else msg('Anders lässt er sich hier nicht drehen.')}
+const fixed=()=>msg('Das Verbindungsstück ergibt sich aus den zwei Flächen.');
+function variant(){const i=C.pick??C.list.length-1;if(i<1)return;const B=C.list[i];if(B.conn)return fixed();if(replace(i,B.spec,B.k,B.turn)){upload();msg('')}else msg('Anders lässt er sich hier nicht drehen.')}
 // Gewählt ist entweder ein angebauter Kristall (C.pick) oder eine freie Fläche (C.sel)
 C.pick=null;
-const sides=()=>{if(C.pick){const[b,f]=C.list[C.pick].at;return C.list[b].faces[f].reg}return C.sel?C.list[C.sel[0]].faces[C.sel[1]].reg:0};
+const sides=()=>{if(C.pick&&C.list[C.pick].conn)return 0;if(C.pick){const[b,f]=C.list[C.pick].at;return C.list[b].faces[f].reg}return C.sel?C.list[C.sel[0]].faces[C.sel[1]].reg:0};
 // an die markierte Fläche anbauen oder die Art des gewählten Kristalls wechseln
-C.put=spec=>{if(C.pick){if(!replace(C.pick,spec,null)){msg(`${Namen(spec.name)} passt hier nicht, ohne sich zu durchdringen.`);return false}upload();msg('');return true}
- if(!C.sel)return false;if(C.list.length>=4){msg('Mehr als vier werden es nicht.');return false}
+C.put=spec=>{if(C.pick){if(C.list[C.pick].conn){fixed();return false}if(!replace(C.pick,spec,null)){msg(`${Namen(spec.name)} passt hier nicht, ohne sich zu durchdringen.`);return false}upload();msg('');return true}
+ if(!C.sel)return false;if(C.list.length>=MAX){msg(`Mehr als ${MAX} werden es nicht.`);return false}
  const[b,f]=C.sel,n=sides(),faces=body(spec.name,spec.v,spec.f).faces;
  for(let t=0;t<n;t++)for(let k=0;k<faces.length;k++){if(faces[k].reg!==n)continue;const B=dock(spec,b,f,k,t);if(!B)continue;
   C.list.push(B);link();C.pick=C.list.length-1;C.sel=null;upload();msg('');return true}
@@ -81,28 +109,39 @@ C.step1=dir=>{const n=sides();if(!n)return;const cand=fits(n),len_=cand.length;
  msg('Hier passt kein anderer Kristall.')};
 // Den gewählten (sonst den letzten) Kristall entfernen, samt allem, was nur an ihm hängt
 C.undo=()=>{const i=C.pick??C.list.length-1;if(i<1)return;const gone=new Set([i]);
- C.list.forEach((B,j)=>{if(B.at&&gone.has(B.at[0]))gone.add(j)});
- const keep=C.list.map((B,j)=>j).filter(j=>!gone.has(j)),paint=Paint.list();
- C.list=keep.map(j=>C.list[j]);for(const B of C.list)if(B.at)B.at=[keep.indexOf(B.at[0]),B.at[1]];
+ C.list.forEach((B,j)=>{if(B.at&&(gone.has(B.at[0])||B.to&&gone.has(B.to[0])))gone.add(j)});
+ const keep=C.list.map((B,j)=>j).filter(j=>!gone.has(j)),paint=Paint.list(),move=at=>[keep.indexOf(at[0]),at[1]];
+ C.gate=C.gate&&!gone.has(C.gate[0])?move(C.gate):null;
+ C.list=keep.map(j=>C.list[j]);for(const B of C.list){if(B.at)B.at=move(B.at);if(B.to)B.to=move(B.to)}
  S.paint=keep.map(j=>paint[j]).some(x=>x)?keep.map(j=>paint[j]).join():'';
  C.pick=null;C.sel=null;link();upload();msg(gone.size>1?`${gone.size} Kristalle entfernt.`:'')};
-C.shuffle=()=>{C.sel=null;C.pick=null;const total=2+Math.floor(Math.random()*3);C.list.length=1;link();for(let i=0;i<30&&C.list.length<total;i++)attach(null);upload();msg('')};
+C.shuffle=()=>{C.sel=null;C.pick=null;C.gate=null;C.from=null;const total=2+Math.floor(Math.random()*3);C.list.length=1;link();for(let i=0;i<30&&C.list.length<total;i++)attach(null);upload();msg('')};
 // Der Anbau als Text: Grundkörper | Familie,Nummer,an Körper,an Fläche,eigene Fläche,Drehung ; …
 const FAMS=['platonisch','archimedisch','prisma','antiprisma','johnson'],baseKey=()=>S.fam+':'+S.idx+':'+S.m+':'+S.n;
-const serialize=()=>C.list.length<2?'':baseKey()+'|'+C.list.slice(1).map(B=>[FAMS.indexOf(B.spec.fam),B.spec.i,...B.at,B.k,B.turn].join()).join(';');
-function assemble(base,code){C.list=[body(base.name,base.v,base.f)];const[key,rest]=(code||'').split('|');if(!rest||key!==baseKey())return false;
- for(const e of rest.split(';').slice(0,3)){const[fn,i,b,f,k,turn]=e.split(',').map(Number),spec=supply().find(p=>p.fam===FAMS[fn]&&p.i===i);
+const serialize=()=>C.list.length<2?'':baseKey()+'|'+[...C.list.slice(1).map(B=>B.conn?['c',...B.at,...B.to].join():[FAMS.indexOf(B.spec.fam),B.spec.i,...B.at,B.k,B.turn].join()),
+ ...C.gate?[['g',...C.gate].join()]:[]].join(';');
+function assemble(base,code){C.list=[body(base.name,base.v,base.f)];C.gate=null;let gate=null;const[key,rest]=(code||'').split('|');if(!rest||key!==baseKey())return false;
+ for(const e of rest.split(';').slice(0,MAX)){const part=e.split(',');
+  if(part[0]==='g'){gate=[+part[1],+part[2]];continue}
+  if(C.list.length>=MAX)break;
+  if(part[0]==='c'){const[,b,f,b2,f2]=part.map(Number);link();const B=connect([b,f],[b2,f2]);if(!B)break;C.list.push(B);link();continue}
+  const[fn,i,b,f,k,turn]=part.map(Number),spec=supply().find(p=>p.fam===FAMS[fn]&&p.i===i);
   if(!spec||!C.list[b]||!C.list[b].faces[f]?.reg||!body(spec.name,spec.v,spec.f).faces[k])break;const B=dock(spec,b,f,k,turn);if(!B)break;C.list.push(B);link()}
- link();return C.list.length>1}
+ C.gate=gate;link();return C.list.length>1}
 // Für die normale Ansicht: alle Körper als ein Gebilde, Tore sind Flächen ohne Spiegel
 C.compound=(base,code)=>{if(!assemble(base,code))return null;recentre();
- const s={name:C.list.map(B=>B.name).join(' + '),v:[],f:[],P:[],nb:[],part:[],parts:[],base};
+ const s={name:C.list.map(B=>B.name).join(' + '),v:[],f:[],P:[],nb:[],part:[],parts:[],base,gate:null};
  C.list.forEach((B,bi)=>{const v0=s.v.length,f0=s.f.length;s.v.push(...B.v);const edges=new Map();
   B.faces.forEach((face,i)=>face.ids.forEach((a,j)=>{const b=face.ids[(j+1)%face.ids.length];edges.set(a+','+b,f0+i)}));
   B.faces.forEach(face=>{s.f.push(face.ids.map(i=>i+v0));s.P.push({n:face.n,d:face.d,c:face.c,door:face.door});s.part.push(bi);
    s.nb.push(face.ids.map((a,j)=>edges.get(face.ids[(j+1)%face.ids.length]+','+a)??f0))});
   s.parts.push({first:f0,count:B.faces.length})});
+ s.gate=gateFaces();
  return s};
+// die Zeit-Ebene von beiden Seiten, als Flächennummern im ganzen Gebilde
+function gateFaces(){if(!C.gate)return null;const[b,f]=C.gate,A=C.list[b].faces[f],d=A.door;if(!(d>=0))return null;
+ const first=i=>C.list.slice(0,i).reduce((n,B)=>n+B.faces.length,0),g=C.list[d].faces.findIndex(x=>x.door===b&&len(sub(x.c,A.c))<1e-3);
+ return g<0?null:[first(b)+f,first(d)+g]}
 // Daten für den Grafikchip: je Fläche Ebene und (Tor, erste Kante, Kantenzahl)
 let tf=null,te=null,ext=1,low=0;
 // die ganze Kette um die Mitte rücken
@@ -112,28 +151,44 @@ function upload(){recentre();data();S.dock=serialize();const all=C.list.flatMap(
  rad=base.rad*Math.min(1,1.9/span);center=[0,base.floor-low*rad,0];
  S.dist=Math.max(base.dist,Math.min(half()-.2,rad*(span*2.8+1)));C.flying=false;say();dirty=true}
 // open[b][i]: 1 = Spiegel (nur im Rätsel); ohne open spiegelt jede Wand
-function data(open){const fd=new Float32Array(512*2*4),ed=new Float32Array(1024*2*4),ranges=[];let nf=0,ne=0;
+function data(open){const F_=C.list.reduce((n,B)=>n+B.faces.length,0),E_=C.list.reduce((n,B)=>n+B.faces.reduce((m,f)=>m+f.ids.length,0),0),
+  rows=n=>Math.max(1,Math.ceil(n/1024)),fd=new Float32Array(1024*rows(F_*2)*4),ed=new Float32Array(1024*rows(E_)*4),ranges=[];let nf=0,ne=0;
  C.list.forEach((B,bi)=>{ranges.push(nf,B.faces.length);B.faces.forEach((f,i)=>{fd.set([...f.n,f.d,f.door,ne,f.ids.length,open?open[bi][i]:1],nf*8);
    f.ids.forEach((vi,j)=>{const a=B.v[vi],b=B.v[f.ids[(j+1)%f.ids.length]],m=norm(cross(f.n,sub(b,a)));ed.set([...m,dot(m,a)],ne*4);ne++});nf++})});
- gl.deleteTexture(tf);gl.deleteTexture(te);tf=tex(13,512*2/2,4/2,gl.RGBA32F,gl.RGBA,fd);te=tex(14,1024,2,gl.RGBA32F,gl.RGBA,ed);
+ gl.deleteTexture(tf);gl.deleteTexture(te);tf=tex(13,1024,rows(F_*2),gl.RGBA32F,gl.RGBA,fd);te=tex(14,1024,rows(E_),gl.RGBA32F,gl.RGBA,ed);
  C.ranges=ranges}
 C.marks=open=>{data(open);dirty=true};
 let base=null;
 function msg(t){C.note=t;say()}
-function say(){const names=C.list.map(B=>Namen(B.name));$('chainName').textContent=names.join(' + ');
+function say(){const names=C.list.map(nameOf);$('chainName').textContent=names.length>4?`${names.length} Kristalle`:names.join(' + ');
+ const slow=depthNote(C.list.length);
  const n=C.flying?0:sides();
- $('chainNote').textContent=C.note||(C.pick?`Kristall ${C.pick+1} gewählt: Pfeile wechseln die Art. Zum Anbauen eine freie Fläche an ihm antippen.`:C.sel?`Fläche gewählt (${n}-Eck): Pfeile oder Liste hängen einen Kristall an.`:'Fläche oder Kristall antippen. Ziehen: drehen');
+ $('chainNote').textContent=(slow?slow+' ':'')+(C.note||(C.from?'Jetzt die zweite Fläche antippen, an einem anderen Kristall.':C.pick?`${C.list[C.pick].conn?'Verbindungsstück':'Kristall '+(C.pick+1)} gewählt.`+(C.list[C.pick].conn?'':' Pfeile wechseln die Art. Zum Anbauen eine freie Fläche an ihm antippen.'):C.sel?`Fläche gewählt (${n}-Eck): Pfeile oder Liste hängen einen Kristall an.`:'Fläche oder Kristall antippen. Ziehen: drehen'));
  const pick=$('chainPick');$('chainFlip').hidden=!n;
  if(n){if(pick.dataset.n!=n){pick.dataset.n=n;pick.replaceChildren(new Option('Kristall wählen …',''),...fits(n).map(p=>new Option(Namen(p.name),p.name)))}
   pick.value=C.pick?C.list[C.pick].name:''}
- $('chainEdit').hidden=C.flying;$('chainDel').disabled=C.list.length<2}
+ $('chainEdit').hidden=C.flying;$('chainDel').disabled=C.list.length<2;
+ $('chainJoin').disabled=!C.sel&&!C.from;$('chainJoin').textContent=C.from?'Verbinden abbrechen':'Verbinden';
+ $('chainDark').disabled=!C.pick;$('chainDark').textContent=C.pick&&Paint.get(C.pick)===Paint.DARK?'Wieder spiegelnd':'Schwarz';
+ $('chainGate').disabled=!C.pick;$('chainGate').textContent=C.pick&&C.gate?.[0]===C.pick?'Zeit-Tor versetzen':'Zeit-Tor'}
+// Schwarze Kristalle: ihre Wände spiegeln nicht
+C.dark=()=>{if(!C.pick)return;Paint.set(C.pick,Paint.get(C.pick)===Paint.DARK?0:Paint.DARK);say();dirty=true};
+C.darkEvery=()=>{const odd=C.list.map((B,i)=>i).filter(i=>i%2),all=odd.every(i=>Paint.get(i)===Paint.DARK);for(const i of odd)Paint.set(i,all?0:Paint.DARK);say();dirty=true};
+// Zeit-Tor: eines der Tore des gewählten Kristalls, der Reihe nach, zuletzt wieder keines
+C.timeGate=()=>{if(!C.pick)return;const doors=C.list[C.pick].faces.map((f,i)=>f.door>=0?i:-1).filter(i=>i>=0),at=C.gate?.[0]===C.pick?doors.indexOf(C.gate[1]):-1;
+ C.gate=at+1<doors.length?[C.pick,doors[at+1]]:null;upload();msg(C.gate?'Zeit-Tor gesetzt, es leuchtet golden.':'Zeit-Tor entfernt.')};
+C.joinTo=h=>joinTo(h);C.join=()=>{if(C.from){C.from=null;return msg('')}if(!C.sel)return;C.from=C.sel;C.sel=null;msg('')};
+function joinTo(hit){const from=C.from;if(!hit||C.list[hit[0]].faces[hit[1]].door>=0||hit[0]===from[0])return msg('Bitte eine freie Fläche an einem anderen Kristall.');
+ if(C.list.length>=MAX)return msg(`Mehr als ${MAX} werden es nicht.`);
+ const B=connect(from,hit);if(!B)return msg('Diese zwei Flächen lassen sich nicht verbinden: Sie müssen einander ansehen, und dazwischen darf nichts liegen.');
+ C.list.push(B);C.from=null;C.pick=null;C.sel=null;link();upload();msg('Verbunden.')}
 C.start=()=>{if(Pick.on){Pick.compound=false;Pick.stop()}leaveViews();showPanel('');outside=null;
  const bs=solid.base||solid;if(bs.f.length>62||!body(bs.name,bs.v,bs.f).faces.some(f=>f.reg)){S.fam='platonisch';S.idx=1;S.dock='';famUI();buildSolid()}
- C.on=true;C.pick=null;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
-C.reset=()=>{if(solid.base)solid=solid.base;place();base={rad,floor:center[1]+solid.low*rad,dist:base?base.dist:S.dist,az:base?base.az:S.az-.6};assemble(solid,S.dock);C.sel=null;C.pick=null;C.note='';link();upload()};
+ C.on=true;C.pick=null;C.from=null;base=null;C.list=[];S.az+=.6;document.body.classList.add('pick','chain');$('chain').hidden=false;C.reset()};
+C.reset=()=>{if(solid.base)solid=solid.base;place();base={rad,floor:center[1]+solid.low*rad,dist:base?base.dist:S.dist,az:base?base.az:S.az-.6};assemble(solid,S.dock);C.sel=null;C.pick=null;C.from=null;C.note='';link();upload()};
 C.stop=()=>{if(Pick.on&&Pick.compound)Pick.build();C.on=false;C.flying=false;document.body.classList.remove('pick','chain');$('chain').hidden=true;if(base){S.dist=base.dist;S.az=base.az}buildSolid();dirty=true};
 // Anbauten wieder abnehmen
-C.clear=()=>{S.dock='';if(C.on){C.list.length=1;C.sel=null;link();upload();msg('')}else{switchBody()}};
+C.clear=()=>{S.dock='';C.gate=null;C.from=null;if(C.on){C.list.length=1;C.sel=null;link();upload();msg('')}else{switchBody()}};
 // ── Flug: gerade aus; am Spiegel klappt Blick und Kurs um, am Tor geht es einfach weiter
 let F=null;
 function exit(b,p,d){const faces=C.list[b].faces;let t=1e9,face=null;
@@ -158,6 +213,7 @@ C.tap=(x,y)=>{if(C.flying){F.speed=F.speed>.5?.28:F.speed*1.5;return}
     if(Math.abs(den)<1e-9){if(num<0)return}else{const t=num/den;if(den<0){if(t>t0){t0=t;face=i}}else t1=Math.min(t1,t)}}
   if(t0<t1&&t0>0&&t0<best){best=t0;hit=[bi,face]}});
  const f=hit&&C.list[hit[0]].faces[hit[1]],free_=f&&f.reg&&f.door<0;C.note='';
+ if(C.from)return joinTo(hit);
  // erstes Tippen auf einen Anbau wählt den Kristall, das nächste eine seiner freien Flächen
  if(!hit){C.sel=null;C.pick=null}else if(hit[0]&&C.pick!==hit[0]&&C.sel?.[0]!==hit[0]){C.pick=hit[0];C.sel=null}
  else if(free_){C.sel=hit;C.pick=null}else{C.sel=null;C.pick=hit[0]||null;if(!f.reg)C.note='Diese Fläche ist nicht regelmäßig, hier passt nichts an.'}
@@ -166,14 +222,15 @@ C.tap=(x,y)=>{if(C.flying){F.speed=F.speed>.5?.28:F.speed*1.5;return}
 let prg=null;
 // ohne eigene Farbe bekommt jeder Kristall eine Hilfsfarbe, damit man sie auseinanderhält
 const HELP=[[.30,.62,1],[1,.66,.22],[1,.36,.55],[.35,.92,.55]];
-const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[4]; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright,uMoonR; uniform int uPick,uMoonB; uniform vec3 uMoonP; uniform mat3 uMoonM;
+const FS=()=>HEAD+`uniform sampler2D uCF,uCE; uniform ivec2 uBody[24]; uniform vec4 uBall[24]; uniform int uDark; uniform ivec2 uTime2; uniform int uCount,uIn,uBounces,uSelF,uSelB,uSegs; uniform vec4 uSegA[48],uSegB[48]; uniform float uPix,uB,uBright,uMoonR; uniform int uPick,uMoonB; uniform vec3 uMoonP; uniform mat3 uMoonM;
 out vec4 o;
 vec4 T(sampler2D s,int i){return texelFetch(s,ivec2(i&1023,i>>10),0);}
-uniform vec3 TINT[4];
+uniform vec3 TINT[24];
 void main(){
  vec3 ro=(uCam-uC)/uRad,d=rayDir(),p=ro,col=vec3(0),thr=vec3(1);int body=uIn;float travelled=0.,depth=0.,near=0.;
  if(uIn<0){float best=1e9;
   for(int b=0;b<uCount;b++){float t0=-1e9,t1=1e9;bool miss=false;
+   {vec3 m=uBall[b].xyz-ro;float tc=dot(m,d);if(dot(m,m)-tc*tc>uBall[b].w*uBall[b].w)continue;}
    for(int i=uBody[b].x;i<uBody[b].x+uBody[b].y;i++){vec4 pl=T(uCF,i*2);float den=dot(pl.xyz,d),num=pl.w-dot(pl.xyz,ro);
     if(abs(den)<1e-8){if(num<0.)miss=true;}else{float t=num/den;if(den<0.)t0=max(t0,t);else t1=min(t1,t);}}
    if(!miss&&t0<t1&&t0>0.&&t0<best){best=t0;body=b;}}
@@ -208,7 +265,9 @@ void main(){
   e=max(e,0.);float w=max(uB,travelled*uPix*.8),part=uB/w;
   bool door=h.x>=0.;vec3 led=door?vec3(1.):TINT[body];
   col+=thr*led*uBright*(smoothstep(w*1.5,w*.5,e)*part+.10*exp(-e/(uB*4.)));
-  if(door){body=int(h.x);p=q+v*1e-4;continue;} // Tor: nichts spiegelt, dahinter der nächste Kristall
+  if(door){if(face==uTime2.x||face==uTime2.y)col+=thr*vec3(1.,.72,.18)*(.14+.7*exp(-e/(uB*14.)));
+   body=int(h.x);p=q+v*1e-4;continue;} // Tor: nichts spiegelt, dahinter der nächste Kristall
+  if((uDark&(1<<body))!=0){col+=thr*vec3(.004,.0035,.005);break;} // schwarzer Kristall
   // im Rätsel: blinde Wand, matt
   if(uPick>0&&h.w<.5){col+=thr*(vec3(.10,.085,.11)+.075*pl.xyz+.03*TINT[body]+(h.w>.1?vec3(.20,.03,.0):vec3(0)))*(.45+.75*abs(dot(v,pl.xyz)));break;}
   col+=thr*TINT[body]*.012;
@@ -217,15 +276,17 @@ void main(){
  gl_FragDepth=depth;
  col=col/(1.+col*.25);o=vec4(pow(col,vec3(.4545)),1);}`;
 C.draw=(c,inside)=>{if(!prg)prg=prog(VS_FULL,FS());common(prg,c);const U=n=>prg.u(n);
- gl.uniform3fv(U('TINT[0]'),HELP.flat());
- gl.uniform1i(U('uCF'),13);gl.uniform1i(U('uCE'),14);const rg=new Int32Array(8);rg.set(C.ranges);gl.uniform2iv(U('uBody[0]'),rg);gl.uniform1i(U('uCount'),C.list.length);
+ const dark=C.list.map((B,i)=>Paint.get(i)===Paint.DARK),tint=new Float32Array(72),ball=new Float32Array(96);let mask=0;
+ C.list.forEach((B,i)=>{tint.set(dark[i]?[.34,.34,.42]:B.conn?[.9,.9,.95]:HELP[i%4],i*3);if(dark[i])mask|=1<<i;ball.set([...B.c,Math.max(...B.v.map(v=>len(sub(v,B.c))))+.01],i*4)});
+ gl.uniform3fv(U('TINT[0]'),tint);gl.uniform4fv(U('uBall[0]'),ball);gl.uniform1i(U('uDark'),mask);gl.uniform2i(U('uTime2'),...(gateFaces()||[-1,-1]));
+ gl.uniform1i(U('uCF'),13);gl.uniform1i(U('uCE'),14);const rg=new Int32Array(48);rg.set(C.ranges);gl.uniform2iv(U('uBody[0]'),rg);gl.uniform1i(U('uCount'),C.list.length);
  gl.uniform1i(U('uIn'),inside?(Pick.on?Pick.here():F.b):-1);gl.uniform1i(U('uBounces'),Pick.on?(lite?24:48):lite?14:28);gl.uniform1i(U('uSelB'),C.pick??(C.sel?C.sel[0]:-1));gl.uniform1i(U('uSelF'),C.sel?C.sel[1]:-1);
  const way=Pick.on?Pick.way():C.path,a=new Float32Array(192),b=new Float32Array(192);way.forEach((s,i)=>{a.set([...s.a,s.body],i*4);b.set([...s.b,0],i*4)});
  gl.uniform4fv(U('uSegA[0]'),a);gl.uniform4fv(U('uSegB[0]'),b);gl.uniform1i(U('uSegs'),way.length);gl.uniform1i(U('uPick'),Pick.on?1:0);const M=Pick.on?Pick.moon():null;gl.uniform1i(U('uMoonB'),M?M.b:-1);
  if(M){gl.uniform3fv(U('uMoonP'),M.p);gl.uniform1f(U('uMoonR'),M.r);gl.uniformMatrix3fv(U('uMoonM'),false,M.m)}
  gl.uniform1f(U('uPix'),2*tans()[1]/cv.height*.8);gl.uniform1f(U('uB'),.0045);gl.uniform1f(U('uBright'),.6);
  gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
-$('chainGo').onclick=()=>C.start();$('dockOff2').onclick=()=>C.clear();$('chainEnd').onclick=()=>C.stop();
+$('chainGo').onclick=()=>C.start();$('chainJoin').onclick=()=>C.join();$('chainDark').onclick=()=>C.dark();$('chainDark2').onclick=()=>C.darkEvery();$('chainGate').onclick=()=>C.timeGate();$('dockOff2').onclick=()=>C.clear();$('chainEnd').onclick=()=>C.stop();
 $('chainPick').onchange=e=>{const p=supply().find(x=>x.name===e.target.value);if(p)C.put(p)};
 $('flipPrev').onclick=()=>C.step1(-1);$('flipNext').onclick=()=>C.step1(1);$('chainTurn').onclick=()=>variant();$('chainDel').onclick=()=>C.undo();$('chainShuffle').onclick=()=>C.shuffle();
 addEventListener('keydown',e=>{if(!C.on||C.flying||Pick.on||e.target.closest('input,select,textarea'))return;
