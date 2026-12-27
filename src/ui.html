@@ -48,7 +48,8 @@ textarea{width:100%;font:16px/1.4 system-ui,sans-serif;background:#0006;color:va
 #pasteBox{margin-bottom:10px}#pasteInfo{display:block;margin:4px 0 6px}#pasteGo{width:100%;background:var(--acc);color:#20130a;border-color:var(--acc)}#pasteGo:disabled{opacity:.4}
 button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #about{margin:auto;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#1a120c;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;cursor:auto}
-#del{margin:auto;width:min(320px,calc(100vw - 32px));background:#1a120c;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;cursor:auto}#del::backdrop{background:#000a}#del .acts{display:flex;gap:10px;margin-top:16px}
+#saveName{width:100%;box-sizing:border-box;font:16px system-ui,sans-serif;background:#0d0906;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}#saveDlg .note{margin:10px 0}
+#del,#saveDlg{margin:auto;width:min(320px,calc(100vw - 32px));background:#1a120c;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;cursor:auto}#del::backdrop,#saveDlg::backdrop{background:#000a}#del .acts{display:flex;gap:10px;margin-top:16px}
 #about::backdrop{background:#000a}#about h2{font-size:26px;line-height:1.15;margin-bottom:10px;font-weight:600}#about h3{font-size:15px;color:var(--acc);margin:18px 0 4px}#about p,#about li{margin-bottom:6px;max-width:64ch}#about ul{padding-left:18px}#about a{color:var(--acc);overflow-wrap:anywhere}
 #about .acts{margin:18px 0 0}.btn{flex:1 1 auto;min-height:40px;padding:8px 10px;font-size:13px;text-align:center;border:1px solid var(--line);border-radius:10px;text-decoration:none}#about details{margin-top:12px}#about summary{cursor:pointer;color:var(--acc);padding:6px 0}#about details p{font-size:12px;color:var(--mut)}
 #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--pane);border-radius:10px;padding:8px 14px;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:90vw}
@@ -238,6 +239,11 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 
 
 <dialog id="del" aria-labelledby="delT"><p id="delT"></p><div class="acts"><button class="btn" id="delNo" autofocus>Behalten</button><button class="btn" id="delYes">Löschen</button></div></dialog>
+<dialog id="saveDlg" aria-labelledby="saveT"><p id="saveT">Als was speichern?</p>
+ <input id="saveName" maxlength="12" placeholder="Name, ein paar Buchstaben" aria-label="Name" autocomplete="off">
+ <div class="acts"><button class="btn" data-art="o">Objekt</button><button class="btn" data-art="s">Spiel</button><button class="btn" data-art="v">Visual</button></div>
+ <p class="note">Objekt: nur der Kristall samt Anbauten und Glasfarben. Visual: nur Licht, Ort und Filter. Spiel: alles, auch das Zeit-Tor.</p>
+ <div class="acts"><button class="btn" id="saveNo">Abbrechen</button></div></dialog>
 <dialog id="about" aria-labelledby="aboutT">
  <h2 id="aboutT">Mondkristall</h2>
  <p>Du bist ein kleiner Mond und tauchst in einen Kristall ein. Die Sonne steht am falschen Platz. <b>Bring sie in den Ring.</b></p>

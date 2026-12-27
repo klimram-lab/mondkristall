@@ -156,7 +156,7 @@ addEventListener('resize',placeRing);
 document.querySelectorAll('[data-panel]').forEach(b=>{const p=$(b.dataset.panel),h=document.createElement('div'),t=document.createElement('b'),x=document.createElement('button');
  h.className='ph';t.textContent=b.textContent;x.textContent='✕';x.setAttribute('aria-label','Menü schließen');x.onclick=()=>{showPanel('');b.focus({preventScroll:true})};h.append(t,x);p.prepend(h);
  b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded',false);b.onclick=()=>showPanel(p.hidden?p.id:'')});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open){if(openPanel())showPanel('');else if(Pick.on)Pick.stop();else if(Chain.on){Chain.flying?Chain.fly():Chain.stop()}else goOut()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('about').open&&!$('saveDlg').open){if(openPanel())showPanel('');else if(Pick.on)Pick.stop();else if(Chain.on){Chain.flying?Chain.fly():Chain.stop()}else goOut()}});
 // Tastatur im Flug: Leertaste hält an und fliegt weiter, Pfeile rauf und runter ändern das Tempo
 addEventListener('keydown',e=>{if(!flight||flight.done||flight.leaving!=null||e.target.closest('input,select,textarea,button,summary,dialog'))return;
  if(e.key===' '){if(Chrono.hold()){e.preventDefault();return}if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
@@ -260,7 +260,7 @@ const about=$('about');let calmT=0;const hinted={flight:false};
 const EDGE=touchDevice?120:80,atCorner=(x,y)=>x>innerWidth-Math.max(EDGE*2,innerWidth*.25)&&y<Math.max(EDGE,innerHeight*.22);
 const atBottom=(x,y)=>y>innerHeight-Math.max(EDGE,innerHeight*.16);
 let cornerT=0;
-function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open)return;document.body.classList.add('calm','calmc');
+function calm(){clearTimeout(calmT);if(openPanel()||about.open||$('del').open||$('saveDlg').open)return;document.body.classList.add('calm','calmc');
  try{if(!localStorage.getItem(STORE+'-unten')){localStorage.setItem(STORE+'-unten','1');toast('Menü: unten tippen oder mit zwei Fingern')}}catch(e){}}
 // Dasselbe Tippen, das die Knöpfe zurückholt, darf keinen davon auslösen.
 let shownAt=-1e9;
@@ -297,20 +297,28 @@ const shown=id=>$(id).checked;
 for(const id of['showGame','showWork']){try{$(id).checked=localStorage.getItem(STORE+'-'+id)!=='0'}catch(e){}
  $(id).onchange=e=>{try{localStorage.setItem(STORE+'-'+id,e.target.checked?'1':'0')}catch(x){}presetUI()}}
 function presetUI(){const box=$('presets');box.textContent='';
- const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p);toast(name+' geladen')};w.appendChild(b);
+ const chip=(name,p,del)=>{const w=document.createElement('span');w.className='chip';const b=document.createElement('button');b.textContent=name;b.onclick=()=>{applyPreset(p.data?merged(p):p);toast(name+' geladen')};w.appendChild(b);
   if(del){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label',name+' löschen');x.onclick=del;w.appendChild(x)}box.appendChild(w)};
  if(shown('showGame'))[GAME1,GAME2,GAME3,GAME4,GAME5].forEach((g,i)=>chip('Spiel '+(i+1),g));
  if(shown('showWork'))[WORK1,FACTORY2,FACTORY3,FACTORY4,FACTORY5,FACTORY6,FACTORY].forEach((g,i)=>chip('Werk '+(i+1),g));
  if(before)chip('↶ Vorheriges',before);
- presets.forEach(p=>chip('Preset '+p.nr,p.data,()=>askDelete(p)))}
+ for(const art of['o','s','v',undefined])for(const p of presets.filter(p=>p.art===art))chip(presetName(p),p,()=>askDelete(p))}
+// Eigene Speicherstände: Objekt (nur der Kristall), Visual (nur Licht und Ort) oder Spiel (alles)
+const ARTS={o:'Objekt',s:'Spiel',v:'Visual'},presetName=p=>p.art?`${ARTS[p.art]} · ${p.name||'Nr. '+p.nr}`:'Preset '+p.nr;
+const OBJEKT=['fam','idx','m','n','size','frame','dock','paint','shut','wallcol','ped'];
+function merged(p){if(p.art!=='o'&&p.art!=='v')return p.data;const now=JSON.parse(JSON.stringify(snapshot())),obj=p.art==='o';
+ for(const k in p.data.S)if(OBJEKT.includes(k)===obj)now.S[k]=p.data.S[k];
+ if(!obj){now.vol=p.data.vol;now.hall=p.data.hall}return now}
 // Löschen erst nach Rückfrage, das ✕ sitzt dicht neben dem Namen
 let doomed=null;
-function askDelete(p){doomed=p;$('delT').textContent=`Preset ${p.nr} wirklich löschen?`;$('del').showModal()}
+function askDelete(p){doomed=p;$('delT').textContent=`${presetName(p)} wirklich löschen?`;$('del').showModal()}
 $('delNo').onclick=()=>$('del').close();
 $('delYes').onclick=()=>{presets=presets.filter(p=>p!==doomed);storePresets();presetUI();$('del').close()};
 $('del').addEventListener('close',()=>{doomed=null;showControls()});
-$('save').onclick=()=>{S.snd=$('sound').checked?1:0;const nr=presets.reduce((m,p)=>Math.max(m,p.nr),0)+1;
- presets.push({nr,data:JSON.parse(JSON.stringify(snapshot()))});storePresets();presetUI();toast('Als Preset '+nr+' gespeichert')};
+$('save').onclick=()=>{$('saveName').value='';$('saveDlg').showModal()};
+$('saveNo').onclick=()=>$('saveDlg').close();$('saveDlg').addEventListener('close',()=>showControls());
+for(const b of document.querySelectorAll('[data-art]'))b.onclick=()=>{S.snd=$('sound').checked?1:0;const p={nr:presets.reduce((m,p)=>Math.max(m,p.nr),0)+1,art:b.dataset.art,name:$('saveName').value.trim().slice(0,12),data:JSON.parse(JSON.stringify(snapshot()))};
+ presets.push(p);storePresets();presetUI();$('saveDlg').close();toast(presetName(p)+' gespeichert')};
 presetUI();
 // ── 5d: Teilen und Einfügen ────────────────────────────────────────
 // Auf GitHub Pages läuft die App unter eigener Adresse: Dort trägt der Link das Preset gleich mit.
