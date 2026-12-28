@@ -162,43 +162,8 @@ addEventListener('keydown',e=>{if(!flight||flight.done||flight.leaving!=null||e.
  if(e.key===' '){if(Chrono.hold()){e.preventDefault();return}if(flight.halt&&Math.abs(flight.speed)<.1*rad)thrust();else flight.halt=!flight.halt;dirty=true;e.preventDefault()}
  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){throttle(e.key==='ArrowUp'?.25:-.25,0);e.preventDefault()}});
 // Hinaus geht es immer über den Blick auf den ganzen Weg; beim zweiten Mal sofort
-function goOut(){if(!flight)return;if(play&&flight.leaving==null&&Moon.list().length>2)letGo();else wake()}
+function goOut(){if(!flight)return;wake()}
 $('wakeUp').onclick=goOut;
-// Monde, Faden, Sonne und Ring an oder aus, auch mitten im Flug
-const HINT=$('hud').textContent;
-function playUI(){$('rowHelp').hidden=!play;$('hud').textContent=play?HINT:HINT.slice(HINT.indexOf('Ziehen'));dirty=true}
-$('play').checked=play;playUI();$('play').onchange=e=>{play=e.target.checked;try{localStorage.setItem(STORE+'-spiel',play?'1':'0')}catch(x){}
- if(outside)comeBack();const F=flight;if(F&&F.leaving==null){F.goal=F.done=F.halt=false;F.turn=F.awake=F.won=0;F.todo=[];if(!F.speed)F.speed=.3*rad;
-  if(play&&(!S.wall||(S.wall===3&&F.lost))){F.sheet=newSheet();setGoal(F,{f:F.f,r:F.r,u:F.u})}}playUI()};
-// „Fenster öffnen“: im Kristall stehen, jede angetippte Fläche gibt den Blick nach draußen frei
-$('winGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
- if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.window(false);leaveViews();outside=null;
- if(solid.parts){S.dock='';buildSolid()}
- $('straight').click();S.wall=0;$('wall').value=0;showPanel('');plunge();if(!flight)return;
- flight.halt=true;flight.goal=false;{const F=flight,c=basis([0,0,0],V3.norm([F.f[0],0,F.f[2]+1e-6]),[0,1,0]);Object.assign(F,{p:[0,0,0],r:c.r,u:c.u,f:c.f,h:c.f})}Shut.window(true);Moon.on=false;$('hud').hidden=true;
- toast('Tippe eine Fläche an, sie wird zum Fenster. Ziehen: umschauen.')};
-// Zeittour: direkt vor die rote Wand der selbst gebauten Strecke, der erste Schub startet den Countdown
-$('tourGo').onclick=()=>{if(Chain.on)Chain.stop();if(!solid.gate){toast('Noch keine Strecke: Unter „Körper“ Kristalle andocken, einen antippen und „Zeit-Tor“ drücken.');return}
- before=JSON.parse(JSON.stringify(snapshot()));presetUI();Shut.window(false);if(Pick.on){Pick.compound=false;Pick.stop()}Shut.setMode(false);leaveViews();outside=null;
- $('straight').click();S.wall=0;$('wall').value=0;showPanel('');plunge();if(!flight)return;
- const g=solid.gate[0],P=solid.P[g],k=solid.part[g],own=solid.parts[k],vs=[];for(let i=own.first;i<own.first+own.count;i++)vs.push(...solid.f[i].map(v=>solid.v[v]));
- const mid=V3.mul(vs.reduce(V3.add,[0,0,0]),1/vs.length),in_=V3.sub(mid,P.c);let far=1e9;for(let i=own.first;i<own.first+own.count;i++){const Q=solid.P[i],den=V3.dot(Q.n,in_);if(i!==g&&den>1e-6)far=Math.min(far,(Q.d-V3.dot(Q.n,P.c))/den)}
- const p=V3.add(P.c,V3.mul(in_,Math.min(far*.9,2.2))),f=V3.norm(V3.sub(P.c,p)),c=basis([0,0,0],f,Math.abs(f[1])>.95?[0,0,1]:[0,1,0]);
- Object.assign(flight,{p,b:k,r:c.r,u:c.u,f:c.f,h:c.f,halt:true,run:0,goal:false});Moon.on=false;$('hud').hidden=true;Chrono.arm();dirty=true};
-const INFO={pick:'Tippe Flächen an und sieh zu, wie die Spiegelwelt mit jeder wächst.',
- sun:'Du fliegst als kleiner Mond durch den Kristall. Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche.',
- win:'Du stehst im Kristall. Jede angetippte Fläche wird zum Fenster in die Umgebung.',
- tour:'Die Rennstrecke baust du selbst: Unter „Körper“ Kristalle andocken, einen antippen, „Zeit-Tor“. „Tor drehen“ schaltet die rote Fläche weiter. „Zeittour“ setzt dich vor die rote Wand, Antippen zählt 3, 2, 1. Die Uhr läuft, bis du wieder durch die rote Wand fliegst.'};
-for(const b of document.querySelectorAll('.info'))b.onclick=()=>{const p=$('gameInfo'),same=!p.hidden&&p.dataset.k===b.dataset.info;p.dataset.k=b.dataset.info;p.textContent=INFO[b.dataset.info];p.hidden=same};
-// „Der Sonne hinterher“: stellt alles ein, was das Spiel braucht, und taucht ein. Vorher gemerkt unter „↶ Vorheriges“.
-$('sunGo').onclick=()=>{before=JSON.parse(JSON.stringify(snapshot()));presetUI();
- Shut.window(false);if(Pick.on){Pick.compound=false;Pick.stop()}if(Chain.on)Chain.stop();Shut.setMode(false);leaveViews();outside=null;
- if(solid.parts){S.dock='';buildSolid()}if(Shut.any())Shut.all(false);
- if(!solid.info?.mirrors){Object.assign(S,{fam:'johnson',idx:14});famUI();buildSolid();toast('Dieser Körper hat kein Sonnenrätsel, darum J15.')}
- $('straight').click();S.wall=0;$('wall').value=0;
- help=true;$('help').checked=true;try{localStorage.setItem(STORE+'-hilfe','1')}catch(e){}
- if(!play){$('play').checked=true;$('play').onchange({target:$('play')})}
- showPanel('');plunge()};
 const ambUI=()=>{$('ambl').disabled=!!S.ambosc;$('ambosc').checked=!!S.ambosc};
 $('ambosc').onchange=e=>{S.ambosc=e.target.checked?1:0;ambUI();dirty=true};ambUI();
 $('bugs').onchange=e=>{S.bugs=e.target.checked?1:0;dirty=true};
@@ -207,14 +172,6 @@ for(const el of document.querySelectorAll('.panel input[type=range]'))el.addEven
  if(id==='hover'){S.hover=-1;roomChanged();dirty=true;return}
  const v=id.startsWith('v_')?FACTORY.vol[id.slice(2)]??0:id==='hall'?FACTORY.hall:FACTORY.S[id];if(v==null)return;
  el.value=id==='frame'?frameIdx(v):LOG[id]?toPos(id,v):v;el.dispatchEvent(new Event('input',{bubbles:true}))});
-$('pickRound').onclick=()=>Pick.flight?Pick.land():Pick.round();$('pickFly').onclick=()=>Pick.fly();$('pickHalt').onclick=()=>Pick.halt();$('pickMoon').onclick=()=>Pick.toggle('mond');$('pickTrail').onclick=()=>Pick.toggle('spur');
-$('gameMoon').onchange=e=>Pick.toggle('mond',e.target.checked);$('gameTrail').onchange=e=>{Pick.toggle('spur',e.target.checked);Shut.setCord(e.target.checked)};
-try{$('gameMoon').checked=localStorage.getItem(STORE+'-mond')!=='0'}catch(e){}$('pickGo').onclick=()=>{if(Shut.win){wake()}Pick.start()};$('pickBuild').onclick=()=>Pick.build();$('pickShuffle').onclick=()=>{Chain.shuffle();$('chain').hidden=true;Pick.reset()};$('pickEnd').onclick=()=>Pick.stop();$('pickClose').onclick=()=>Pick.reset();
-const pickBody=(fam,idx)=>{S.fam=fam;S.idx=idx;famUI();switchBody()};
-const pickStep=d=>{const f=FAM[S.fam];f.mn?pickBody('platonisch',1):pickBody(S.fam,(S.idx+d+f.count)%f.count)};
-$('pickPrev').onclick=()=>pickStep(-1);$('pickNext').onclick=()=>pickStep(1);
-$('pickCube').onclick=()=>pickBody('platonisch',1);$('pickTri').onclick=()=>pickBody('prisma',0);$('pickHex').onclick=()=>pickBody('prisma',3);
-$('help').checked=help;$('help').onchange=e=>{help=e.target.checked;try{localStorage.setItem(STORE+'-hilfe',help?'1':'0')}catch(x){}dirty=true};
 $('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;try{localStorage.setItem(QKEY,quality)}catch(x){}setLite(liteFor(quality));q=lite?.35:.5;dirty=true};
 const kblendUI=()=>{$('kblend').value=S.kblend;$('rowKblend').hidden=!S.fmode};
 $('fmode').onchange=e=>{S.fmode=+e.target.value;kblendUI();dirty=true};
@@ -287,7 +244,7 @@ const storePresets=()=>{try{localStorage.setItem(PKEY,JSON.stringify(presets))}c
 function syncUI(){
  for(const id of Object.keys(FMT)){$(id).value=id==='frame'?frameIdx(S[id]):LOG[id]?toPos(id,S[id]):S[id]}
  for(const id of['col','rule','dir','wave','amb','scene','fmode','mark','wall','osc'])$(id).value=S[id];
- Fx.sync();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;$('wallcol').value=S.wallcol;ambUI();$('birds').checked=S.birds;
+ Fx.sync();$('people').checked=S.people;$('crowd').checked=!!S.crowd;$('bugs').checked=!!S.bugs;ambUI();$('birds').checked=S.birds;
  $('rowHue').hidden=S.col!==1;$('rowPal').hidden=![2,4,6,7,8].includes(S.col);$('dashRows').hidden=S.col<3;$('rowReach').hidden=!S.rule;$('rowDash').hidden=!!S.rule;
  for(const k in Sound.vol)$('v_'+k).value=Sound.vol[k];$('hall').value=Sound.hall;$('hallV').textContent=Math.round(Sound.hall*100)+' %';
  oscUI();waveUI();kblendUI();famUI();Paint.sync();for(const id of Object.keys(FMT))label(id);Mod.load()}

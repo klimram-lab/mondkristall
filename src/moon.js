@@ -9,7 +9,7 @@ let outside=null; // nach dem Ausstieg: {t} Sekunden seit dem Verlassen
 let depthNow=99;  // so viele Spiegelungen leben gerade; beim Ausstieg sinkt die Zahl auf 1
 const Moon={on:false,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],wtex:null,wdata:new Float32Array(KNOTS*4),
  veil:0,data:new Float32Array(POSES*3*4),kdata:new Float32Array(KNOTS*4),step:-1,prev:null,ptex:null,ktex:null,dirtyFrom:0,
- start(F){if(solid.parts||Shut.any()){this.on=false;return}Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
+ start(F){if(!play||solid.parts||Shut.any()){this.on=false;return}Object.assign(this,{on:true,haste:1,t:0,lit:false,pulling:false,knots:[],gone:null,glow:1,mids:[],step:-1,prev:null,dirtyFrom:0,tip:null});this.history(F);this.veil=VEIL;this.upload()},
  // Die Monde ziehen schon, wenn man eintaucht: Der Weg davor wird rückwärts geflogen und als Vergangenheit eingetragen
  history(F){const G={...F,speed:-Math.abs(F.speed)},n=PAST*RATE,q=[];this.glow=this.shade(F.p);
   for(let i=n;i>=0;i--){q[i]={p:G.p,...this.body(G),g:this.shade(G.p)};fly(1/RATE,G)}
@@ -92,10 +92,10 @@ const turnBack=(M,x)=>M.map(c=>V3.dot(c,x)); // Umkehrung von mulM
 // Mit Hilfe bleibt es bei einer Spiegelung, ohne Hilfe wird es nach jedem Sieg schwerer
 let help=true;try{help=localStorage.getItem(STORE+'-hilfe')!=='0'}catch(e){}
 // Ohne „Monde und Spiel“ ist der Flug wie in Lichtkörper: nur Spiegel
-let play=true;try{play=localStorage.getItem(STORE+'-spiel')!=='0'}catch(e){}
+const play=false;
 let level=1;try{level=clampLevel(+localStorage.getItem(STORE+'-stufe'))}catch(e){}
 function clampLevel(x){return Math.max(1,Math.min(4,x|0))}
-function setGoal(F,c){if(solid.parts||Shut.any()){F.goal=F.done=false;F.won=0;F.todo=[];F.aim=F.star=[1,0,0];return}
+function setGoal(F,c){if(!play||solid.parts||Shut.any()){F.goal=F.done=false;F.won=0;F.todo=[];F.aim=F.star=[1,0,0];return}
  let a=V3.add(c.f,V3.add(V3.mul(c.r,.35),V3.mul(c.u,.22)));
  // Gibt es eine Richtung, die alle Gitterflächen unberührt lassen (beim J15 die lange Achse), steht der Stern dort
  const span=[];for(const i of solid.grid){let n=solid.P[i].n;for(const e of span)n=V3.sub(n,V3.mul(e,V3.dot(n,e)));if(V3.len(n)>1e-3)span.push(V3.norm(n))}

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Mondkristall</title>
 <meta name="claude:search" content="Mondkristall: ein Flug durch einen Spiegelkristall, der unendlich scheint. Ferne Monde, ein leuchtender Faden und Licht, das wie ein Echo ankommt.">
-<style>
+<style>#sunny{display:none}
 /* ═══ OBERFLÄCHE ═══ */
 :root{--bg:#140e0a;--ink:#f3e9dd;--mut:#b3a293;--acc:#e8a765;--pane:rgba(24,17,12,.9);--line:rgba(255,230,200,.16)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -105,33 +105,13 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <canvas id="cv"></canvas>
 <header><div id="name"></div><div id="counts"></div><div id="world"></div><div id="sunny"></div><div id="lanes"></div></header>
 <div id="ring" hidden><i></i><div><b id="ringT"></b><br><span id="ringH"></span></div></div>
-<div id="pick" hidden>
- <b id="pickCount"></b>
- <div id="pickList"></div>
- <div id="pickBodies" hidden></div>
- <small><span id="pickName"></span> · <span id="pickHelp"></span></small>
- <div><button id="pickRound" hidden>Rundflug</button><button id="pickHalt" hidden>Halt</button><button id="pickFly" hidden>Fliegen</button><button id="pickMoon" aria-pressed="true">Mond</button><button id="pickTrail" aria-pressed="true">Rote Spur</button></div>
- <div><button id="pickCube">Würfel</button><button id="pickTri">3er-Prisma</button><button id="pickHex">6er-Prisma</button><button id="pickPrev" aria-label="voriger Körper">‹</button><button id="pickNext" aria-label="nächster Körper">›</button><button id="pickShuffle" hidden>Shuffle</button><button id="pickBuild" hidden>Umbauen</button><button id="pickClose">Alle zu</button><button id="pickEnd">Fertig</button></div>
-</div>
-<div id="chain" class="bar" hidden>
- <b id="chainName"></b><span id="chainNote"></span>
- <div id="chainEdit"><div id="chainFlip" class="flip" hidden><button id="flipPrev" aria-label="voriger Kristall">‹</button><select id="chainPick" aria-label="Kristall"></select><button id="flipNext" aria-label="nächster Kristall">›</button></div>
-  <div><button id="chainBack">↶ Zurück</button><button id="chainTurn">Drehen</button><button id="chainDel">Entfernen</button><button id="chainShuffle">Shuffle</button></div>
-  <div><button id="chainJoin">Verbinden</button><button id="chainDark">Schwarz</button><button id="chainDark2">Jeden 2. schwarz</button><button id="chainColor2">Jeden 2. farbig</button><button id="chainGate">Zeit-Tor</button></div></div>
- <div><button id="chainEnd">Fertig</button></div>
-</div>
-<div id="shutBar" hidden>
- <div id="shutList" hidden></div>
- <div id="shutTools" hidden><button id="shutAll">Alle zudecken</button><button id="shutNone">Alle aufdecken</button><button id="shutDone">Antippen beenden</button></div>
-</div>
-<div id="hud" hidden>Bring die Sonne in den Ring: Flieg durch die leuchtende Fläche · Ziehen: lenken · Tippen: schneller · Festhalten: bremsen · Zwei Finger tippen: Menü</div>
+<div id="hud" hidden>Ziehen: lenken · Tippen: schneller · Festhalten: bremsen · Zwei Finger tippen: Menü</div>
 <canvas id="fade"></canvas>
-<div id="chrono" hidden></div>
 <div id="corner"><button id="wakeUp">Aufwachen</button><button id="fs">⛶ Vollbild</button></div>
 <div id="toast"></div><div id="err" hidden></div>
 
 <section class="panel" id="pBody" hidden>
- <div class="step"><button id="chainGo">Kristalle andocken</button><button id="dockOff2" hidden>Anbauten abnehmen</button></div>
+ <div class="step"><button id="dockOff2" hidden>Anbauten abnehmen</button></div>
  <label class="row">Kristallfarbe<select id="paint"></select><output></output></label>
  <div id="paintWho" hidden><label class="row">für<select id="paintPart"></select><output></output></label></div>
  <div class="step"><button id="paintPrev">‹ Farbe</button><button id="paintNext">Farbe ›</button></div>
@@ -147,13 +127,6 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 </section>
 
 <section class="panel" id="pGame" hidden>
- <div class="duo games"><span><button id="pickGo">Alle Facetten</button><button class="info" data-info="pick" aria-label="Erklärung zu Alle Facetten">ⓘ</button></span><span><button id="sunGo">Der Sonne hinterher</button><button class="info" data-info="sun" aria-label="Erklärung zu Der Sonne hinterher">ⓘ</button></span><span><button id="winGo">Fenster öffnen</button><button class="info" data-info="win" aria-label="Erklärung zu Fenster öffnen">ⓘ</button></span><span><button id="tourGo">Zeittour</button><button class="info" data-info="tour" aria-label="Erklärung zu Zeittour">ⓘ</button></span></div>
- <p id="gameInfo" class="note" hidden></p>
- <h4>Der Stein</h4>
- <div class="chips"><label><input type="checkbox" id="shutMode"> Flächen antippen</label><label><input type="checkbox" id="shutInfo"> Räume ablesen</label></div>
- <label class="row">Zugedeckte Flächen<select id="wallcol"><option value="1">farbige Wände</option><option value="0">dunkel</option></select><output></output></label>
- <h4>Zuschalten</h4>
- <div class="chips"><label><input type="checkbox" id="gameMoon"> Mond im Rätsel</label><label><input type="checkbox" id="gameTrail"> Rote Nabelschnur</label><label><input type="checkbox" id="play"> Sonne und Monde im Flug</label><label id="rowHelp"><input type="checkbox" id="help"> Weg zeigen</label></div>
  <h4>Tunnel und Kurven</h4>
  <label class="row">Kurve X<input type="range" id="kx" min="-100" max="100" step="1"><output id="kxV"></output></label>
  <label class="row">Kurve Y<input type="range" id="ky" min="-100" max="100" step="1"><output id="kyV"></output></label>
@@ -242,38 +215,26 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
 <dialog id="saveDlg" aria-labelledby="saveT"><p id="saveT">Als was speichern?</p>
  <input id="saveName" maxlength="12" placeholder="Name, ein paar Buchstaben" aria-label="Name" autocomplete="off">
  <div class="acts"><button class="btn" data-art="o">Objekt</button><button class="btn" data-art="s">Spiel</button><button class="btn" data-art="v">Visual</button></div>
- <p class="note">Objekt: nur der Kristall samt Anbauten und Glasfarben. Visual: nur Licht, Ort und Filter. Spiel: alles, auch das Zeit-Tor.</p>
+ <p class="note">Objekt: nur der Kristall samt Anbauten und Glasfarben. Visual: nur Licht, Ort und Filter. Spiel: alles zusammen.</p>
  <div class="acts"><button class="btn" id="saveNo">Abbrechen</button></div></dialog>
 <dialog id="about" aria-labelledby="aboutT">
  <h2 id="aboutT">Mondkristall</h2>
- <p>Du bist ein kleiner Mond und tauchst in einen Kristall ein. Die Sonne steht am falschen Platz. <b>Bring sie in den Ring.</b></p>
- <h3>Die Regeln</h3>
- <ul><li><b>Der Ring</b> bewegt sich nie.</li>
- <li><b>Türen:</b> Durch manche Flächen geht das Gitter einfach weiter, und die Sonne bleibt stehen.</li>
- <li><b>Spiegel:</b> Alle anderen Flächen spiegeln die ganze Welt, und die Sonne springt. Nochmals durch dieselbe Fläche macht es rückgängig.</li>
- <li><b>Die Hilfe:</b> Der Spiegel, den du brauchst, leuchtet golden. Der Bogen vom Ring über die Sonne führt hin. Unter „Körper“ kannst du sie ausschalten, dann wird es nach jedem Sieg schwerer.</li></ul>
+ <p>Ein Flug durch einen Kristall, der unendlich scheint.</p>
  <h3>Die Bedienung</h3>
  <ul><li><b>Tippe auf den Kristall</b>, dann in den Kreis: Du tauchst ein.</li>
- <li><b>Ziehen</b> dreht den Blick, der Kurs folgt gemächlich nach. Drehst du dich um, siehst du deinen Faden.</li>
- <li><b>Tippen</b> gibt Schub, jedes Mal ein Stück mehr. <b>Festhalten</b> ohne zu ziehen bremst bis zum Stillstand, Tippen fliegt weiter.</li>
- <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü, draußen und mitten im Flug.</li>
- <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an, die Pfeile rauf und runter ändern das Tempo.</li>
- <li>„Alle Facetten“ (Reiter Spiel): Jede angetippte Fläche wird zum Spiegel oder wieder blind. Die Liste zeigt alle Raumzahlen des Körpers; gefundene werden rot hinterlegt. „Rundflug“ kreist durch die Räume, mit „Fliegen“ lenkst du selbst. Der Mond fliegt voraus und zeigt, wie dich die Spiegel umdrehen; die rote Spur ist dein Weg.</li>
- <li>„Kristalle andocken“ (Reiter Körper): Bis zu 24 Kristalle mit gleich großen Flächen hängen aneinander. An der Berührfläche ist ein Tor statt eines Spiegels. „Verbinden“ setzt zwischen zwei freie Flächen ein Verbindungsstück und schließt so Kreise. Schwarze Kristalle spiegeln nicht. „Zeit-Tor“ färbt eine Fläche rot, als Start und Ziel; „Tor drehen“ schaltet sie weiter. Unter „Spiel“ startet „Zeittour“ direkt davor mit 3, 2, 1. „Fertig“ nimmt den Verbund mit in die normale Ansicht, zum Speichern und Senden. „Anbauten abnehmen“ steht unter Körper.</li>
- <li>„Flächen antippen“ (Reiter Spiel): Eine angetippte Fläche wird zugedeckt oder wieder zum Spiegel, draußen wie im Flug. Die rote Nabelschnur führt zum Ausgangspunkt zurück.</li>
+ <li><b>Ziehen</b> dreht den Blick, der Kurs folgt gemächlich nach.</li>
+ <li><b>Tippen</b> gibt Schub, <b>Festhalten</b> ohne zu ziehen bremst bis zum Stillstand.</li>
+ <li><b>Tippen mit zwei Fingern</b> (oder ein Rechtsklick) öffnet und schließt das Menü.</li>
+ <li><b>Zwei Finger auf oder zu</b> (oder das Mausrad) ändern das Tempo. Am Computer hält die Leertaste an.</li>
  <li>„Aufwachen“ (rechts oben tippen) oder die Escape-Taste führt jederzeit hinaus.</li></ul>
- <p>Unter <b>Körper</b> schaltet „Monde und Spiel“ Monde, Faden, Sonne und Ring ab. Dann fliegst du nur durch die Spiegel.</p>
  <p>Unter <b>Licht</b> macht „Durchsicht“ die Spiegel durchlässig, man sieht auch von innen die Umgebung. „Welt im Glas“ (unter <b>Körper</b>) spiegelt die Umgebung außen auf den Facetten.</p>
  <p>„Blendschutz“: Wird das Bild insgesamt sehr hell, dimmt er es. Bei dunklem Bild bewirkt er nichts. Ein Doppelklick auf einen Regler setzt ihn zurück.</p>
- <h3>Wenn du es geschafft hast</h3>
- <p>Dann hältst du von selbst an, und die Spiegel erwachen: Alle Monde ziehen deinen Faden, denn alle Monde bist du. Tippe, und du siehst den einen Kristall von außen, mit deinem ganzen Weg darin.</p>
  <h3>Schwingende Kurven</h3>
- <p>Unter <b>Körper</b> kann die Kurve von selbst schwingen. Alle drei Achsen gehen dabei immer gleichzeitig durch null: Dann ist der Raum wieder ganz gerade, und du siehst ins Unendliche. Die drei Kurvenregler bestimmen das Verhältnis der Achsen, „Weite“ regelt alle zusammen. Solange der Raum gebogen ist, ruhen Sonne und Ring.</p>
- <p>Bei <b>Tunnelwände: Deckend, Strecke</b> ist es Nacht. Wer durch die Wand fährt, findet dahinter die Sonne. Das orange Tor führt zurück auf die Strecke.</p>
+ <p>Unter <b>Körper</b> kann die Kurve von selbst schwingen. Alle drei Achsen gehen dabei immer gleichzeitig durch null: Dann ist der Raum wieder ganz gerade, und du siehst ins Unendliche. Die drei Kurvenregler bestimmen das Verhältnis der Achsen, „Weite“ regelt alle zusammen.</p>
  <h3>Andere Kristalle</h3>
- <p>Unter <b>Körper</b> kannst du jede Form wählen. Oben links steht, was dich dort erwartet: wie weit die Welt reicht, ob es das Spiel mit Sonne und Mond gibt und wie viele Rennbahnen der Körper hat. Unter „Alle Körper vergleichen“ siehst du das vor dem Auswählen. Würfel und Dreiecksprisma setzen es überall fort: Dort fliegst du frei und ohne Aufgabe.</p>
+ <p>Unter <b>Körper</b> kannst du jede Form wählen.</p>
  <h3>Was daran stimmt</h3>
- <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls. Dein Faden ist so gezeichnet, als wären die Spiegel offene Türen. Beide Sichtweisen beschreiben denselben Weg. Frei gewählt ist, dass die Sonne durch das Glas scheint, dass die Krater der Monde nicht spiegelverkehrt sind und dass das Licht langsam ist: Je weiter ein Spiegelbild weg ist, desto später kommt es an, wie ein Echo.</p>
+ <p>Es gibt nur eine einzige Kristallzelle, alles andere sind Spiegelbilder. Jedes folgt dem Weg eines Lichtstrahls.</p>
  <p>Mondkristall ist aus <a href="https://klimram-lab.github.io/lichtkoerper/">Lichtkörper</a> entstanden.</p>
  <h3>Frei zum Weiterdenken</h3>
  <p>Mondkristall ist Open Source. Nimm die Ideen, verändere sie, bau etwas Eigenes daraus und gib es weiter. Und vor allem: Hab viel Spaß damit!</p>
@@ -293,7 +254,7 @@ header,nav,#corner{transition:opacity .5s,visibility 0s}
  <div class="acts"><button id="copySource" hidden>Quelltext kopieren</button><button id="aboutClose">Schließen</button></div>
 </dialog>
 
-<nav><button data-panel="pBody">Körper</button><button data-panel="pGame">Spiel</button><button data-panel="pLight">Licht</button><button data-panel="pRoom">Raum</button></nav>
+<nav><button data-panel="pBody">Körper</button><button data-panel="pGame">Tunnel</button><button data-panel="pLight">Licht</button><button data-panel="pRoom">Raum</button></nav>
 <script>
 /*SCRIPT*/
 </script></body></html>

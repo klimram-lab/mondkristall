@@ -57,22 +57,6 @@ function throttle(dv,dw){const F=flight,top=FASTEST*rad;if(F.leaving!=null||F.do
  F.spin=clamp(F.spin+dw,-5,5);dirty=true;hudText()}
 // Ein Klick gibt Schub, Festhalten bremst bis zum Stillstand
 function thrust(){if(Chrono.hold())return;const F=flight,least=.3*rad;F.speed=F.halt||Math.abs(F.speed)<least?least*(F.speed<0?-1:1):clamp(F.speed*1.5,-FASTEST*rad,FASTEST*rad);F.halt=false;dirty=true}
-// Stoppuhr am Zeit-Tor: durchfliegen startet, wieder in derselben Richtung stoppt.
-// Zeittour: man steht vor der roten Wand, der erste Schub zählt 3, 2, 1 herunter, dann läuft die Uhr.
-const Chrono=(()=>{let from=0,way=0,best=0,last=0,timer=0,armed=false,count=0;
- const box=()=>$('chrono'),fmt=ms=>{const s=ms/1000;return(s>=60?Math.floor(s/60)+':'+(s%60<10?'0':''):'')+(s%60).toFixed(1).replace('.',',')+' s'};
- const show=t=>{box().hidden=false;box().textContent=t};
- const run=dir=>{from=performance.now();way=dir;show(fmt(0));clearInterval(timer);timer=setInterval(()=>{if(from)show(fmt(performance.now()-from)+(best?'\nBest '+fmt(best):''))},100)};
- const off=()=>{clearInterval(timer);clearInterval(count);count=0;armed=false;from=0};
- return{cross(i){const g=solid.gate;if(!g||armed||count)return;const dir=i===g[0]?1:i===g[1]?-1:0;if(!dir)return;const now=performance.now();
-   if(!from)return run(dir);
-   if(!way){way=dir;if(now-from<6000)return} // das ist noch die Startlinie
-   if(dir!==way||now-from<800)return;last=now-from;from=0;clearInterval(timer);const record=!best||last<best;if(record)best=last;show(fmt(last)+(record?'\nBestzeit':'\nBest '+fmt(best)))},
-  arm(){off();armed=true;show('Antippen: Start')},
-  // fängt den Schub ab, solange die Tour noch nicht läuft
-  hold(){if(count)return true;if(!armed)return false;armed=false;let n=3;show(String(n));count=setInterval(()=>{if(--n)return show(String(n));clearInterval(count);count=0;
-     if(!flight)return;flight.halt=false;flight.speed=.3*rad;dirty=true;run(0);show('Los!')},800);return true},
-  reset(){off();best=0;box().hidden=true}}})();
 const braking=()=>ptr.size===1&&!multi&&moved<=8&&performance.now()-downAt>HOLD;
 function brake(dt){const F=flight,k=Math.exp(-dt*3);F.speed*=k;F.spin=Math.abs(F.spin)<.05?0:F.spin*k;if(Math.abs(F.speed)<.03*rad)F.halt=true}
 // Geradeaus im Spiegelraum: an jeder Fläche wird Ort und Blick gespiegelt, es gibt keinen Ausgang
